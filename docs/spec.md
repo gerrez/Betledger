@@ -1039,27 +1039,26 @@ same items. Touch targets ≥ 44 px.
 - **From the December 2026 owner requests (owner).** Questions behind the tasks added to
   `docs/roadmap.md` in December 2026 (4.10–4.12, Phase 8 and Phase 9). Each task builds
   its stated default until the owner answers.
-  - *Account types (4.10).* Do virtual accounts count in the total bankroll balance? If
-    they are a split of money held at real accounts, counting them would count that
-    money twice. If so, should moving money to a virtual account lower the real
-    account's balance (so it no longer matches the bookmaker's statement), or do virtual
-    accounts only mark part of a real balance as set aside? No default: 4.10 waits for
-    the answer.
-  - *Placed time on a new bet (8.3).* The New bet form no longer shows Placed, and a bet
-    is placed at the moment it is saved. A bet entered after the fact (placed
-    yesterday, say) gets its real time through Edit. "Save and add another" stops
-    keeping the placed time (6.4). Is that acceptable, or should the form keep a folded
-    "Placed now · Change"?
-  - *Remembered filters (8.14).* Default: remembered in the session, so per device and
-    until logout. Should they follow the user across devices instead (stored per user)?
+  - *Account types (4.10).* **Answered by the owner:** every account has a "Counts in
+    total balance" checkbox, whatever its type, because some wallets should count and
+    some virtual accounts shouldn't. It starts ticked for bookmakers and wallets and
+    unticked for virtual accounts. A transfer between a counted and an uncounted account
+    changes the total by the amount moved.
+  - *Placed time on a new bet (8.3).* **Answered by the owner:** the placed time is the
+    moment the bet is submitted. The New bet form holds no placed time, so a form left
+    open before saving still gets the time of saving. Each bet saved with "Save and add
+    another" gets its own time and keeps nothing from the previous bet (this changes
+    6.4). A bet placed earlier is corrected through Edit.
+  - *Remembered filters (8.14).* **Answered by the owner:** per device, not per user.
+    Kept in the session, so until logout on that device.
   - *Date format (8.15).* Default: dd/mm/yyyy for every user, changeable in Settings.
     Should new users get a default from their browser's language instead?
-  - *Home/Away picks (9.1).* Picks are free text, so "Arsenal" and "Home" are
-    different rows. Should a pick that names the first or second team count as Home or
-    Away? That needs the teams' order stored on the selection (a new column, filled in
-    by the bet form and the import), which existing bets don't have.
-  - *Another user's bet (8.12).* Should opening another user's bet give 404 rather than
-    403, so the page doesn't confirm that the bet exists?
+  - *Picks (9.1).* **Answered by the owner:** the breakdown goes by the pick exactly as
+    written. "Arsenal" (as the home team) and "Home" are different bets, and grouping
+    picks sensibly is up to the user. Only leading and trailing spaces are ignored; case
+    and "2,5" vs "2.5" are not.
+  - *Another user's bet (8.12).* **Answered by the owner:** 404, so the page doesn't
+    confirm that the record exists.
 - **API (assumed when the API was added).** The owner asked for an authenticated API that
   creates a bet with every field of the New bet form. Assumed:
   - *Tokens.* Personal access tokens from Settings, without expiry or per-token

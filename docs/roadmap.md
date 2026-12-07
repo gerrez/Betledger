@@ -195,18 +195,23 @@ PR; split into schema/domain and UI PRs when it is too big for one review.
         and puts it into the other. The two amounts can differ when the currencies do.
         Deposits and withdrawals stay for money that comes from or goes to outside
         BetLedger.
+      - **Counts in total balance**: a checkbox on every account, whatever its type.
+        It starts ticked for bookmakers and wallets and unticked for virtual accounts.
+        An account that doesn't count still shows its own balance, but it's left out of
+        the total, so a transfer to or from it changes the total by that amount (owner,
+        December 2026).
       - Bankroll shows every account, grouped by type, with the same balance rules as
-        4.3. Whether virtual accounts count in the total balance is an open question
-        (see "From the December 2026 owner requests" in `docs/spec.md`). Build nothing
-        until the owner has answered it.
+        4.3. Accounts that don't count in the total are marked "Not in total".
       - Design pass first: decide whether to add a `type` column to `bookmakers` (the
         API and the export say "bookmaker") or rename the concept to accounts, and how
         transfers are stored (two linked `bankroll_transactions` or their own table).
         Write the result in "Bankroll" in the spec.
       - Split into 4.10a (schema, domain, transfers, unit tests) and 4.10b (Bookmakers →
         Accounts page and Bankroll page). Tests: balances with transfers in one and in
-        two currencies; a wallet or virtual account can't hold a bet (form, import,
-        API); a transfer can't use another user's account; isolation.
+        two currencies; the total with and without accounts that don't count, and a
+        transfer between a counted and an uncounted account; a wallet or virtual
+        account can't hold a bet (form, import, API); a transfer can't use another
+        user's account; isolation.
 - [ ] **4.11 Searchable lists.** Asked for by the owner. After an import the Teams and
       Competitions tabs on the Lists page hold hundreds of entries, with no way to find
       one.
@@ -607,13 +612,15 @@ screenshots at 375, 768 and 1280 px in the PR.
       and each leg has 7 fields (C1). The sticky bar shows form content between itself
       and the tab bar, and its button label is cramped (C6). Two more requests from the
       owner:
-      - **Placed is not on the New bet form.** A new bet's `placed_at` is the moment
-        the save request is handled. The Edit form and the import preview keep showing
-        it and letting you change it. A bet placed earlier is saved first and then
+      - **Placed is not on the New bet form** (owner, December 2026). A new bet's
+        `placed_at` is the moment the save request is handled. The form holds no placed
+        time at all, so a form left open for 10 minutes still gets the time it was
+        saved. Every bet saved with "Save and add another" gets its own time of saving
+        and keeps nothing from the previous bet (this changes 6.4). Duplicate does the
+        same. The Edit form and the import preview keep showing the placed time and
+        letting you change it, so a bet placed earlier is saved first and then
         corrected with Edit. This replaces the review's "Placed now · Change" idea.
-        "Save and add another" no longer keeps a placed time (see 6.4), and Duplicate
-        already uses now. `POST /api/v1/bets` is unchanged, so `placed_at` stays
-        optional there.
+        `POST /api/v1/bets` is unchanged, so `placed_at` stays optional there.
       - **The time fills in its own colon.** In every 24-hour time field (Starts, and
         Placed on the Edit form), ":" is inserted as soon as the hour is typed: "18" →
         "18:", and a first digit of 3–9 is an hour on its own ("9" → "09:"). Use
@@ -625,9 +632,10 @@ screenshots at 375, 768 and 1280 px in the PR.
       - Outcome: on a 375 × 812 phone, a single's pick, odds and stake are visible
         without scrolling once the teams are filled in. A 2-leg accumulator is at least
         30 % shorter.
-      - Tests: a new bet's `placed_at` is the time of saving (frozen clock), with any
-        `placed_*` value sent from the form ignored; Edit still changes it; the 6.4
-        tests follow the new rule. Check the colon behaviour in the browser.
+      - Tests: a new bet's `placed_at` is the time of saving, not of opening the form
+        (move a frozen clock between the two), with any `placed_*` value sent from the
+        form ignored; two bets saved with "Save and add another" a few minutes apart
+        get their own times; Edit still changes it; the 6.4 tests follow the new rule. Check the colon behaviour in the browser.
 
 ### Keeping the user's place
 
@@ -703,9 +711,11 @@ screenshots at 375, 768 and 1280 px in the PR.
         amount), and the same "Clear result" label everywhere.
 - [ ] **8.12 Branded error pages.** 403 and 404 are the framework's default pages, with
       no way back (I1).
-      - 403, 404 and 500 views in the app layout, linking back to Bets. The owner
-        decides whether another user's bet should give 404 instead of 403, so the page
-        doesn't confirm that the bet exists.
+      - 403, 404 and 500 views in the app layout, linking back to Bets.
+      - Another user's record gives **404**, not 403, so the page doesn't confirm that
+        it exists (owner, December 2026). Policies deny with `denyAsNotFound()`, and
+        the isolation tests that expect 403 now expect 404. If the API's responses
+        change, update `docs/api/openapi.yaml` in the same PR.
 - [ ] **8.13 Polish pass.** Everything the review rates as polish: C6–C8, D8–D11, E3,
       E4, F8, G3, G5, G6, H4, B3, B4, and a maximum width on tablets. One PR, with
       before and after screenshots.
@@ -721,9 +731,9 @@ screenshots at 375, 768 and 1280 px in the PR.
         shared URL) wins over the remembered state and becomes the new remembered
         state.
       - "Clear filters" goes back to the defaults and forgets the remembered state.
-      - Default storage: the session, so it lasts until logout on that device. Keeping
-        it per user in the database instead (the same on every device) is an open
-        question. Restored ids that no longer exist are dropped quietly.
+      - Remembered per device, not per user (owner, December 2026): kept in the
+        session, so it lasts until logout on that device, and a phone and a desktop
+        each remember their own. Restored ids that no longer exist are dropped quietly.
       - Tests: leaving and coming back keeps the state, a URL with parameters wins,
         Clear forgets it, a deleted list entry is dropped, and one user's state never
         reaches another.
@@ -748,21 +758,17 @@ Asked for by the owner in December 2026.
 
 - [ ] **9.1 Breakdown by pick.** In the statistics breakdown you can't see how picks
       like "Home", "Away" or "Over 2.5" do across all bets.
-      - A `Pick` dimension under "More". Picks group by their text: trimmed, spaces
-        collapsed, case ignored, and a decimal comma read as a point ("Over 2,5" =
-        "Over 2.5"). The label is the most common spelling. An accumulator counts under
-        each distinct pick of its selections, like sport.
-      - Picks that name a team ("Arsenal") form their own rows. Mapping them to
-        Home/Away would need the teams' order, which `selection_team` doesn't store
-        (open question); until then, generic rows only come from picks typed
-        generically.
+      - A `Pick` dimension under "More". One row per pick **exactly as written**
+        (only leading and trailing spaces ignored): "Home" and "home", or "Over 2,5"
+        and "Over 2.5", are separate rows, and a pick that names a team ("Arsenal") is
+        its own row, never mapped to Home or Away. Grouping picks sensibly is up to the
+        user (owner, December 2026). An accumulator counts under each distinct pick of
+        its selections, like sport.
       - Rows link to their bets like other rows (6.7), through a URL-only `pick` filter
-        on the bets list, when the grouping can be matched the same way in SQL on
-        SQLite and Postgres. Otherwise leave them unlinked, like weekday rows, and say
-        so in the PR.
+        on the bets list (an exact match, shown as a chip).
       - Keep the 6.17 plain-row loading: add the pick to the rows instead of loading
-        models. Unit tests for the grouping (case, spaces, decimal comma,
-        accumulators). Feature tests for the tab and, if linked, the row count matching
+        models. Unit tests for the grouping (exact text, outer spaces, accumulators).
+        Feature tests for the tab and the row count matching
         the list.
 - [ ] **9.2 Research: more charts and visualisations.** Today there is one cumulative
       profit chart (plain SVG, 2.14) plus tables and bars. A research task: no app code

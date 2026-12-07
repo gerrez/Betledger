@@ -18,6 +18,10 @@ carry on after compaction.
 
 ## Setup (first run)
 
+If `orchestrator-ledger.md` already exists in your scratchpad directory, this is not the
+first run: skip setup and go straight to reconcile. Any ids passed now go to the end of
+the queue, after the owner confirms them.
+
 1. **Queue:** the owner's ids in their order, or else the unchecked `- [ ]` items of
    `docs/roadmap.md` top to bottom. Skip "Later, when needed", "Considered and left
    out", research items, non-cloud tasks and anything waiting on an owner decision.

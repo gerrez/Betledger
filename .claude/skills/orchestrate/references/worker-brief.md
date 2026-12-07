@@ -1,30 +1,35 @@
 # Worker brief
 
 Fill in the `<…>` parts and pass the two blocks to `mcp__ccd_session__start_session` as
-`prompt` and `background`.
+`prompt` and `background`. The `roadmap-task` skill carries the order of work; this brief
+only adds what running in parallel changes.
 
 ## prompt
 
-> Implement roadmap task **<id>: <title>** from `docs/roadmap.md` in this repository, as
-> one reviewable PR. The task text: <paste the roadmap item verbatim>.
+> Use the `roadmap-task` skill for roadmap task **<id>: <title>**. The task is already
+> chosen for you: in step 1, skip picking, but still check nobody else has it. These
+> points override the skill:
 >
-> 1. Start from the latest main: `git fetch origin` and `git reset --hard origin/main`
->    before your first edit (your worktree is new; this only drops the stale base).
-> 2. Follow `CLAUDE.md` in full: domain rules, isolation tests, demo seeder, OpenAPI
->    contract if you touch the API, and all checks (pint, phpstan, full test suite) before
->    you push.
-> 3. Tick **only** box <id> in `docs/roadmap.md`. Do not edit other roadmap items: other
->    sessions are working on <ids of running tasks> in parallel.
-> 4. Push and open the PR against `main` with `gh pr create`, using the PR template.
->    Then bind it (`mcp__ccd_pr__bind_pr` if `get_status` doesn't show it) and turn on
->    Auto-fix and auto-archive-on-close for it with `mcp__ccd_pr__set_monitor`.
-> 5. Never merge the PR. When Auto-fix wakes you for CI failures, merge conflicts or
->    review comments, fix them and push.
-> 6. If the task is too big for one PR, or the spec is ambiguous in a way the "simplest
->    reasonable option" rule can't settle, stop and say so instead of guessing.
+> 1. **Worktree (step 4).** Your session already has its own worktree: work in it and
+>    don't create `../betledger-<id>`. Still do step 4's setup here: a real copy of
+>    `vendor/` from `C:\projects\cloud\betledger` (not a junction), `composer dump-autoload`,
+>    and copies of `.env` and `public/build`. Then branch from `origin/main` as step 4 says.
+> 2. **Preview (step 7).** Use the `betledger-<slot>` preview (port <8765 + slot>), not
+>    `betledger`: other workers use the other ports.
+> 3. **Roadmap (step 8).** Tick only box <id>. Other sessions are working on
+>    <ids of running tasks> in parallel and tick their own.
+> 4. **Splitting (step 3).** Allowed. Do the first part only and say so in your status
+>    line, so the orchestrator can queue the rest.
+> 5. **After `gh pr create`:** bind the PR (`mcp__ccd_pr__bind_pr` if `get_status` doesn't
+>    show it) and turn on Auto-fix and auto-archive-on-close with `mcp__ccd_pr__set_monitor`.
+>    When Auto-fix wakes you for CI failures, merge conflicts or review comments, fix them
+>    and push. Never merge.
+> 6. If the spec leaves a product decision that the "simplest reasonable option" rule
+>    can't settle, stop and say so instead of guessing.
 >
 > End every turn with one status line the orchestrator can read:
-> `STATUS: PR #<n> open` · `STATUS: blocked — <reason>` · `STATUS: split needed — <proposal>`
+> `STATUS: PR #<n> open` · `STATUS: PR #<n> open — split, <rest id> left` ·
+> `STATUS: blocked — <reason>`
 
 ## background
 

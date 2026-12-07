@@ -60,6 +60,10 @@ All of these must pass. CI runs the same checks and a PR can't merge without the
    you finish
 4. New behaviour has tests: a feature test per user-facing flow, unit tests for
    calculations (settlement, P/L, statistics)
+5. Before `gh pr create`, run the `pre-pr` skill (`/pre-pr`): it runs `/simplify`,
+   `/code-review` and `/security-review` on the branch, fixes what they find and runs
+   the checks again. A hook (`.claude/hooks/pre-pr-gate.sh`) blocks `gh pr create`
+   until the current commit has been through it.
 
 ## Domain rules (non-negotiable)
 

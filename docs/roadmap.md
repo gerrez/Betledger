@@ -140,9 +140,9 @@ From the owner's review of v1.
 
 ## Phase 4 — Features
 
-From "Later" in `docs/spec.md`, in priority order. Each needs a short design pass
-(spec section, data model) in its first PR; split into schema/domain and UI PRs when it
-is too big for one review.
+From "Later" in `docs/spec.md`, in priority order, plus features the owner asked for
+(4.9 onwards). Each needs a short design pass (spec section, data model) in its first
+PR; split into schema/domain and UI PRs when it is too big for one review.
 
 - [x] **4.1a Sportmarket import: parser and mapping (domain).** Per "Import from
       Sportmarket" in `docs/spec.md`: read the orders CSV by header names, group rows by
@@ -184,6 +184,60 @@ is too big for one review.
       account yet; see "Probability and bet value" under "Open questions" in
       `docs/spec.md`. Unit tests for the calculation and validation; feature tests for
       the form (create, edit, recalculation), the detail page and the API.
+- [ ] **4.10 Account types: bookmakers, wallets and virtual accounts.** Asked for by the
+      owner. Today every account is a bookmaker. Money also sits in e-wallets and bank
+      accounts, and the owner wants made-up accounts to split money between, for
+      example one bankroll per strategy.
+      - Three types: **bookmaker** (holds bets, as today), **wallet** (real money
+        outside a bookmaker, no bets) and **virtual** (a made-up account, no bets).
+        Only bookmaker accounts appear in the bet form, the import and the API.
+      - **Transfers** between any two accounts: one entry that takes money out of one
+        and puts it into the other. The two amounts can differ when the currencies do.
+        Deposits and withdrawals stay for money that comes from or goes to outside
+        BetLedger.
+      - **Counts in total balance**: a checkbox on every account, whatever its type.
+        It starts ticked for bookmakers and wallets and unticked for virtual accounts.
+        An account that doesn't count still shows its own balance, but it's left out of
+        the total, so a transfer to or from it changes the total by that amount (owner,
+        December 2026).
+      - Bankroll shows every account, grouped by type, with the same balance rules as
+        4.3. Accounts that don't count in the total are marked "Not in total".
+      - Design pass first: decide whether to add a `type` column to `bookmakers` (the
+        API and the export say "bookmaker") or rename the concept to accounts, and how
+        transfers are stored (two linked `bankroll_transactions` or their own table).
+        Write the result in "Bankroll" in the spec.
+      - Split into 4.10a (schema, domain, transfers, unit tests) and 4.10b (Bookmakers →
+        Accounts page and Bankroll page). Tests: balances with transfers in one and in
+        two currencies; the total with and without accounts that don't count, and a
+        transfer between a counted and an uncounted account; a wallet or virtual
+        account can't hold a bet (form, import, API); a transfer can't use another
+        user's account; isolation.
+- [ ] **4.11 Searchable lists.** Asked for by the owner. After an import the Teams and
+      Competitions tabs on the Lists page hold hundreds of entries, with no way to find
+      one.
+      - A search field above the open list. It filters by name as you type, ignoring
+        case, and matches anywhere in the name, the same way on SQLite and Postgres
+        (`LOWER(name) LIKE ?` with `%` and `_` escaped, as in 6.3). The search is kept
+        in the URL and stays when you switch tabs.
+      - Shows "n of m" and a "No teams match ‘…’" empty state. Competitions and teams
+        stay grouped by sport, and a sport with no matches is hidden.
+      - Tests: case, wildcard characters, every tab, and another user's entries never
+        match.
+- [ ] **4.12 Deleting tags that are in use.** Asked for by the owner. A tag on any bet
+      shows "In use" and can't be deleted. Tags are labels, so deleting one should just
+      take it off its bets.
+      - On the Tags tab every tag gets Delete. When the tag is in use, the confirmation
+        says so plainly: "‘Value’ is on 42 bets (3 of them recently deleted). Deleting
+        it removes it from those bets. Statistics by tag and bets-list filters on it
+        will no longer show it. This can't be undone." The bets themselves are kept.
+      - The tag is removed from every bet, deleted bets included, and then deleted, in
+        one transaction in a domain action. The 6.11 rule that deleting an entry also
+        deletes the deleted bets that use it for good does not apply to tags.
+      - Sports, competitions, teams, markets and tipsters keep blocking deletion while
+        in use, as today (4.5 merging is the way out for those).
+      - Update "Deleting list entries" in the spec's open questions. Tests: bets and
+        deleted bets lose the tag and are otherwise unchanged; the other lists are
+        still blocked; another user's tag can't be deleted.
 
 ## Phase 6 — From the November 2026 review
 
@@ -506,3 +560,227 @@ in "API" in `docs/spec.md`.
       Feature tests: 401 without or with a revoked token, every field saved, validation
       messages, another user's bookmaker refused, list entries only ever the token
       user's, token page isolation.
+
+## Phase 8 — From the November 2026 UX review
+
+From the UX review in `docs/reviews/ux-review-2026-11.md`: the app was used in the
+browser on a phone, a tablet and a desktop, in both themes. The letter-number codes
+(F1, H1, …) are the review's findings; read a task's findings before starting it. The
+owner's own requests from December 2026 are merged into the review's tasks where they
+overlap (8.2, 8.3, 8.9) and added as 8.14 and 8.15.
+
+Suggested order: **8.1, 8.2, 8.3, 8.4, 8.14, 8.6, 8.15, 8.8**, then 8.5, 8.7, 8.9–8.13.
+
+Every task keeps the rules in `CLAUDE.md`. Changes you can see get before and after
+screenshots at 375, 768 and 1280 px in the PR.
+
+### Phone layout
+
+- [ ] **8.1 Statistics fits a phone.** The chart's screen-reader table makes the page
+      460 px wide on a 375 px phone, so the page pans sideways and the tab bar is cut
+      off (F1). The breakdown hides Profit and ROI off-screen on phones, and
+      Break-even and CLV on desktop (F2).
+      - Put `sr-only` on a wrapper `div` instead of the table. Add a check that every
+        main page is at most 375 px wide.
+      - Breakdown on phones: one compact row per value (name, signed profit, ROI, with
+        bets · turnover · strike below), tap to expand to every column, and a sort
+        picker that keeps `sort`/`dir` in the URL.
+      - Desktop: the breakdown at full width, with Odds ranges and CLV in a row below
+        it. Columns in the order Profit, ROI, Bets, Turnover, Strike, Break-even, CLV,
+        with the first column sticky.
+- [ ] **8.2 Settings: fewer, grouped items, and list → page on phones.** On a phone the
+      menu sits above every settings page, so picking an item seems to do nothing (H1).
+      The owner finds the menu too long: Profile, Currency and time zone, Password,
+      Appearance, Import, Export, Deleted bets and API tokens, plus Bookmakers,
+      Bankroll, Lists and Log out on phones. Two pages have no title (H2). Reset and
+      Delete account sit on Profile, in Title Case (H3).
+      - Group the menu under headings, with fewer entries. Default grouping:
+        **Account** (profile, password, and a "Danger zone" with Reset account and
+        Delete account), **Preferences** (currency and time zone, appearance, and the
+        8.15 date format), **Your data** (import, export, deleted bets) and **API
+        tokens**. On phones also **Money and lists** (Bookmakers, Bankroll, Lists). If
+        pages merge, keep the old routes as redirects.
+      - Below 1024 px, `/settings` is the list and each item opens its own page with ←
+        back and its title, with no menu above it. Desktop keeps the side menu, grouped
+        the same way.
+      - Every page title reads "<Page> · BetLedger". Labels use sentence case ("Reset
+        account", "Delete account", "Log out"). Bookmakers, Bankroll and Lists get ←
+        back on phones.
+      - Tests: every settings route still renders and needs auth, the old routes
+        redirect, and the page titles are right.
+- [ ] **8.3 A shorter bet form.** On a phone, pick, odds and stake are below the fold,
+      and each leg has 7 fields (C1). The sticky bar shows form content between itself
+      and the tab bar, and its button label is cramped (C6). Two more requests from the
+      owner:
+      - **Placed is not on the New bet form** (owner, December 2026). A new bet's
+        `placed_at` is the moment the save request is handled. The form holds no placed
+        time at all, so a form left open for 10 minutes still gets the time it was
+        saved. Every bet saved with "Save and add another" gets its own time of saving
+        and keeps nothing from the previous bet (this changes 6.4). Duplicate does the
+        same. The Edit form and the import preview keep showing the placed time and
+        letting you change it, so a bet placed earlier is saved first and then
+        corrected with Edit. This replaces the review's "Placed now · Change" idea.
+        `POST /api/v1/bets` is unchanged, so `placed_at` stays optional there.
+      - **The time fills in its own colon.** In every 24-hour time field (Starts, and
+        Placed on the Edit form), ":" is inserted as soon as the hour is typed: "18" →
+        "18:", and a first digit of 3–9 is an hour on its own ("9" → "09:"). Use
+        `inputmode="numeric"`. The server keeps accepting "18.30", "1830" and "18:30".
+      - From the review: in each leg, Pick and Odds come right after Teams. The Event is
+        a derived line ("Arsenal v Chelsea · edit") unless there are no teams. The tab
+        bar is hidden on the form, the sticky bar sits flush at the bottom, and the
+        button gets padding or a shorter label.
+      - Outcome: on a 375 × 812 phone, a single's pick, odds and stake are visible
+        without scrolling once the teams are filled in. A 2-leg accumulator is at least
+        30 % shorter.
+      - Tests: a new bet's `placed_at` is the time of saving, not of opening the form
+        (move a frozen clock between the two), with any `placed_*` value sent from the
+        form ignored; two bets saved with "Save and add another" a few minutes apart
+        get their own times; Edit still changes it; the 6.4 tests follow the new rule. Check the colon behaviour in the browser.
+
+### Keeping the user's place
+
+- [ ] **8.4 Keep my place.** Back from a bet resets the bets list (D2). In Select mode a
+      tap on a card opens the bet (D1). Following a statistics row leaves no way back
+      to Statistics (F10).
+      - Back, and the redirect after a delete, go to the exact list URL the user came
+        from. In Select mode the whole card toggles the bet. A list opened from
+        Statistics shows a "← Back to statistics" chip.
+      - Feature tests for the redirect targets.
+- [ ] **8.5 One feedback pattern with Undo.** Delete, import and "Save and add another"
+      tell you where to go to undo them instead of offering Undo (D6, D7, C7).
+      - One banner component, "What happened · Undo", used after settle, delete, bulk
+        delete, import and save. Undoing a delete restores the bet from Deleted bets.
+        Undoing an import opens the bulk-delete confirmation for that batch.
+      - Tests for each Undo, including isolation.
+
+### Clarity of money and numbers
+
+- [ ] **8.6 One money format.** Amounts are written four different ways, and the
+      Statistics risk figures have no currency (cross-cutting 1, F5, G4).
+      - One formatter in `app/Domain/` and one Blade component for signed amounts: the
+        sign, the currency's own symbol position, an optional "≈ base" amount and the
+        profit/loss colour. Use it on every page. The bankroll transaction's Amount
+        field gets a currency suffix.
+      - Unit tests for the sign, rounding and the symbol of each supported currency.
+- [ ] **8.7 Settled bets lead with profit, and lists have totals.** On a settled card the
+      profit is a small line inside a large coloured block, and a filtered list has no
+      total (D3, D4).
+      - Settled cards show the signed profit as the main number, with a small result
+        chip. The large block stays only right after settling, with Undo.
+      - The Settled and All tabs show "n bets · turnover · profit · ROI" for the
+        current filters, worked out with the statistics classes so the numbers match
+        Statistics exactly. Isolation test.
+
+### First run
+
+- [ ] **8.8 First-run setup.** A new account gets EUR as its base currency without
+      being asked, and the currency locks after the first bet. The empty states send a
+      new user round in a loop (A1, A2).
+      - Registration, or a first-run step, asks for the base currency and time zone.
+        Home shows a 3-step setup card until there is a bookmaker and a bet, and every
+        empty state's button goes to the first step that isn't done.
+      - Tests for each step of the card and for registering with a chosen currency.
+
+### Statistics and forms polish
+
+- [ ] **8.9 Statistics hierarchy and controls.** The chart comes after eight risk tiles,
+      the controls take a third of a phone screen, a tile is left alone on its row, you
+      can't tell the headers sort, and preset ranges don't show their dates (F3, F4,
+      F6, F7, F9). The owner wants the range in a dropdown and a "Today" option.
+      - The range is one dropdown ("90 days ▾") with **Today**, 30 days, 90 days, This
+        month, Last month, This year, Last year, All time and Custom…. Add `Today` to
+        `DateRange`: today in the user's time zone. The dates of the chosen range show
+        under it ("31 Aug – 28 Nov 2026").
+      - The chart comes straight after the KPI tiles. Filters use the same sheet and
+        chips as the bets list, with "Include free bets" in the sheet. The KPI grid
+        divides evenly. Sortable headers show ↕.
+      - Tests: the Today range (including either side of midnight in the user's zone)
+        and the URL state of the dropdown.
+- [ ] **8.10 Consistent validation.** The browser's own error bubbles and the app's
+      errors are mixed, fixed errors stay on screen, and nothing scrolls to the first
+      error (C2–C5, A4).
+      - Forms use `novalidate` and the app's messages only. A field's error clears once
+        the field is corrected. The first error scrolls into view above the sticky
+        bar. The stake and odds messages name the real problem (too many decimals, or
+        not above 0).
+- [ ] **8.11 Clear result states on the bet detail page.** A selected Lost or Void looks
+      almost unselected, and the header differs between singles and accumulators (E1,
+      E2).
+      - Every pressed result has a filled background and an icon. One header for both
+        types (title = event, outcome badge, signed profit with the base-currency
+        amount), and the same "Clear result" label everywhere.
+- [ ] **8.12 Branded error pages.** 403 and 404 are the framework's default pages, with
+      no way back (I1).
+      - 403, 404 and 500 views in the app layout, linking back to Bets.
+      - Another user's record gives **404**, not 403, so the page doesn't confirm that
+        it exists (owner, December 2026). Policies deny with `denyAsNotFound()`, and
+        the isolation tests that expect 403 now expect 404. If the API's responses
+        change, update `docs/api/openapi.yaml` in the same PR.
+- [ ] **8.13 Polish pass.** Everything the review rates as polish: C6–C8, D8–D11, E3,
+      E4, F8, G3, G5, G6, H4, B3, B4, and a maximum width on tablets. One PR, with
+      before and after screenshots.
+
+### Owner requests (December 2026)
+
+- [ ] **8.14 Remember filters.** Asked for by the owner. Leaving Statistics and coming
+      back resets the range, filters and breakdown to the defaults.
+      - When Statistics or the bets list is opened without query parameters (from the
+        menu, say), it opens with the state the user last had there: range and custom
+        dates, filters, free bets, dimension and sort on Statistics; tab, search,
+        filters and sort on the bets list. A link with parameters (a statistics row, a
+        shared URL) wins over the remembered state and becomes the new remembered
+        state.
+      - "Clear filters" goes back to the defaults and forgets the remembered state.
+      - Remembered per device, not per user (owner, December 2026): kept in the
+        session, so it lasts until logout on that device, and a phone and a desktop
+        each remember their own. Restored ids that no longer exist are dropped quietly.
+      - Tests: leaving and coming back keeps the state, a URL with parameters wins,
+        Clear forgets it, a deleted list entry is dropped, and one user's state never
+        reaches another.
+- [ ] **8.15 Date format.** Asked for by the owner: dates as dd/mm/yyyy. Date fields are
+      native `type="date"` inputs, which show the browser's format (mm/dd/yyyy in
+      English (US)) and can't be told otherwise (bet form Placed and Starts, bets list
+      and Statistics From/To, bankroll transaction date).
+      - A "Date format" setting under Preferences (8.2): dd/mm/yyyy (default),
+        yyyy-mm-dd or mm/dd/yyyy, stored on `users`.
+      - Replace the native date inputs with a text field in that format. "/" is
+        inserted as you type, like the 8.3 colon, and a calendar button opens the
+        browser's own picker (`showPicker()`) for those who'd rather tap. Parsing and
+        formatting live in `app/Domain/`, next to the 6.2 time zone class.
+      - Numeric dates shown on pages follow the setting. Written-out dates ("14 Oct
+        18:30") stay as they are. The CSV export and the API stay ISO 8601.
+      - Tests: parsing each format, impossible dates (31/02), the setting, and the
+        dates in a saved bet.
+
+## Phase 9 — Statistics: picks and visualisation
+
+Asked for by the owner in December 2026.
+
+- [ ] **9.1 Breakdown by pick.** In the statistics breakdown you can't see how picks
+      like "Home", "Away" or "Over 2.5" do across all bets.
+      - A `Pick` dimension under "More". One row per pick **exactly as written**
+        (only leading and trailing spaces ignored): "Home" and "home", or "Over 2,5"
+        and "Over 2.5", are separate rows, and a pick that names a team ("Arsenal") is
+        its own row, never mapped to Home or Away. Grouping picks sensibly is up to the
+        user (owner, December 2026). An accumulator counts under each distinct pick of
+        its selections, like sport.
+      - Rows link to their bets like other rows (6.7), through a URL-only `pick` filter
+        on the bets list (an exact match, shown as a chip).
+      - Keep the 6.17 plain-row loading: add the pick to the rows instead of loading
+        models. Unit tests for the grouping (exact text, outer spaces, accumulators).
+        Feature tests for the tab and the row count matching
+        the list.
+- [ ] **9.2 Research: more charts and visualisations.** Today there is one cumulative
+      profit chart (plain SVG, 2.14) plus tables and bars. A research task: no app code
+      changes.
+      - Look at what bet trackers and trading journals show, and judge which would
+        answer the owner's real questions. Candidates: profit and ROI per month as bars,
+        bankroll balance over time, drawdown over time, rolling ROI or strike rate, CLV
+        over time, implied vs actual strike rate by odds band (calibration), a
+        month × sport heatmap, and the distribution of profit per bet.
+      - Compare staying with plain SVG and Alpine against a small chart library: size,
+        how it fits Livewire, dark mode, accessibility (the hidden-table pattern) and
+        touch.
+      - Deliverable: `docs/research/charts-2026-12.md` with a recommendation, a rough
+        sketch or screenshot per chart, and 3–5 proposed roadmap tasks for the owner to
+        confirm. They are not added to this file until the owner confirms them.

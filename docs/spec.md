@@ -1036,6 +1036,29 @@ same items. Touch targets ≥ 44 px.
     since the import creates differently spelled entries; 4.7 (automatic exchange
     rates) and 4.8 (each-way and system bets) are suggested last, and 4.7 could be
     dropped because every bet already keeps its own editable rate.
+- **From the December 2026 owner requests (owner).** Questions behind the tasks added to
+  `docs/roadmap.md` in December 2026 (4.10–4.12, Phase 8 and Phase 9). Each task builds
+  its stated default until the owner answers.
+  - *Account types (4.10).* **Answered by the owner:** every account has a "Counts in
+    total balance" checkbox, whatever its type, because some wallets should count and
+    some virtual accounts shouldn't. It starts ticked for bookmakers and wallets and
+    unticked for virtual accounts. A transfer between a counted and an uncounted account
+    changes the total by the amount moved.
+  - *Placed time on a new bet (8.3).* **Answered by the owner:** the placed time is the
+    moment the bet is submitted. The New bet form holds no placed time, so a form left
+    open before saving still gets the time of saving. Each bet saved with "Save and add
+    another" gets its own time and keeps nothing from the previous bet (this changes
+    6.4). A bet placed earlier is corrected through Edit.
+  - *Remembered filters (8.14).* **Answered by the owner:** per device, not per user.
+    Kept in the session, so until logout on that device.
+  - *Date format (8.15).* Default: dd/mm/yyyy for every user, changeable in Settings.
+    Should new users get a default from their browser's language instead?
+  - *Picks (9.1).* **Answered by the owner:** the breakdown goes by the pick exactly as
+    written. "Arsenal" (as the home team) and "Home" are different bets, and grouping
+    picks sensibly is up to the user. Only leading and trailing spaces are ignored; case
+    and "2,5" vs "2.5" are not.
+  - *Another user's bet (8.12).* **Answered by the owner:** 404, so the page doesn't
+    confirm that the record exists.
 - **API (assumed when the API was added).** The owner asked for an authenticated API that
   creates a bet with every field of the New bet form. Assumed:
   - *Tokens.* Personal access tokens from Settings, without expiry or per-token

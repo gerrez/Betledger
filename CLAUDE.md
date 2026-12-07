@@ -77,7 +77,8 @@ All of these must pass. CI runs the same checks and a PR can't merge without the
 ## Working style (especially cloud sessions)
 
 - One roadmap task per session. Pick the next unchecked item in `docs/roadmap.md` unless
-  told otherwise. If a task is too big for one reviewable PR, split it and say so.
+  told otherwise. If a task is too big for one reviewable PR, split it and say so. The
+  `roadmap-task` skill (`.claude/skills/roadmap-task/`) walks through a task step by step.
 - Work on a feature branch, never on `main`. Finish with a PR that describes what changed,
   how it was tested, and anything you were unsure about.
 - Tick off the task in `docs/roadmap.md` in the same PR.

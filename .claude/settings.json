@@ -89,6 +89,18 @@
           }
         ]
       }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Bash|PowerShell",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"$CLAUDE_PROJECT_DIR/.claude/hooks/pre-pr-gate.sh\"",
+            "timeout": 30
+          }
+        ]
+      }
     ]
   }
 }

@@ -1036,6 +1036,30 @@ same items. Touch targets ≥ 44 px.
     since the import creates differently spelled entries; 4.7 (automatic exchange
     rates) and 4.8 (each-way and system bets) are suggested last, and 4.7 could be
     dropped because every bet already keeps its own editable rate.
+- **From the December 2026 owner requests (owner).** Questions behind the tasks added to
+  `docs/roadmap.md` in December 2026 (4.10–4.12, Phase 8 and Phase 9). Each task builds
+  its stated default until the owner answers.
+  - *Account types (4.10).* Do virtual accounts count in the total bankroll balance? If
+    they are a split of money held at real accounts, counting them would count that
+    money twice. If so, should moving money to a virtual account lower the real
+    account's balance (so it no longer matches the bookmaker's statement), or do virtual
+    accounts only mark part of a real balance as set aside? No default: 4.10 waits for
+    the answer.
+  - *Placed time on a new bet (8.3).* The New bet form no longer shows Placed, and a bet
+    is placed at the moment it is saved. A bet entered after the fact (placed
+    yesterday, say) gets its real time through Edit. "Save and add another" stops
+    keeping the placed time (6.4). Is that acceptable, or should the form keep a folded
+    "Placed now · Change"?
+  - *Remembered filters (8.14).* Default: remembered in the session, so per device and
+    until logout. Should they follow the user across devices instead (stored per user)?
+  - *Date format (8.15).* Default: dd/mm/yyyy for every user, changeable in Settings.
+    Should new users get a default from their browser's language instead?
+  - *Home/Away picks (9.1).* Picks are free text, so "Arsenal" and "Home" are
+    different rows. Should a pick that names the first or second team count as Home or
+    Away? That needs the teams' order stored on the selection (a new column, filled in
+    by the bet form and the import), which existing bets don't have.
+  - *Another user's bet (8.12).* Should opening another user's bet give 404 rather than
+    403, so the page doesn't confirm that the bet exists?
 - **API (assumed when the API was added).** The owner asked for an authenticated API that
   creates a bet with every field of the New bet form. Assumed:
   - *Tokens.* Personal access tokens from Settings, without expiry or per-token

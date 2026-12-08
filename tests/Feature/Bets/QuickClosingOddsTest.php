@@ -176,7 +176,7 @@ class QuickClosingOddsTest extends TestCase
         $recordBet->setClosingOdds($selection, '1');
     }
 
-    public function test_users_cannot_add_change_or_remove_closing_odds_on_another_users_bet(): void
+    public function test_users_cannot_open_or_edit_closing_odds_of_another_users_selection(): void
     {
         $theirBet = Bet::factory()->single('2.10')->create();
         $theirSelection = $theirBet->selections()->firstOrFail();

@@ -49,9 +49,7 @@ class Index extends Component
     public function updatedList(): void
     {
         $this->resetValidation();
-        $this->showRename = false;
-        $this->renamingId = null;
-        $this->mergingIntoId = null;
+        $this->closeRename();
     }
 
     /**
@@ -85,7 +83,7 @@ class Index extends Component
 
         $sameName = $validated['name'] === $entry->name
             ? null
-            : MergeListEntry::sameName($this->mergeCandidates($entry)->get(), $validated['name']);
+            : MergeListEntry::sameName($this->mergeCandidates($entry)->get(['id', 'name']), $validated['name']);
 
         if ($sameName !== null) {
             $this->mergingIntoId = $sameName->id;
@@ -95,24 +93,23 @@ class Index extends Component
 
         $entry->update($validated);
 
-        $this->showRename = false;
-        $this->renamingId = null;
+        $this->closeRename();
     }
 
     /**
      * Merge the entry being renamed into the entry that has the new name: its bets use
-     * that entry instead, and it is deleted.
+     * that entry instead, and it is deleted. Any other target is "not found".
      */
     public function merge(MergeListEntry $mergeListEntry): void
     {
         $merged = $this->findEntry($this->renamingId ?? 0, 'delete');
-        $kept = $this->findMergeTarget($merged);
+        $kept = $this->mergeCandidates($merged)->findOrFail($this->mergingIntoId ?? 0);
+
+        $this->authorize('update', $kept);
 
         $mergeListEntry->handle($merged, $kept);
 
-        $this->showRename = false;
-        $this->renamingId = null;
-        $this->mergingIntoId = null;
+        $this->closeRename();
     }
 
     /**
@@ -157,7 +154,7 @@ class Index extends Component
             'type' => $type,
             'groups' => $this->groupBySport($type, $entries),
             'mergeHint' => $this->mergeHint($type, $entries->firstWhere('id', $this->renamingId)),
-            'merge' => $this->mergeSummary(),
+            'merge' => $this->mergeSummary($deletedBetIds),
             'deleteWarnings' => array_map(fn (array $betIds): string => count($betIds) === 1
                 ? 'A recently deleted bet uses it and is deleted for good too.'
                 : count($betIds).' recently deleted bets use it and are deleted for good too.', $deletedBetIds),
@@ -200,18 +197,24 @@ class Index extends Component
      * what merging the entry being renamed into that one does. Null otherwise, also when
      * either entry is gone (e.g. merged in another tab): merge() then says "not found".
      *
+     * @param  array<int, list<int>>  $deletedBetIds  ListType::deletedBetIds()
      * @return array{title: string, effects: list<string>}|null
      */
-    private function mergeSummary(): ?array
+    private function mergeSummary(array $deletedBetIds): ?array
     {
+        if ($this->renamingId === null || $this->mergingIntoId === null) {
+            return null;
+        }
+
         $merged = $this->listType()->entries($this->user())->find($this->renamingId);
         $kept = $merged === null ? null : $this->mergeCandidates($merged)->find($this->mergingIntoId);
 
         if ($merged === null || $kept === null) {
             return null;
         }
+
         $bets = MergeListEntry::betsUsing($merged)->count();
-        $deletedBets = MergeListEntry::betsUsing($merged)->onlyTrashed()->count();
+        $deletedBets = count($deletedBetIds[$merged->id] ?? []);
         $effects = [];
 
         if ($bets === 0) {
@@ -250,17 +253,9 @@ class Index extends Component
         return $count === 0 ? null : $count.' '.Str::plural($singular, $count);
     }
 
-    /**
-     * The entry to merge into: another of the user's entries in the open list (for
-     * competitions and teams, in the same sport); any other is "not found".
-     */
-    private function findMergeTarget(Sport|Competition|Team|Market|Tipster|Tag $merged): Sport|Competition|Team|Market|Tipster|Tag
+    private function closeRename(): void
     {
-        $kept = $this->mergeCandidates($merged)->findOrFail($this->mergingIntoId ?? 0);
-
-        $this->authorize('update', $kept);
-
-        return $kept;
+        $this->reset('showRename', 'renamingId', 'mergingIntoId');
     }
 
     /**

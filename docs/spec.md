@@ -285,6 +285,13 @@ in event order (`event_at`, ties by bet id), free bets included when they are:
    without a value for the column (no ROI without turnover, no CLV without closing odds)
    come last in either direction, and ties keep the default order of values (name,
    month or weekday).
+   **Layout** (8.1): the columns are Profit, ROI, Bets, Turnover, Strike, Break-even and
+   CLV. From 768 px wide the breakdown is a table at full width, its first column sticky
+   when it scrolls sideways, with Odds ranges and CLV side by side below it. Narrower
+   (phones), each value is one row with its name, signed profit and ROI, and bets ·
+   turnover · strike below; tapping the row opens every column and the link to its
+   settled bets. A sort picker (Default order or a column, then Highest first / Lowest
+   first) replaces the headers and keeps the same `sort`/`dir` in the URL.
 3. **Odds ranges:** totals grouped by `total_odds` bands: 1.01–1.50, 1.51–2.00, 2.01–3.00,
    3.01–5.00, 5.01–10.00, 10.01+.
 4. **CLV:** average CLV, share of bets that beat the closing line, and CLV by breakdown.
@@ -1235,6 +1242,21 @@ BetLedger", and labels are in sentence case ("Reset account", "Log out").
     (nothing recorded which confirm they came from); they can still be found with the
     bookmaker filter and a date range. Owner: is there an older import you want to be
     able to undo as a whole?
+- **Statistics fits a phone (assumed in 8.1).** See "Layout" under Statistics → Views.
+  Assumed:
+  - *Phone or table.* The compact rows show below 768 px (Tailwind `md`), so phones in
+    landscape get them too; tablets and desktops get the table, which fits from there.
+  - *Opening a row.* A native `<details>` row: no script, and keyboard and screen
+    readers know it. An opened row closes when the page redraws it (a new sort, filter
+    or dimension). The row's link to its bets is inside the opened part ("View settled
+    bets →"), so a tap on the name opens the row rather than leaving the page.
+  - *Sort picker.* Picking a column sorts highest first, like a first click on its
+    header; Highest first / Lowest first shows once a column is picked, and "Default
+    order" returns to the dimension's own order.
+  - *Width check.* The test suite has no browser, so `PagesFitAPhoneTest` checks every
+    main page's markup for what widened Statistics: a table with `sr-only`, or a fixed
+    width over 335 px (375 less the page padding) that neither scrolls nor hides on
+    phones. Real widths at 375 px were measured by hand for the PR.
 - **Grouped settings (assumed in 8.2).** See "Settings (8.2)" under "Screens and visual
   design". Assumed while building it:
   - *Merged pages.* "Fewer entries" is met by merging: Profile, Password and the danger

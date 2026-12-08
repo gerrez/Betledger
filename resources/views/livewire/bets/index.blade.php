@@ -336,7 +336,7 @@
 
                 <x-select wire:model.live="closingOdds" label="Closing odds">
                     <x-select.option value="">Any</x-select.option>
-                    <x-select.option value="{{ \App\Livewire\Bets\Index::MISSING }}">Missing on a selection</x-select.option>
+                    <x-select.option value="missing">Missing on a selection</x-select.option>
                 </x-select>
 
                 @if ($importBatches !== [] || $importBatch !== '')

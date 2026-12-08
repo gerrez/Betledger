@@ -64,11 +64,6 @@ class Index extends Component
     public const NONE = 'none';
 
     /**
-     * The URL value of the closing odds filter that picks the bets still missing some.
-     */
-    public const MISSING = 'missing';
-
-    /**
      * The open tab, a BetListTab value.
      */
     #[Url]
@@ -151,7 +146,7 @@ class Index extends Component
     public string $importBatch = '';
 
     /**
-     * "missing" (MISSING) shows only the bets with a selection without closing odds, to
+     * "missing" shows only the bets with a selection without closing odds, to
      * work through them; empty shows every bet.
      */
     #[Url(as: 'closing')]
@@ -541,9 +536,9 @@ class Index extends Component
             oddsBand: OddsBand::tryFrom($this->odds),
         );
 
-        $bets = $query->inImportBatch($query->search($query->filtered($user, $filter), $this->searchTerm()), $this->importBatch);
+        $bets = $query->search($query->filtered($user, $filter), $this->searchTerm());
 
-        return $this->closingOdds === self::MISSING ? $query->missingClosingOdds($bets) : $bets;
+        return $query->missingClosingOdds($query->inImportBatch($bets, $this->importBatch), $this->closingOdds === 'missing');
     }
 
     /**
@@ -646,7 +641,7 @@ class Index extends Component
                 : 'Imported '.$user->localTime()->toLocal($batch->importedAt)->format('j M Y H:i')];
         }
 
-        if ($this->closingOdds === self::MISSING) {
+        if ($this->closingOdds === 'missing') {
             $chips[] = ['filter' => 'closingOdds', 'label' => 'No closing odds'];
         }
 

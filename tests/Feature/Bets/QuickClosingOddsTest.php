@@ -69,7 +69,7 @@ class QuickClosingOddsTest extends TestCase
 
         $page->call('editClosingOdds', $selection->id)
             ->assertSee('Remove closing odds')
-            ->call('clearClosingOdds', $selection->id)
+            ->call('clearClosingOdds')
             ->assertSet('editingClosingOddsFor', null)
             ->assertSee('Add closing odds')
             ->assertDontSee('Closing odds 2.10');
@@ -187,7 +187,6 @@ class QuickClosingOddsTest extends TestCase
         Livewire::test(Show::class, ['bet' => $theirBet])->assertForbidden();
 
         $this->page($myBet)->call('editClosingOdds', $theirSelection->id)->assertNotFound();
-        $this->page($myBet)->call('clearClosingOdds', $theirSelection->id)->assertNotFound();
 
         $this->assertSame('2.000', $theirSelection->refresh()->closing_odds);
     }

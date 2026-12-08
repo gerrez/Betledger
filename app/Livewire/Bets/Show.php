@@ -185,31 +185,23 @@ class Show extends Component
             return;
         }
 
-        $selection = $this->selection($this->editingClosingOddsFor);
         $this->closingOdds = Decimal::fromInput($this->closingOdds);
+        $this->validate(['closingOdds' => ['nullable', BetForm::oddsRule()]]);
 
-        $this->validate([
-            'closingOdds' => [
-                'nullable',
-                'string',
-                function (string $attribute, mixed $value, Closure $fail): void {
-                    if (! is_string($value) || ! Odds::isValidSelectionOdds($value)) {
-                        $fail('Enter odds above 1, like 1.95 (up to 3 decimals).');
-                    }
-                },
-            ],
-        ]);
-
-        $recordBet->setClosingOdds($selection, $this->closingOdds === '' ? null : $this->closingOdds);
+        $recordBet->setClosingOdds($this->selection($this->editingClosingOddsFor), $this->closingOdds === '' ? null : $this->closingOdds);
         $this->editingClosingOddsFor = null;
     }
 
     /**
-     * Remove the closing odds of one of the bet's selections.
+     * Remove the closing odds of the selection whose form is open.
      */
-    public function clearClosingOdds(int $selectionId, RecordBet $recordBet): void
+    public function clearClosingOdds(RecordBet $recordBet): void
     {
-        $recordBet->setClosingOdds($this->selection($selectionId), null);
+        if ($this->editingClosingOddsFor === null) {
+            return;
+        }
+
+        $recordBet->setClosingOdds($this->selection($this->editingClosingOddsFor), null);
         $this->cancelClosingOdds();
     }
 

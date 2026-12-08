@@ -313,7 +313,7 @@ class BetsListFiltersTest extends TestCase
 
         Livewire::test(Index::class)
             ->assertSee(['Open · 3', 'With closing odds'])
-            ->set('closingOdds', Index::MISSING)
+            ->set('closingOdds', 'missing')
             ->assertSee(['Open · 2', 'Filters · 1', 'Remove filter No closing odds', 'Without closing odds', 'Half-closed leg one', '2 bets'])
             ->assertDontSee(['With closing odds', 'Their bet without closing odds'])
             ->call('removeFilter', 'closingOdds')

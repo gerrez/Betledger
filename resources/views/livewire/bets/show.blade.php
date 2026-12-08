@@ -100,7 +100,7 @@
                     @if ($selection['closingOdds'] !== null)
                         <button
                             type="button"
-                            wire:click="clearClosingOdds({{ $selection['id'] }})"
+                            wire:click="clearClosingOdds"
                             class="h-11 self-start text-sm font-medium text-loss hover:underline"
                         >Remove closing odds</button>
                     @endif

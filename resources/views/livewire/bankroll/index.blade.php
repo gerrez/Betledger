@@ -1,5 +1,9 @@
 <div class="flex flex-col gap-5">
-    <x-page-heading title="Bankroll" description="Deposits, withdrawals and the balance at each bookmaker." class="mb-0" />
+    <div>
+        <x-back-link :href="route('settings.index')" class="lg:hidden">Settings</x-back-link>
+
+        <x-page-heading title="Bankroll" description="Deposits, withdrawals and the balance at each bookmaker." class="mb-0" />
+    </div>
 
     @if ($status !== null)
         <flux:callout variant="success" icon="check-circle" :heading="$status" />

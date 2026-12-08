@@ -8,14 +8,13 @@ use Closure;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\Rule;
-use Livewire\Attributes\Title;
 use Livewire\Component;
 
 /**
- * Settings → Currency and time zone: two forms, each with its own Save button. The base
- * currency is locked once the user has bets; the time zone can always change.
+ * The currency and time zone section of Settings → Preferences: two forms, each with its
+ * own Save button. The base currency is locked once the user has bets; the time zone can
+ * always change.
  */
-#[Title('Currency and time zone')]
 class BaseCurrency extends Component
 {
     public string $base_currency = '';

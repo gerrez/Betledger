@@ -1,12 +1,12 @@
-<section class="mt-10 space-y-6">
-    <div class="relative mb-5">
-        <flux:heading>{{ __('Reset Account') }}</flux:heading>
+<section class="mt-5 space-y-4">
+    <div>
+        <flux:heading level="3">{{ __('Reset account') }}</flux:heading>
         <flux:subheading>{{ __('Delete all of your bets and start over, keeping your account and settings') }}</flux:subheading>
     </div>
 
     <div class="flex items-center gap-4">
         <flux:modal.trigger name="confirm-account-reset">
-            <flux:button variant="danger" :disabled="$betCount === 0">{{ __('Reset Account') }}</flux:button>
+            <flux:button variant="danger" :disabled="$betCount === 0">{{ __('Reset account') }}</flux:button>
         </flux:modal.trigger>
 
         <x-action-message on="account-reset">

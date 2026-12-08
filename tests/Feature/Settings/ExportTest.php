@@ -56,7 +56,7 @@ class ExportTest extends TestCase
 
         $this->actingAs($user);
 
-        $this->get(route('settings.profile'))->assertOk()->assertSee(route('settings.export'));
+        $this->get(route('settings.index'))->assertOk()->assertSee(route('settings.export'));
         $this->get(route('settings.export'))
             ->assertOk()
             ->assertSee('You have 2 bets.')

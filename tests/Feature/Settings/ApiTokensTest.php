@@ -21,7 +21,7 @@ class ApiTokensTest extends TestCase
     {
         $this->actingAs(User::factory()->create());
 
-        $this->get(route('settings.profile'))->assertOk()->assertSee(route('settings.api-tokens'));
+        $this->get(route('settings.index'))->assertOk()->assertSee(route('settings.api-tokens'));
     }
 
     public function test_a_created_token_is_shown_once_and_authenticates_the_api(): void

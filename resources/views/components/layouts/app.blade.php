@@ -17,7 +17,7 @@
                     <x-nav.sidebar-item :href="route('bookmakers.index')" :current="request()->routeIs('bookmakers.*')">Bookmakers</x-nav.sidebar-item>
                     <x-nav.sidebar-item :href="route('bankroll.index')" :current="request()->routeIs('bankroll.*')">Bankroll</x-nav.sidebar-item>
                     <x-nav.sidebar-item :href="route('lists.index')" :current="request()->routeIs('lists.*')">Lists</x-nav.sidebar-item>
-                    <x-nav.sidebar-item :href="route('settings.profile')" :current="request()->routeIs('settings.*')">Settings</x-nav.sidebar-item>
+                    <x-nav.sidebar-item :href="route('settings.account')" :current="request()->routeIs('settings.*')">Settings</x-nav.sidebar-item>
                 </nav>
 
                 <a
@@ -60,7 +60,7 @@
                         <flux:menu.separator />
 
                         <flux:menu.radio.group>
-                            <flux:menu.item :href="route('settings.profile')" icon="cog" wire:navigate>Settings</flux:menu.item>
+                            <flux:menu.item :href="route('settings.account')" icon="cog" wire:navigate>Settings</flux:menu.item>
                         </flux:menu.radio.group>
 
                         <flux:menu.separator />
@@ -68,7 +68,7 @@
                         <form method="POST" action="{{ route('logout') }}" class="w-full">
                             @csrf
                             <flux:menu.item as="button" type="submit" icon="arrow-right-start-on-rectangle" class="w-full">
-                                {{ __('Log Out') }}
+                                {{ __('Log out') }}
                             </flux:menu.item>
                         </form>
                     </flux:menu>
@@ -100,7 +100,7 @@
             </a>
 
             <x-nav.tab-item :href="route('statistics')" icon="chart-bar" :current="request()->routeIs('statistics')">Stats</x-nav.tab-item>
-            <x-nav.tab-item :href="route('settings.profile')" icon="cog-6-tooth" :current="request()->routeIs('settings.*', 'bookmakers.*', 'bankroll.*', 'lists.*')">Settings</x-nav.tab-item>
+            <x-nav.tab-item :href="route('settings.index')" icon="cog-6-tooth" :current="request()->routeIs('settings.*', 'bookmakers.*', 'bankroll.*', 'lists.*')">Settings</x-nav.tab-item>
         </nav>
 
         <x-confirm-dialog />

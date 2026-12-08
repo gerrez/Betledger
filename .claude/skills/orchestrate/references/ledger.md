@@ -7,12 +7,12 @@ when they disagree with it.
 
 ```markdown
 # Orchestrator ledger
-max: 3
+max: 2
 ## Queue (not started, in order)
-- 8.6 One money format — after: none
-- 8.7 Settled bets lead with profit — after: 8.6
+- 8.6 One money format — Complex (domain money formatting) — after: none
+- 8.7 Settled bets lead with profit — Simple (layout only) — after: 8.6
 ## Running
-- 8.1 Statistics fits a phone — slot 1, session local_abc (rm-8-1), PR #52 open
+- 8.1 Statistics fits a phone — Moderate, Sonnet · high — slot 1, session local_abc (rm-8-1), PR #52 open
 ## Proposed (start was refused, card shown to the owner)
 - 8.9 Statistics hierarchy — proposal task_xyz
 ## Done

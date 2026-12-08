@@ -379,7 +379,7 @@
 
                 <ul class="flex flex-col md:hidden">
                     @foreach ($breakdown as $row)
-                        <li wire:key="breakdown-item-{{ $breakdownBy->value }}-{{ $loop->index }}" class="border-b border-line">
+                        <li wire:key="breakdown-item-{{ $breakdownBy->value }}-{{ $row['key'] }}" class="border-b border-line">
                             <details class="group">
                                 <summary class="flex min-h-11 cursor-pointer list-none items-center gap-2 py-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [&::-webkit-details-marker]:hidden">
                                     <span class="grid min-w-0 grow grid-cols-[minmax(0,1fr)_auto_auto] items-baseline gap-x-3 gap-y-0.5">
@@ -474,7 +474,7 @@
                         </thead>
                         <tbody>
                             @foreach ($breakdown as $row)
-                                <tr wire:key="breakdown-{{ $breakdownBy->value }}-{{ $loop->index }}" class="text-right">
+                                <tr wire:key="breakdown-{{ $breakdownBy->value }}-{{ $row['key'] }}" class="text-right">
                                     <th scope="row" @class([
                                         'sticky left-0 border-b border-line bg-surface py-3 pr-2 text-left font-semibold',
                                         'text-muted' => $row['isNone'] && $row['href'] === null,

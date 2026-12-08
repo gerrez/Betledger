@@ -184,6 +184,7 @@ class Index extends Component
             $totals = TotalsDisplay::fromTotals($row->totals, $currency);
 
             return [
+                'key' => $row instanceof BreakdownRow ? (string) ($row->group->key ?? 'none') : $row->band->value,
                 'label' => $row instanceof BreakdownRow ? ($row->group->label ?? $dimension->noneLabel()) : $row->band->label(),
                 'isNone' => $row instanceof BreakdownRow && $row->group->isNone(),
                 'totals' => $totals,

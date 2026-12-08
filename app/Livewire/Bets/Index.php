@@ -56,12 +56,17 @@ class Index extends Component
      * The filter properties (the search not included). Team, odds band and free bets are
      * set only by a link (from a statistics row), so they have a chip but no field.
      */
-    public const FILTERS = ['bookmaker', 'sport', 'competition', 'team', 'market', 'tipster', 'tag', 'type', 'odds', 'freeBets', 'from', 'to', 'importBatch'];
+    public const FILTERS = ['bookmaker', 'sport', 'competition', 'team', 'market', 'tipster', 'tag', 'type', 'odds', 'freeBets', 'from', 'to', 'importBatch', 'closingOdds'];
 
     /**
      * The URL value of an entry filter that picks the bets without such an entry.
      */
     public const NONE = 'none';
+
+    /**
+     * The URL value of the closing odds filter that picks the bets still missing some.
+     */
+    public const MISSING = 'missing';
 
     /**
      * The open tab, a BetListTab value.
@@ -144,6 +149,13 @@ class Index extends Component
      */
     #[Url(as: 'batch')]
     public string $importBatch = '';
+
+    /**
+     * "missing" (MISSING) shows only the bets with a selection without closing odds, to
+     * work through them; empty shows every bet.
+     */
+    #[Url(as: 'closing')]
+    public string $closingOdds = '';
 
     /**
      * Whether the cards have checkboxes, for the bulk actions.
@@ -529,7 +541,9 @@ class Index extends Component
             oddsBand: OddsBand::tryFrom($this->odds),
         );
 
-        return $query->inImportBatch($query->search($query->filtered($user, $filter), $this->searchTerm()), $this->importBatch);
+        $bets = $query->inImportBatch($query->search($query->filtered($user, $filter), $this->searchTerm()), $this->importBatch);
+
+        return $this->closingOdds === self::MISSING ? $query->missingClosingOdds($bets) : $bets;
     }
 
     /**
@@ -630,6 +644,10 @@ class Index extends Component
             $chips[] = ['filter' => 'importBatch', 'label' => $batch === null
                 ? 'Import: unknown'
                 : 'Imported '.$user->localTime()->toLocal($batch->importedAt)->format('j M Y H:i')];
+        }
+
+        if ($this->closingOdds === self::MISSING) {
+            $chips[] = ['filter' => 'closingOdds', 'label' => 'No closing odds'];
         }
 
         return $chips;

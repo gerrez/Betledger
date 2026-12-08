@@ -232,6 +232,65 @@ class StatisticsPageTest extends TestCase
         $this->assertSame(['Football', 'Tennis'], $labels(Livewire::withQueryParams(['sort' => 'nonsense', 'dir' => 'asc'])->test(Index::class)));
     }
 
+    public function test_the_breakdown_columns_lead_with_profit_and_roi(): void
+    {
+        $this->seedBets();
+        $this->actingAs($this->user);
+
+        $page = Livewire::test(Index::class);
+
+        $this->assertSame(
+            ['Profit', 'ROI', 'Bets', 'Turnover', 'Strike', 'Break-even', 'CLV'],
+            array_column($page->viewData('breakdownColumns'), 'label'),
+        );
+        // Football: one won bet, +110.00 on a 100.00 stake.
+        $page->assertSeeHtmlInOrder(['<table', 'Football', '+110.00', '+110.0%', '1', '100.00', '100.0%', '47.6%', '—', '</table>']);
+    }
+
+    public function test_on_phones_each_breakdown_value_is_a_row_that_opens_to_every_column(): void
+    {
+        $this->seedBets();
+        $this->actingAs($this->user);
+
+        $page = Livewire::test(Index::class);
+        $football = $page->viewData('breakdown')[0];
+
+        $this->assertSame('Football', $football['label']);
+        $this->assertNotNull($football['href']);
+        $page->assertSeeHtmlInOrder([
+            '<summary',
+            'Football', '+110.00', '+110.0%', 'ROI',
+            '1 bet', '100.00 turnover', '100.0% strike',
+            '</summary>',
+            'Profit', '+110.00', 'ROI', '+110.0%', 'Bets', '1', 'Turnover', '100.00', 'Strike', '100.0%', 'Break-even', '47.6%', 'CLV', '—',
+            'href="'.e($football['href']).'"',
+            'View settled bets',
+            '</details>',
+            '<summary', 'Tennis', '−58.50', '−100.0%',
+        ]);
+    }
+
+    public function test_the_phone_sort_picker_sorts_highest_first_and_keeps_the_sort_in_the_url(): void
+    {
+        $this->seedBets(); // Football +110.00, Tennis −58.50: one settled bet each
+        $this->actingAs($this->user);
+        $labels = fn (Testable $page): array => array_column($page->viewData('breakdown'), 'label');
+
+        $page = Livewire::withQueryParams(['sort' => 'profit', 'dir' => 'asc'])->test(Index::class)
+            ->assertSeeHtml(['aria-label="Sort direction"', 'Lowest first'])
+            ->set('sort', 'roi')
+            ->assertSet('direction', 'desc');
+        $this->assertSame(['Football', 'Tennis'], $labels($page), 'A newly picked column sorts highest first.');
+
+        $page->set('direction', 'asc');
+        $this->assertSame(['Tennis', 'Football'], $labels($page));
+
+        $page->set('sort', '')
+            ->assertDontSeeHtml('aria-label="Sort direction"');
+
+        $this->assertSame(['Tennis', 'Football'], $labels(Livewire::withQueryParams(['sort' => 'roi', 'dir' => 'asc'])->test(Index::class)), 'The picker reads the same sort and dir as the headers.');
+    }
+
     public function test_odds_ranges_and_closing_line_value(): void
     {
         $this->seedBets();
@@ -269,7 +328,8 @@ class StatisticsPageTest extends TestCase
         Livewire::test(Index::class)
             ->call('useRange', 'month')
             ->assertSeeHtmlInOrder([
-                '<table class="sr-only">',
+                '<div class="sr-only">',
+                '<table>',
                 '<caption>Profit over time: Cumulative, by day of the event</caption>',
                 '<th scope="col">Day</th>',
                 '<th scope="col">Cumulative profit</th>',

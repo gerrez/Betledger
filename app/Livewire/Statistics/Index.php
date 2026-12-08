@@ -135,6 +135,15 @@ class Index extends Component
     }
 
     /**
+     * A column picked in the phone's sort picker sorts highest first, as a click on its
+     * header does.
+     */
+    public function updatedSort(): void
+    {
+        $this->direction = 'desc';
+    }
+
+    /**
      * Choose a date range. A custom range starts out as the range shown until then.
      */
     public function useRange(string $range): void
@@ -206,6 +215,8 @@ class Index extends Component
             'isMoreDimension' => in_array($dimension, $moreDimensions, true),
             'breakdown' => array_map($display, $calculator->breakdown($bets, $dimension, $sort, $this->sortsAscending())),
             'breakdownColumns' => $this->breakdownColumns($sort),
+            'isBreakdownSorted' => $sort !== null,
+            'sortsAscending' => $this->sortsAscending(),
             'breakdownNote' => match (true) {
                 $dimension === Dimension::Tag => 'Bets with several tags count under each of them, so rows can add up to more than the total.',
                 $dimension->countsBetsMoreThanOnce() => 'Accumulators count under every value their selections include, so rows can add up to more than the total.',
@@ -244,7 +255,8 @@ class Index extends Component
     }
 
     /**
-     * The breakdown table's value columns in order; all but "Break-even" sort the table.
+     * The breakdown table's value columns in order; all but "Break-even" sort the table
+     * and are the options of the sort picker that phones show instead of the headers.
      *
      * @return list<array{label: string, sort: string|null, ariaSort: 'ascending'|'descending'|'none'}>
      */
@@ -261,10 +273,10 @@ class Index extends Component
         ];
 
         return [
-            $column(BreakdownSort::Bets),
-            $column(BreakdownSort::Turnover),
             $column(BreakdownSort::Profit),
             $column(BreakdownSort::Roi),
+            $column(BreakdownSort::Bets),
+            $column(BreakdownSort::Turnover),
             $column(BreakdownSort::StrikeRate),
             ['label' => 'Break-even', 'sort' => null, 'ariaSort' => 'none'],
             $column(BreakdownSort::Clv),

@@ -18,12 +18,18 @@ carry on after compaction.
 
 ## Setup (first run)
 
+If `orchestrator-ledger.md` already exists in your scratchpad directory, this is not the
+first run: skip setup and go straight to reconcile. Any ids passed now go to the end of
+the queue, after the owner confirms them.
+
 1. **Queue:** the owner's ids in their order, or else the unchecked `- [ ]` items of
-   `docs/roadmap.md` top to bottom. Skip "Later, when needed", "Considered and left
-   out", research items, non-cloud tasks and anything waiting on an owner decision.
+   `docs/roadmap.md` top to bottom, following a phase intro's **Suggested order** where
+   it gives one. Skip "Later, when needed", "Considered and left out", research items,
+   owner or design work and anything waiting on an owner decision.
 2. **Dependencies:** a task waits for an earlier one it names ("via 2.9") or that
    changes the same screen, form, table or domain class. Unsure means dependent.
-3. **Confirm** the queue, dependencies, max (default 3) and skipped items with the owner.
+3. **Confirm** the queue, dependencies, max (default 3; there are only three worker
+   previews, `betledger-1` to `-3`) and skipped items with the owner.
    Start nothing before they say yes.
 4. Write the ledger. If `mcp__ccd_settings__get_settings` shows `auto_archive_on_pr_close`
    off, ask once whether to turn it on; change it only on a yes.
@@ -40,8 +46,10 @@ carry on after compaction.
      `reason: "PR #N merged"`) unless the app already did. Task is done; slot is free.
      If archiving is refused (still working, open on screen), retry next pass.
    - **PR closed unmerged:** don't archive. Tell the owner. Slot is free.
-   - **`needs_input`, `failed`, or `STATUS: blocked` / `split needed`:** tell the owner
-     with a link. Keeps its slot.
+   - **`STATUS: … split, <rest id> left`:** add the rest to the front of the queue,
+     depending on this task. Keeps its slot.
+   - **`needs_input`, `failed`, or `STATUS: blocked`:** tell the owner with a link.
+     Keeps its slot.
    - **Working, or waiting for review:** nothing. Keeps its slot.
 3. **Fill free slots** (`max − workers keeping a slot`) with the first queued tasks whose
    dependencies have merged and that don't touch a running task's area. Nothing ready:
@@ -57,7 +65,10 @@ carry on after compaction.
 `mcp__ccd_session__start_session` with `initiation: "user_asked"`, `context: "fresh"`,
 `use_worktree: true`, `name: "rm-<id>"`, `title: "Roadmap <id>: <short title>"`,
 `branch_name` (task slug), and `prompt` + `background` from
-[references/worker-brief.md](references/worker-brief.md).
+[references/worker-brief.md](references/worker-brief.md). The brief points the worker at
+the `roadmap-task` skill and only adds what parallel work changes. Give each worker the
+lowest free **slot** (1 to max); it picks the worker's preview (`betledger-<slot>`, port
+8765 + slot). Record the slot in the ledger.
 
 If the app refuses because an event, not the owner, started this turn: don't retry.
 Propose it with `initiation: "own_initiative"`, list it under Proposed in the ledger, and

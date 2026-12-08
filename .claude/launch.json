@@ -6,6 +6,24 @@
       "runtimeExecutable": "php",
       "runtimeArgs": ["artisan", "serve", "--host=127.0.0.1", "--port=8765", "--no-reload"],
       "port": 8765
+    },
+    {
+      "name": "betledger-1",
+      "runtimeExecutable": "php",
+      "runtimeArgs": ["artisan", "serve", "--host=127.0.0.1", "--port=8766", "--no-reload"],
+      "port": 8766
+    },
+    {
+      "name": "betledger-2",
+      "runtimeExecutable": "php",
+      "runtimeArgs": ["artisan", "serve", "--host=127.0.0.1", "--port=8767", "--no-reload"],
+      "port": 8767
+    },
+    {
+      "name": "betledger-3",
+      "runtimeExecutable": "php",
+      "runtimeArgs": ["artisan", "serve", "--host=127.0.0.1", "--port=8768", "--no-reload"],
+      "port": 8768
     }
   ]
 }

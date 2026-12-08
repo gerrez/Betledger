@@ -29,7 +29,7 @@ class PagesFitAPhoneTest extends TestCase
     /** Classes that keep a wide descendant from widening the page on a phone. */
     private const CONTAINING_CLASSES = ['overflow-x-auto', 'overflow-auto', 'overflow-x-scroll', 'overflow-scroll', 'hidden', 'max-sm:hidden', 'max-md:hidden', 'max-lg:hidden'];
 
-    public function test_no_main_page_is_wider_than_a_phone(): void
+    public function test_no_main_page_has_markup_that_widens_it_past_a_phone(): void
     {
         $this->seed(DatabaseSeeder::class);
         $user = User::query()->where('email', DemoDataSeeder::DEMO_EMAIL)->sole();
@@ -83,7 +83,7 @@ class PagesFitAPhoneTest extends TestCase
                 continue;
             }
 
-            $classes = preg_split('/\s+/', trim($element->getAttribute('class'))) ?: [];
+            $classes = $this->classes($element);
 
             if (in_array('sr-only', $classes, true) && in_array($element->tagName, self::TABLE_ELEMENTS, true)) {
                 $problems[] = "{$element->tagName} with sr-only";
@@ -104,13 +104,19 @@ class PagesFitAPhoneTest extends TestCase
     private function isContainedOnPhones(DOMElement $element): bool
     {
         for ($node = $element; $node instanceof DOMElement; $node = $node->parentNode) {
-            $classes = preg_split('/\s+/', trim($node->getAttribute('class'))) ?: [];
-
-            if (array_intersect($classes, self::CONTAINING_CLASSES) !== []) {
+            if (array_intersect($this->classes($node), self::CONTAINING_CLASSES) !== []) {
                 return true;
             }
         }
 
         return false;
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function classes(DOMElement $element): array
+    {
+        return preg_split('/\s+/', trim($element->getAttribute('class')), flags: PREG_SPLIT_NO_EMPTY) ?: [];
     }
 }

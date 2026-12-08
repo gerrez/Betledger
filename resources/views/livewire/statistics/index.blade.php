@@ -358,18 +358,18 @@
                         @endforeach
                     </x-select>
 
-                    @if ($isBreakdownSorted)
+                    @if ($sortDirection !== null)
                         <div role="group" aria-label="Sort direction" class="flex gap-1 rounded-full bg-line p-1">
-                            @foreach (['desc' => 'Highest first', 'asc' => 'Lowest first'] as $direction => $label)
+                            @foreach (['desc' => 'Highest first', 'asc' => 'Lowest first'] as $value => $label)
                                 <button
                                     type="button"
-                                    wire:key="direction-{{ $direction }}"
-                                    wire:click="$set('direction', '{{ $direction }}')"
-                                    aria-pressed="{{ $sortsAscending === ($direction === 'asc') ? 'true' : 'false' }}"
+                                    wire:key="direction-{{ $value }}"
+                                    wire:click="$set('direction', '{{ $value }}')"
+                                    aria-pressed="{{ $value === $sortDirection ? 'true' : 'false' }}"
                                     @class([
                                         'h-9 rounded-full px-3 text-[13px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent',
-                                        'bg-surface font-semibold text-ink shadow-sm' => $sortsAscending === ($direction === 'asc'),
-                                        'font-medium text-muted hover:text-ink' => $sortsAscending !== ($direction === 'asc'),
+                                        'bg-surface font-semibold text-ink shadow-sm' => $value === $sortDirection,
+                                        'font-medium text-muted hover:text-ink' => $value !== $sortDirection,
                                     ])
                                 >{{ $label }}</button>
                             @endforeach
@@ -406,47 +406,22 @@
                                 </summary>
 
                                 <dl class="grid grid-cols-2 gap-x-4 gap-y-2 pb-3 text-sm">
-                                    <div class="flex flex-col">
-                                        <dt class="text-xs text-muted">Profit</dt>
-                                        <dd @class([
-                                            'font-semibold',
-                                            'text-profit' => $row['totals']->profitTone === 'profit',
-                                            'text-loss' => $row['totals']->profitTone === 'loss',
-                                        ])>{{ $row['totals']->profit }}</dd>
-                                    </div>
-                                    <div class="flex flex-col">
-                                        <dt class="text-xs text-muted">ROI</dt>
-                                        <dd @class([
-                                            'font-semibold',
-                                            'text-profit' => $row['totals']->roiTone === 'profit',
-                                            'text-loss' => $row['totals']->roiTone === 'loss',
-                                        ])>{{ $row['totals']->roi }}</dd>
-                                    </div>
-                                    <div class="flex flex-col">
-                                        <dt class="text-xs text-muted">Bets</dt>
-                                        <dd>
-                                            {{ $row['totals']->settledBets }}
-                                            @if ($row['totals']->openBets > 0)
-                                                <span class="text-xs text-muted">+{{ $row['totals']->openBets }} open</span>
-                                            @endif
-                                        </dd>
-                                    </div>
-                                    <div class="flex flex-col">
-                                        <dt class="text-xs text-muted">Turnover</dt>
-                                        <dd>{{ $row['totals']->turnover }}</dd>
-                                    </div>
-                                    <div class="flex flex-col">
-                                        <dt class="text-xs text-muted">Strike</dt>
-                                        <dd>{{ $row['totals']->strikeRate }}</dd>
-                                    </div>
-                                    <div class="flex flex-col">
-                                        <dt class="text-xs text-muted">Break-even</dt>
-                                        <dd class="text-muted">{{ $row['totals']->breakEvenStrikeRate }}</dd>
-                                    </div>
-                                    <div class="flex flex-col">
-                                        <dt class="text-xs text-muted">CLV</dt>
-                                        <dd>{{ $row['totals']->averageClv }}</dd>
-                                    </div>
+                                    @foreach ($breakdownColumns as $column)
+                                        <div wire:key="cell-{{ $column['key'] }}" class="flex flex-col">
+                                            <dt class="text-xs text-muted">{{ $column['label'] }}</dt>
+                                            <dd @class([
+                                                'font-semibold' => $column['style'] === 'strong',
+                                                'text-muted' => $column['style'] === 'muted',
+                                                'text-profit' => $row['cells'][$column['key']]['tone'] === 'profit',
+                                                'text-loss' => $row['cells'][$column['key']]['tone'] === 'loss',
+                                            ])>
+                                                {{ $row['cells'][$column['key']]['value'] }}
+                                                @if ($row['cells'][$column['key']]['note'] !== null)
+                                                    <span class="text-xs font-normal text-muted">{{ $row['cells'][$column['key']]['note'] }}</span>
+                                                @endif
+                                            </dd>
+                                        </div>
+                                    @endforeach
                                 </dl>
 
                                 @if ($row['href'] !== null)
@@ -519,26 +494,22 @@
                                             >{{ $row['label'] }}</a>
                                         @endif
                                     </th>
-                                    <td @class([
-                                        'border-b border-line p-2 font-semibold',
-                                        'text-profit' => $row['totals']->profitTone === 'profit',
-                                        'text-loss' => $row['totals']->profitTone === 'loss',
-                                    ])>{{ $row['totals']->profit }}</td>
-                                    <td @class([
-                                        'border-b border-line p-2 font-semibold',
-                                        'text-profit' => $row['totals']->roiTone === 'profit',
-                                        'text-loss' => $row['totals']->roiTone === 'loss',
-                                    ])>{{ $row['totals']->roi }}</td>
-                                    <td class="border-b border-line p-2">
-                                        {{ $row['totals']->settledBets }}
-                                        @if ($row['totals']->openBets > 0)
-                                            <span class="block text-xs text-muted">+{{ $row['totals']->openBets }} open</span>
-                                        @endif
-                                    </td>
-                                    <td class="border-b border-line p-2">{{ $row['totals']->turnover }}</td>
-                                    <td class="border-b border-line p-2">{{ $row['totals']->strikeRate }}</td>
-                                    <td class="border-b border-line p-2 text-muted">{{ $row['totals']->breakEvenStrikeRate }}</td>
-                                    <td class="border-b border-line py-2 pl-2">{{ $row['totals']->averageClv }}</td>
+                                    @foreach ($breakdownColumns as $column)
+                                        <td wire:key="cell-{{ $column['key'] }}" @class([
+                                            'border-b border-line',
+                                            'p-2' => ! $loop->last,
+                                            'py-2 pl-2' => $loop->last,
+                                            'font-semibold' => $column['style'] === 'strong',
+                                            'text-muted' => $column['style'] === 'muted',
+                                            'text-profit' => $row['cells'][$column['key']]['tone'] === 'profit',
+                                            'text-loss' => $row['cells'][$column['key']]['tone'] === 'loss',
+                                        ])>
+                                            {{ $row['cells'][$column['key']]['value'] }}
+                                            @if ($row['cells'][$column['key']]['note'] !== null)
+                                                <span class="block text-xs font-normal text-muted">{{ $row['cells'][$column['key']]['note'] }}</span>
+                                            @endif
+                                        </td>
+                                    @endforeach
                                 </tr>
                             @endforeach
                         </tbody>

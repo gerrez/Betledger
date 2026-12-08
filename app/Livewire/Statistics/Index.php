@@ -126,7 +126,7 @@ class Index extends Component
 
         if ($chosen !== $this->breakdownSort()) {
             $this->sort = $chosen->value;
-            $this->direction = 'desc';
+            $this->updatedSort();
         } elseif (! $this->sortsAscending()) {
             $this->direction = 'asc';
         } else {
@@ -135,8 +135,8 @@ class Index extends Component
     }
 
     /**
-     * A column picked in the phone's sort picker sorts highest first, as a click on its
-     * header does.
+     * A newly chosen column sorts highest first, whether picked in the phone's sort picker
+     * or by a first click on its header.
      */
     public function updatedSort(): void
     {
@@ -187,6 +187,7 @@ class Index extends Component
                 'label' => $row instanceof BreakdownRow ? ($row->group->label ?? $dimension->noneLabel()) : $row->band->label(),
                 'isNone' => $row instanceof BreakdownRow && $row->group->isNone(),
                 'totals' => $totals,
+                'cells' => $this->breakdownCells($totals),
                 'breakEven' => $this->breakEvenNote($totals),
                 'href' => $row->totals->settledBets === 0 ? null : $this->rowLink($row, $dimension, $settledBetsQuery),
             ];
@@ -215,8 +216,7 @@ class Index extends Component
             'isMoreDimension' => in_array($dimension, $moreDimensions, true),
             'breakdown' => array_map($display, $calculator->breakdown($bets, $dimension, $sort, $this->sortsAscending())),
             'breakdownColumns' => $this->breakdownColumns($sort),
-            'isBreakdownSorted' => $sort !== null,
-            'sortsAscending' => $this->sortsAscending(),
+            'sortDirection' => $sort === null ? null : ($this->sortsAscending() ? 'asc' : 'desc'),
             'breakdownNote' => match (true) {
                 $dimension === Dimension::Tag => 'Bets with several tags count under each of them, so rows can add up to more than the total.',
                 $dimension->countsBetsMoreThanOnce() => 'Accumulators count under every value their selections include, so rows can add up to more than the total.',
@@ -255,14 +255,16 @@ class Index extends Component
     }
 
     /**
-     * The breakdown table's value columns in order; all but "Break-even" sort the table
-     * and are the options of the sort picker that phones show instead of the headers.
+     * The breakdown's value columns in order, for the table and the phone's opened rows;
+     * `key` picks the row's cell (see breakdownCells()). All but "Break-even" sort the
+     * table and are the options of the sort picker that phones show instead of headers.
      *
-     * @return list<array{label: string, sort: string|null, ariaSort: 'ascending'|'descending'|'none'}>
+     * @return list<array{key: string, label: string, sort: string|null, ariaSort: 'ascending'|'descending'|'none', style: 'strong'|'muted'|'plain'}>
      */
     private function breakdownColumns(?BreakdownSort $sort): array
     {
-        $column = fn (BreakdownSort $column): array => [
+        $column = fn (BreakdownSort $column, string $style = 'plain'): array => [
+            'key' => $column->value,
             'label' => $column->label(),
             'sort' => $column->value,
             'ariaSort' => match (true) {
@@ -270,16 +272,38 @@ class Index extends Component
                 $this->sortsAscending() => 'ascending',
                 default => 'descending',
             },
+            'style' => $style,
         ];
 
         return [
-            $column(BreakdownSort::Profit),
-            $column(BreakdownSort::Roi),
+            $column(BreakdownSort::Profit, 'strong'),
+            $column(BreakdownSort::Roi, 'strong'),
             $column(BreakdownSort::Bets),
             $column(BreakdownSort::Turnover),
             $column(BreakdownSort::StrikeRate),
-            ['label' => 'Break-even', 'sort' => null, 'ariaSort' => 'none'],
+            ['key' => 'break-even', 'label' => 'Break-even', 'sort' => null, 'ariaSort' => 'none', 'style' => 'muted'],
             $column(BreakdownSort::Clv),
+        ];
+    }
+
+    /**
+     * A breakdown row's value for each column, by the column's key, with the profit or
+     * loss tone and a note under the value ("+2 open").
+     *
+     * @return array<string, array{value: string, tone: 'profit'|'loss'|'even', note: string|null}>
+     */
+    private function breakdownCells(TotalsDisplay $totals): array
+    {
+        $cell = fn (string $value, string $tone = 'even', ?string $note = null): array => ['value' => $value, 'tone' => $tone, 'note' => $note];
+
+        return [
+            BreakdownSort::Profit->value => $cell($totals->profit, $totals->profitTone),
+            BreakdownSort::Roi->value => $cell($totals->roi, $totals->roiTone),
+            BreakdownSort::Bets->value => $cell((string) $totals->settledBets, note: $totals->openBets > 0 ? "+{$totals->openBets} open" : null),
+            BreakdownSort::Turnover->value => $cell($totals->turnover),
+            BreakdownSort::StrikeRate->value => $cell($totals->strikeRate),
+            'break-even' => $cell($totals->breakEvenStrikeRate),
+            BreakdownSort::Clv->value => $cell($totals->averageClv),
         ];
     }
 

@@ -103,6 +103,20 @@ class SettingsNavigationTest extends TestCase
             ->assertDontSee('Money and lists');
     }
 
+    public function test_the_side_menu_marks_the_current_page_and_is_left_alone_by_livewire_updates(): void
+    {
+        $this->actingAs(User::factory()->create());
+
+        $html = $this->get(route('settings.import'))->assertOk()->getContent();
+
+        $this->assertIsString($html);
+        $this->assertMatchesRegularExpression('/<nav aria-label="Settings"[^>]*wire:ignore[^>]*>(.*?)<\/nav>/s', $html);
+        preg_match('/<nav aria-label="Settings"[^>]*>(.*?)<\/nav>/s', $html, $menu);
+
+        $this->assertSame(1, substr_count($menu[1], 'aria-current="page"'));
+        $this->assertMatchesRegularExpression('/href="'.preg_quote(route('settings.import'), '/').'"\s+wire:navigate\s+aria-current="page"/', $menu[1]);
+    }
+
     /**
      * @return array<string, array{string}>
      */

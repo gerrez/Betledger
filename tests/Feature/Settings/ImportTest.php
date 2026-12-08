@@ -33,7 +33,7 @@ class ImportTest extends TestCase
     {
         $this->actingAs(User::factory()->create());
 
-        $this->get(route('settings.profile'))->assertOk()->assertSee(route('settings.import'));
+        $this->get(route('settings.index'))->assertOk()->assertSee(route('settings.import'));
     }
 
     public function test_the_bookmaker_named_sportmarket_is_preselected(): void

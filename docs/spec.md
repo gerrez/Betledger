@@ -541,7 +541,8 @@ What a deleted bet still affects, because restoring it brings it back:
 
 ## Reset account
 
-Settings → Profile has a "Reset Account" section above "Delete Account" (roadmap 6.19).
+Settings → Account has a "Reset account" section above "Delete account", in its "Danger
+zone" (roadmap 6.19; moved off Profile in 8.2).
 It permanently deletes all of the user's bets (recently deleted ones included, 6.11), with their selections, selection teams,
 tag links and results, and keeps the account itself, bookmakers, list entries (sports,
 teams, tags, …), bankroll deposits and withdrawals, settings and API tokens. Statistics
@@ -602,6 +603,15 @@ settings (base currency), bankroll.
 Bets, centre "+" New bet, Stats, Settings). Desktop (≥ 1024 px): left sidebar with the
 same items. Touch targets ≥ 44 px.
 
+**Settings (8.2):** grouped, with fewer pages. **Account** (profile, password, and a
+"Danger zone" with Reset account and Delete account), **Preferences** (currency and time
+zone, appearance), **Your data** (Import, Export, Deleted bets) and **API tokens**; on
+phones also **Money and lists** (Bookmakers, Bankroll, Lists) and Log out. Below 1024 px,
+`/settings` is that list and each item opens its own page with "‹ Settings" back and the
+page title, with no menu above it; Bookmakers, Bankroll and Lists have the same back link.
+On desktop the list sits beside every settings page. Each page is titled "<Page> ·
+BetLedger", and labels are in sentence case ("Reset account", "Log out").
+
 **Style: "calm fintech".**
 
 | Token | Light | Dark |
@@ -630,7 +640,8 @@ same items. Touch targets ≥ 44 px.
   (Home, Bets, New bet, Stats, Settings) and the mockups don't show where Bookmakers and
   Lists go on phones. They are linked from the Settings page on phones (and from the
   sidebar on desktop), and the Settings tab stays highlighted on those pages. Log out is
-  also on the Settings page on phones.
+  also on the Settings page on phones. Since 8.2 they sit under "Money and lists" on the
+  Settings list.
 - **Dark-mode tokens not in the style table (assumed in 2.1).** The table gives no dark
   values for the card border, the soft accent/profit/loss backgrounds or text on the
   accent colour. Chosen: border `#2A2935`, accent soft `#26233F` (text `#C4BDFA`), profit
@@ -659,7 +670,7 @@ same items. Touch targets ≥ 44 px.
   currencies: AUD, CAD, CHF, CZK, DKK, EUR, GBP, NOK, NZD, PLN, SEK, USD
   (`App\Domain\Currency`). Adding one is a one-line change.
 - **Changing the base currency (assumed in 2.3).** Base currency is set on its own
-  Settings → Currency page. Changing it sets the rate of bookmakers in the *new* base
+  Settings → Currency page (Settings → Preferences since 8.2). Changing it sets the rate of bookmakers in the *new* base
   currency to 1 and leaves every other rate as it was; the page tells the user to check
   their bookmakers' rates. Rates are not converted automatically (a bookmaker in the old
   base currency keeps its rate of 1 until the user edits it).
@@ -954,6 +965,7 @@ same items. Touch targets ≥ 44 px.
       "Currency and time zone" (same route, `settings.currency`), with its own form and
       Save button; it stays editable after the base currency is locked by bets. The
       dropdown lists every zone PHP knows (~420), shown with spaces for underscores.
+      Since 8.2 it is a section of Settings → Preferences (`settings.preferences`).
     - *Registration.* The zone comes from the browser
       (`Intl.DateTimeFormat().resolvedOptions().timeZone`) without a visible field. A
       missing or unknown zone becomes UTC without an error.
@@ -1245,3 +1257,18 @@ same items. Touch targets ≥ 44 px.
     main page's markup for what widened Statistics: a table with `sr-only`, or a fixed
     width over 335 px (375 less the page padding) that neither scrolls nor hides on
     phones. Real widths at 375 px were measured by hand for the PR.
+- **Grouped settings (assumed in 8.2).** See "Settings (8.2)" under "Screens and visual
+  design". Assumed while building it:
+  - *Merged pages.* "Fewer entries" is met by merging: Profile, Password and the danger
+    zone are one **Account** page, and Currency and time zone and Appearance one
+    **Preferences** page (where the 8.15 date format goes). Each section keeps its own
+    form and Save button. Import, Export and Deleted bets stay separate pages under the
+    "Your data" heading, so the menu has 6 entries instead of 8. Account, Preferences and
+    API tokens are single entries without a heading of their own.
+  - *Old addresses.* `/settings/profile` and `/settings/password` redirect to
+    `/settings/account` (the password one to its `#password` section), and
+    `/settings/currency` and `/settings/appearance` to `/settings/preferences`
+    (`#appearance`). The redirects are temporary (302), so a later change isn't cached.
+  - *Desktop.* The sidebar's Settings link and the profile menu open Account; `/settings`
+    still shows the grouped list as its own page, which desktop users only reach by URL.
+    The phone tab bar opens `/settings`.

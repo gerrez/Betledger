@@ -18,15 +18,15 @@ class ResetAccountTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_profile_page_shows_the_reset_warning(): void
+    public function test_the_account_page_shows_the_reset_warning(): void
     {
         $user = User::factory()->create();
         Bet::factory()->for($user)->count(3)->create();
 
         $this->actingAs($user)
-            ->get(route('settings.profile'))
+            ->get(route('settings.account'))
             ->assertOk()
-            ->assertSee('Reset Account')
+            ->assertSee(['Danger zone', 'Reset account'])
             ->assertSee('This cannot be undone')
             ->assertSee('All 3 of your bets will be permanently deleted,');
     }

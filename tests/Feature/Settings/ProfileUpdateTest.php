@@ -13,11 +13,11 @@ class ProfileUpdateTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_profile_page_is_displayed(): void
+    public function test_the_account_page_shows_the_profile(): void
     {
         $this->actingAs($user = User::factory()->create());
 
-        $this->get('/settings/profile')->assertOk();
+        $this->get(route('settings.account'))->assertOk()->assertSee('Profile');
     }
 
     public function test_profile_information_can_be_updated(): void

@@ -15,8 +15,8 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 /**
- * The user's time zone: chosen on Settings → Currency and time zone, and taken from the
- * browser when registering.
+ * The user's time zone: chosen on Settings → Preferences, and taken from the browser when
+ * registering.
  */
 class TimeZoneTest extends TestCase
 {
@@ -26,18 +26,11 @@ class TimeZoneTest extends TestCase
     {
         $this->actingAs(User::factory()->create(['timezone' => 'America/Argentina/Buenos_Aires']));
 
-        $this->get(route('settings.currency'))
+        $this->get(route('settings.preferences'))
             ->assertOk()
             ->assertSee(['Currency and time zone', 'Time zone', 'America/Argentina/Buenos Aires']);
 
         Livewire::test(BaseCurrency::class)->assertSet('timezone', 'America/Argentina/Buenos_Aires');
-    }
-
-    public function test_the_settings_menu_names_the_page(): void
-    {
-        $this->actingAs(User::factory()->create());
-
-        $this->get(route('settings.profile'))->assertOk()->assertSee('Currency and time zone');
     }
 
     public function test_the_time_zone_can_be_changed(): void

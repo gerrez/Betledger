@@ -26,11 +26,13 @@ class AppShellTest extends TestCase
             'bookmakers' => ['bookmakers.index'],
             'bankroll' => ['bankroll.index'],
             'lists' => ['lists.index'],
-            'settings profile' => ['settings.profile'],
-            'settings currency' => ['settings.currency'],
-            'settings password' => ['settings.password'],
-            'settings appearance' => ['settings.appearance'],
+            'settings' => ['settings.index'],
+            'settings account' => ['settings.account'],
+            'settings preferences' => ['settings.preferences'],
             'settings import' => ['settings.import'],
+            'settings export' => ['settings.export'],
+            'settings deleted bets' => ['settings.deleted-bets'],
+            'settings api tokens' => ['settings.api-tokens'],
         ];
     }
 
@@ -64,7 +66,7 @@ class AppShellTest extends TestCase
             ->assertSee(route('bets.index'))
             ->assertSee(route('bets.create'))
             ->assertSee(route('statistics'))
-            ->assertSee(route('settings.profile'))
+            ->assertSee(route('settings.index'))
             ->assertSee('data-modal="confirm-action"', escape: false);
     }
 
@@ -88,9 +90,9 @@ class AppShellTest extends TestCase
         $this->assertIsString($html);
         // The sidebar link, and the phone tab bar's Settings tab, are both marked current.
         $this->assertMatchesRegularExpression($this->currentLinkPattern('bankroll.index'), $html);
-        $this->assertMatchesRegularExpression($this->currentLinkPattern('settings.profile'), $html);
+        $this->assertMatchesRegularExpression($this->currentLinkPattern('settings.index'), $html);
 
-        $this->get(route('settings.profile'))->assertOk()->assertSee(route('bankroll.index'));
+        $this->get(route('settings.index'))->assertOk()->assertSee(route('bankroll.index'));
     }
 
     private function currentLinkPattern(string $routeName): string

@@ -17,7 +17,7 @@
                     <x-nav.sidebar-item :href="route('bookmakers.index')" :current="request()->routeIs('bookmakers.*')">Bookmakers</x-nav.sidebar-item>
                     <x-nav.sidebar-item :href="route('bankroll.index')" :current="request()->routeIs('bankroll.*')">Bankroll</x-nav.sidebar-item>
                     <x-nav.sidebar-item :href="route('lists.index')" :current="request()->routeIs('lists.*')">Lists</x-nav.sidebar-item>
-                    <x-nav.sidebar-item :href="route('settings.profile')" :current="request()->routeIs('settings.*')">Settings</x-nav.sidebar-item>
+                    <x-nav.sidebar-item :href="route('settings.account')" :current="request()->routeIs('settings.*')">Settings</x-nav.sidebar-item>
                 </nav>
 
                 <a
@@ -60,7 +60,7 @@
                         <flux:menu.separator />
 
                         <flux:menu.radio.group>
-                            <flux:menu.item :href="route('settings.profile')" icon="cog" wire:navigate>Settings</flux:menu.item>
+                            <flux:menu.item :href="route('settings.account')" icon="cog" wire:navigate>Settings</flux:menu.item>
                         </flux:menu.radio.group>
 
                         <flux:menu.separator />
@@ -68,7 +68,7 @@
                         <form method="POST" action="{{ route('logout') }}" class="w-full">
                             @csrf
                             <flux:menu.item as="button" type="submit" icon="arrow-right-start-on-rectangle" class="w-full">
-                                {{ __('Log Out') }}
+                                {{ __('Log out') }}
                             </flux:menu.item>
                         </form>
                     </flux:menu>
@@ -77,6 +77,18 @@
 
             <main class="min-w-0 flex-1 px-5 pt-5 pb-32 lg:px-10 lg:pt-6 lg:pb-12">
                 <div class="max-w-[1120px]">
+                    {{-- Below 1024 px these pages open from the Settings list, so they lead back to it. --}}
+                    @if (request()->routeIs('settings.*', 'bookmakers.*', 'bankroll.*', 'lists.*') && ! request()->routeIs('settings.index'))
+                        <a
+                            href="{{ route('settings.index') }}"
+                            wire:navigate
+                            class="-ms-1.5 mb-1 inline-flex h-11 items-center gap-0.5 pe-2 text-[15px] font-medium text-accent-content hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent lg:hidden"
+                        >
+                            <flux:icon.chevron-left variant="mini" />
+                            <span><span class="sr-only">Back to </span>Settings</span>
+                        </a>
+                    @endif
+
                     {{ $slot }}
                 </div>
             </main>
@@ -100,7 +112,7 @@
             </a>
 
             <x-nav.tab-item :href="route('statistics')" icon="chart-bar" :current="request()->routeIs('statistics')">Stats</x-nav.tab-item>
-            <x-nav.tab-item :href="route('settings.profile')" icon="cog-6-tooth" :current="request()->routeIs('settings.*', 'bookmakers.*', 'bankroll.*', 'lists.*')">Settings</x-nav.tab-item>
+            <x-nav.tab-item :href="route('settings.index')" icon="cog-6-tooth" :current="request()->routeIs('settings.*', 'bookmakers.*', 'bankroll.*', 'lists.*')">Settings</x-nav.tab-item>
         </nav>
 
         <x-confirm-dialog />

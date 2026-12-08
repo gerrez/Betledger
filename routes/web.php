@@ -9,14 +9,13 @@ use App\Livewire\Bets\Show as ShowBet;
 use App\Livewire\Bookmakers\Index as BookmakersIndex;
 use App\Livewire\Lists\Index as ListsIndex;
 use App\Livewire\Overview\Index as Overview;
+use App\Livewire\Settings\Account;
 use App\Livewire\Settings\ApiTokens;
-use App\Livewire\Settings\Appearance;
-use App\Livewire\Settings\BaseCurrency;
 use App\Livewire\Settings\DeletedBets;
 use App\Livewire\Settings\Export;
 use App\Livewire\Settings\Import;
-use App\Livewire\Settings\Password;
-use App\Livewire\Settings\Profile;
+use App\Livewire\Settings\Index as SettingsIndex;
+use App\Livewire\Settings\Preferences;
 use App\Livewire\Statistics\Index as StatisticsIndex;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
@@ -48,12 +47,15 @@ Route::middleware(['auth', 'verified'])->group(function () {
 });
 
 Route::middleware(['auth'])->group(function () {
-    Route::redirect('settings', 'settings/profile');
+    Route::get('settings', SettingsIndex::class)->name('settings.index');
+    Route::get('settings/account', Account::class)->name('settings.account');
+    Route::get('settings/preferences', Preferences::class)->name('settings.preferences');
 
-    Route::get('settings/profile', Profile::class)->name('settings.profile');
-    Route::get('settings/currency', BaseCurrency::class)->name('settings.currency');
-    Route::get('settings/password', Password::class)->name('settings.password');
-    Route::get('settings/appearance', Appearance::class)->name('settings.appearance');
+    // Merged into Account and Preferences (8.2); old links and bookmarks still work.
+    Route::redirect('settings/profile', '/settings/account');
+    Route::redirect('settings/password', '/settings/account#password');
+    Route::redirect('settings/currency', '/settings/preferences');
+    Route::redirect('settings/appearance', '/settings/preferences#appearance');
 
     // Not behind "verified": the delete-account dialog links to the download as a backup.
     Route::get('settings/export', Export::class)->name('settings.export');

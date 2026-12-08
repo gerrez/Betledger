@@ -588,7 +588,7 @@ screenshots at 375, 768 and 1280 px in the PR.
       - Desktop: the breakdown at full width, with Odds ranges and CLV in a row below
         it. Columns in the order Profit, ROI, Bets, Turnover, Strike, Break-even, CLV,
         with the first column sticky.
-- [ ] **8.2 Settings: fewer, grouped items, and list → page on phones.** On a phone the
+- [x] **8.2 Settings: fewer, grouped items, and list → page on phones.** On a phone the
       menu sits above every settings page, so picking an item seems to do nothing (H1).
       The owner finds the menu too long: Profile, Currency and time zone, Password,
       Appearance, Import, Export, Deleted bets and API tokens, plus Bookmakers,

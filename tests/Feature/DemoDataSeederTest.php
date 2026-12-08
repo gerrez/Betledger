@@ -6,6 +6,7 @@ use App\Domain\Bankroll\BankrollQuery;
 use App\Domain\BetStatus;
 use App\Domain\BetType;
 use App\Domain\Currency;
+use App\Domain\Lists\MergeListEntry;
 use App\Models\Bet;
 use App\Models\User;
 use Database\Seeders\DatabaseSeeder;
@@ -31,7 +32,8 @@ class DemoDataSeederTest extends TestCase
         $this->assertSame(1, $demo->bookmakers()->where('is_active', false)->count());
         $this->assertSame(4, $demo->sports()->count());
         $this->assertSame(6, $demo->competitions()->count());
-        $this->assertSame(9, $demo->teams()->count());
+        $this->assertSame(10, $demo->teams()->count());
+        $this->assertSame(1, MergeListEntry::betsUsing($demo->teams()->where('name', 'Barcelona')->sole())->count());
         $this->assertSame(4, $demo->markets()->count());
         $this->assertSame(2, $demo->tipsters()->count());
         $this->assertSame(3, $demo->tags()->count());

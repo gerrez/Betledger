@@ -46,11 +46,12 @@ enum ListType: string
     }
 
     /**
-     * Explains on the Lists page when an entry of this list can be deleted.
+     * Explains on the Lists page when an entry of this list can be deleted, and how to
+     * merge duplicates.
      */
     public function usageNote(): string
     {
-        $note = 'Only entries that nothing uses can be deleted.';
+        $note = 'Only entries that nothing uses can be deleted. To merge two entries, rename one to the other’s name.';
 
         return $this === self::Sports ? "A sport is in use while it has competitions or teams. {$note}" : $note;
     }

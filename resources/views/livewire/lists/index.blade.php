@@ -69,18 +69,40 @@
     @endif
 
     <flux:modal wire:model.self="showRename" class="w-full md:w-[28rem]">
-        <form wire:submit="save" class="space-y-6">
-            <flux:heading size="lg">Rename {{ $type->singular() }}</flux:heading>
+        @if ($merge !== null)
+            <div class="space-y-6" wire:key="merge-step">
+                <div class="space-y-2">
+                    <flux:heading size="lg">{{ $merge['title'] }}</flux:heading>
 
-            <flux:input wire:model="name" label="Name" required autocomplete="off" />
+                    @foreach ($merge['effects'] as $effect)
+                        <flux:text>{{ $effect }}</flux:text>
+                    @endforeach
+                </div>
 
-            <div class="flex justify-end gap-2">
-                <flux:modal.close>
-                    <flux:button variant="ghost">Cancel</flux:button>
-                </flux:modal.close>
+                <div class="flex justify-end gap-2">
+                    <flux:button variant="ghost" wire:click="$set('mergingIntoId', null)">Back</flux:button>
 
-                <flux:button type="submit" variant="primary">Save</flux:button>
+                    <flux:button variant="primary" wire:click="merge">Merge</flux:button>
+                </div>
             </div>
-        </form>
+        @else
+            <form wire:submit="save" class="space-y-6" wire:key="rename-step">
+                <flux:heading size="lg">Rename {{ $type->singular() }}</flux:heading>
+
+                <div class="space-y-2">
+                    <flux:input wire:model="name" label="Name" required autocomplete="off" />
+
+                    <flux:text>{{ $mergeHint }}</flux:text>
+                </div>
+
+                <div class="flex justify-end gap-2">
+                    <flux:modal.close>
+                        <flux:button variant="ghost">Cancel</flux:button>
+                    </flux:modal.close>
+
+                    <flux:button type="submit" variant="primary">Save</flux:button>
+                </div>
+            </form>
+        @endif
     </flux:modal>
 </div>

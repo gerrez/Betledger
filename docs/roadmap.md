@@ -576,7 +576,7 @@ screenshots at 375, 768 and 1280 px in the PR.
 
 ### Phone layout
 
-- [ ] **8.1 Statistics fits a phone.** The chart's screen-reader table makes the page
+- [x] **8.1 Statistics fits a phone.** The chart's screen-reader table makes the page
       460 px wide on a 375 px phone, so the page pans sideways and the tab bar is cut
       off (F1). The breakdown hides Profit and ROI off-screen on phones, and
       Break-even and CLV on desktop (F2).

@@ -34,14 +34,13 @@ class EventDateTest extends TestCase
 
     public function test_a_bet_recorded_in_the_form_counts_on_its_last_start(): void
     {
+        $this->travelTo('2026-10-14 17:42:00');
         $user = User::factory()->create();
         $bookmaker = Bookmaker::factory()->for($user)->create();
         $this->actingAs($user);
 
         Livewire::test(Create::class)
             ->set('bookmaker_id', (string) $bookmaker->id)
-            ->set('placed_date', '2026-10-14')
-            ->set('placed_time', '17:42')
             ->set('stake', '20')
             ->set('selections.0.sport', 'Football')
             ->set('selections.0.event_name', 'Arsenal v Chelsea')

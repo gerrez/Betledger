@@ -100,6 +100,7 @@ class EditBetTest extends TestCase
                 'closing_odds' => '1.90',
                 'result' => '',
                 'show_details' => true,
+                'editing_event' => false,
             ]])
             ->assertSee(['Edit bet', 'Save changes'])
             ->assertDontSee('Settled');

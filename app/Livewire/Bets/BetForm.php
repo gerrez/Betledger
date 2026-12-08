@@ -21,6 +21,7 @@ use App\Models\Sport;
 use App\Models\Tag;
 use App\Models\Team;
 use App\Models\User;
+use Carbon\CarbonInterface;
 use Closure;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Collection;
@@ -50,10 +51,6 @@ abstract class BetForm extends Component
     protected const TIME = 'H:i';
 
     public string $bookmaker_id = '';
-
-    public string $placed_date = '';
-
-    public string $placed_time = '';
 
     public string $stake = '';
 
@@ -85,9 +82,10 @@ abstract class BetForm extends Component
      * saved selection being edited (null for a new one). `team_name` is a team being
      * typed, added to `teams` with Enter or "Add". `result` is a SelectionResult value,
      * or empty while pending. `show_details` shows the selection's own details
-     * (competition, market, closing odds).
+     * (competition, market, closing odds). `editing_event` shows the event name as a
+     * field even while it is the one made from the teams.
      *
-     * @var list<array{id: int|null, sport: string, competition: string, market: string, teams: list<string>, team_name: string, event_name: string, event_starts_date: string, event_starts_time: string, pick: string, odds: string, closing_odds: string, result: string, show_details: bool}>
+     * @var list<array{id: int|null, sport: string, competition: string, market: string, teams: list<string>, team_name: string, event_name: string, event_starts_date: string, event_starts_time: string, pick: string, odds: string, closing_odds: string, result: string, show_details: bool, editing_event: bool}>
      */
     public array $selections = [];
 
@@ -95,6 +93,11 @@ abstract class BetForm extends Component
      * The bet being edited, or null for a new bet.
      */
     abstract protected function editedBet(): ?Bet;
+
+    /**
+     * When the bet was placed, as a UTC instant. Called once the form has validated.
+     */
+    abstract protected function placedAt(): CarbonInterface;
 
     /**
      * A new bookmaker brings its own currency and rate.
@@ -146,6 +149,33 @@ abstract class BetForm extends Component
 
         unset($this->selections[$index]);
         $this->selections = array_values($this->selections);
+    }
+
+    /**
+     * Show a selection's start fields, starting at today in the user's time zone, with
+     * the time still to be typed.
+     */
+    public function addStartTime(int $index): void
+    {
+        if (! isset($this->selections[$index])) {
+            return;
+        }
+
+        if ($this->selections[$index]['event_starts_date'] === '') {
+            $this->selections[$index]['event_starts_date'] = $this->user()->localTime()->today()->toDateString();
+        }
+
+        $this->js("document.getElementById('starts-time-{$index}')?.focus()");
+    }
+
+    /**
+     * Show the event name made from the teams as a field, to change it.
+     */
+    public function editEventName(int $index): void
+    {
+        if (isset($this->selections[$index])) {
+            $this->selections[$index]['editing_event'] = true;
+        }
     }
 
     public function toggleSelectionDetails(int $index): void
@@ -274,6 +304,8 @@ abstract class BetForm extends Component
             'hasProbability' => trim($this->probability) !== '',
             'calculatedBetValue' => $this->calculatedBetValue(),
             'preview' => $this->preview(),
+            'derivedEventNames' => array_map(fn (array $selection): ?string => $this->derivedEventName($selection), $this->selections),
+            'showsStart' => array_map(fn (array $selection): bool => $selection['event_starts_date'] !== '' || $selection['event_starts_time'] !== '', $this->selections),
             'resultButtons' => array_map(fn (array $selection): array => BetDetail::resultButtons(SelectionResult::tryFrom($selection['result'])), $this->selections),
             'settlement' => $this->savedSettlement(),
             'suggestions' => [
@@ -282,6 +314,9 @@ abstract class BetForm extends Component
                 'tipsters' => $user->tipsters()->orderBy('name')->pluck('name'),
                 'tags' => $user->tags()->orderBy('name')->pluck('name'),
             ],
+        ])->layoutData([
+            // A task screen with its own × close and save bar: no tab bar on phones (8.3).
+            'tabBar' => false,
         ]);
     }
 
@@ -324,12 +359,6 @@ abstract class BetForm extends Component
             }
         };
 
-        $time = function (string $attribute, mixed $value, Closure $fail): void {
-            if (! is_string($value) || TimeOfDay::fromInput($value) === null) {
-                $fail('Enter a 24-hour time, like 18:30.');
-            }
-        };
-
         return [
             'bookmaker_id' => [
                 'required',
@@ -337,8 +366,6 @@ abstract class BetForm extends Component
                     ->where('user_id', $this->user()->id)
                     ->where(fn ($query) => $query->where('is_active', true)->orWhere('id', $this->editedBet()?->bookmaker_id)),
             ],
-            'placed_date' => ['required', 'date_format:'.self::DATE],
-            'placed_time' => ['required', 'string', $time],
             'stake' => [
                 'required',
                 'string',
@@ -401,7 +428,7 @@ abstract class BetForm extends Component
             'selections.*.teams.*' => ['string', 'max:255', ListName::rule()],
             'selections.*.event_name' => ['required', 'string', 'max:255'],
             'selections.*.event_starts_date' => ['nullable', 'required_with:selections.*.event_starts_time', 'date_format:'.self::DATE],
-            'selections.*.event_starts_time' => ['nullable', 'required_with:selections.*.event_starts_date', 'string', $time],
+            'selections.*.event_starts_time' => ['nullable', 'required_with:selections.*.event_starts_date', 'string', $this->timeRule()],
             'selections.*.pick' => ['required', 'string', 'max:255'],
             'selections.*.odds' => ['required', 'string', $odds],
             'selections.*.closing_odds' => ['nullable', 'string', $odds],
@@ -417,9 +444,6 @@ abstract class BetForm extends Component
         return [
             'bookmaker_id.required' => 'Choose the bookmaker.',
             'bookmaker_id.exists' => 'Choose one of your bookmakers.',
-            'placed_date.required' => 'Enter the date.',
-            'placed_date.date_format' => 'Enter a valid date.',
-            'placed_time.required' => 'Enter the time.',
             'selections.max' => 'An accumulator can have at most '.self::MAX_SELECTIONS.' selections.',
             'selections.*.id' => 'This selection is not part of the bet. Reload the page and try again.',
             'selections.*.sport.required' => 'Enter the sport.',
@@ -431,6 +455,18 @@ abstract class BetForm extends Component
             'selections.*.event_starts_time.required_with' => 'Enter the time too, or clear the date.',
             'selections.*.result' => 'Choose one of the results, or clear it.',
         ];
+    }
+
+    /**
+     * A 24-hour time as typed: "18:30", "18.30" or "1830" (see `TimeOfDay::fromInput()`).
+     */
+    protected function timeRule(): Closure
+    {
+        return function (string $attribute, mixed $value, Closure $fail): void {
+            if (! is_string($value) || TimeOfDay::fromInput($value) === null) {
+                $fail('Enter a 24-hour time, like 18:30.');
+            }
+        };
     }
 
     /**
@@ -453,9 +489,8 @@ abstract class BetForm extends Component
      * Trim the typed numbers and accept a decimal comma ("1,95"); write valid times as
      * "HH:MM" ("1830" → "18:30").
      */
-    private function normalizeInput(): void
+    protected function normalizeInput(): void
     {
-        $this->placed_time = TimeOfDay::fromInput($this->placed_time) ?? trim($this->placed_time);
         $this->stake = Decimal::fromInput($this->stake);
         $this->exchange_rate = Decimal::fromInput($this->exchange_rate);
         $this->probability = Decimal::fromInput($this->probability);
@@ -468,13 +503,22 @@ abstract class BetForm extends Component
         foreach (array_keys($this->selections) as $index) {
             $this->selections[$index]['odds'] = Decimal::fromInput($this->selections[$index]['odds']);
             $this->selections[$index]['closing_odds'] = Decimal::fromInput($this->selections[$index]['closing_odds']);
-            $this->selections[$index]['event_starts_time'] = TimeOfDay::fromInput($this->selections[$index]['event_starts_time']) ?? trim($this->selections[$index]['event_starts_time']);
+            $this->selections[$index]['event_starts_time'] = $this->normalizedTime($this->selections[$index]['event_starts_time']);
         }
     }
 
     /**
-     * The form's values as a bet. Placed and Starts are typed in the user's time zone and
-     * stored as UTC instants.
+     * A typed time as "HH:MM" when it is valid ("1830" → "18:30"), else as typed, trimmed,
+     * for validation to reject.
+     */
+    protected function normalizedTime(string $typed): string
+    {
+        return TimeOfDay::fromInput($typed) ?? trim($typed);
+    }
+
+    /**
+     * The form's values as a bet. Starts is typed in the user's time zone and stored as a
+     * UTC instant.
      */
     private function betData(): BetData
     {
@@ -482,7 +526,7 @@ abstract class BetForm extends Component
 
         return new BetData(
             bookmakerId: (int) $this->bookmaker_id,
-            placedAt: $localTime->toUtc($this->placed_date, $this->placed_time),
+            placedAt: $this->placedAt(),
             stake: Money::toMinorUnits($this->stake),
             exchangeRate: $this->exchange_rate,
             isFreeBet: $this->is_free_bet,
@@ -661,9 +705,7 @@ abstract class BetForm extends Component
      */
     private function changeTeams(int $index, array $teams): void
     {
-        $selection = $this->selections[$index];
-
-        if (in_array(trim($selection['event_name']), ['', $this->eventNameFor($selection['teams'])], true)) {
+        if ($this->eventNameFollowsTeams($this->selections[$index])) {
             $this->selections[$index]['event_name'] = $this->eventNameFor($teams);
         }
 
@@ -687,6 +729,33 @@ abstract class BetForm extends Component
     }
 
     /**
+     * The selection's event name while it is the one made from its teams (or still
+     * empty) and isn't being edited, which the form shows as a line instead of a field;
+     * else null.
+     *
+     * @param  array{teams: list<string>, event_name: string, editing_event: bool}  $selection
+     */
+    private function derivedEventName(array $selection): ?string
+    {
+        if ($selection['teams'] === [] || $selection['editing_event'] || ! $this->eventNameFollowsTeams($selection)) {
+            return null;
+        }
+
+        return $this->eventNameFor($selection['teams']);
+    }
+
+    /**
+     * Whether the selection's event name is still the one made from its teams, or empty:
+     * changing the teams then changes it too.
+     *
+     * @param  array{teams: list<string>, event_name: string}  $selection
+     */
+    private function eventNameFollowsTeams(array $selection): bool
+    {
+        return in_array(trim($selection['event_name']), ['', $this->eventNameFor($selection['teams'])], true);
+    }
+
+    /**
      * "Arsenal v Chelsea" from the teams taking part.
      *
      * @param  list<string>  $teams
@@ -704,10 +773,7 @@ abstract class BetForm extends Component
         $bet->load(['tipster', 'tags', 'selections.sport', 'selections.competition', 'selections.market', 'selections.teams']);
 
         $localTime = $this->user()->localTime();
-        $placedAt = $localTime->toLocal($bet->placed_at);
         $this->bookmaker_id = (string) $bet->bookmaker_id;
-        $this->placed_date = $placedAt->format(self::DATE);
-        $this->placed_time = $placedAt->format(self::TIME);
         $this->stake = Money::fromMinorUnits($bet->stake);
         $this->exchange_rate = Decimal::normalize($bet->exchange_rate);
         $this->is_free_bet = $bet->is_free_bet;
@@ -731,6 +797,7 @@ abstract class BetForm extends Component
             'closing_odds' => $selection->closing_odds === null ? '' : Odds::format($selection->closing_odds),
             'result' => $selection->result->value ?? '',
             'show_details' => $selection->competition_id !== null || $selection->market_id !== null || $selection->closing_odds !== null,
+            'editing_event' => false,
         ])->all());
 
         $this->showDetails = $this->tipster !== '' || $this->tags !== [] || $this->notes !== '' || $this->probability !== '' || $this->bet_value !== '';
@@ -748,7 +815,7 @@ abstract class BetForm extends Component
     }
 
     /**
-     * @return array{id: int|null, sport: string, competition: string, market: string, teams: list<string>, team_name: string, event_name: string, event_starts_date: string, event_starts_time: string, pick: string, odds: string, closing_odds: string, result: string, show_details: bool}
+     * @return array{id: int|null, sport: string, competition: string, market: string, teams: list<string>, team_name: string, event_name: string, event_starts_date: string, event_starts_time: string, pick: string, odds: string, closing_odds: string, result: string, show_details: bool, editing_event: bool}
      */
     protected function emptySelection(string $sport): array
     {
@@ -767,6 +834,7 @@ abstract class BetForm extends Component
             'closing_odds' => '',
             'result' => '',
             'show_details' => false,
+            'editing_event' => false,
         ];
     }
 

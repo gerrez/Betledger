@@ -20,7 +20,7 @@
             <flux:button :href="route('bookmakers.index')" wire:navigate variant="primary" class="mt-4">Go to bookmakers</flux:button>
         </section>
     @else
-        <form wire:submit="save" class="flex flex-col gap-4">
+        <form wire:submit="save" class="flex flex-col gap-3">
             @if (session('status'))
                 <flux:callout variant="success" icon="check-circle" :heading="session('status')" />
             @endif
@@ -68,24 +68,38 @@
                     </x-select>
                 </div>
 
-                <flux:input wire:model="placed_date" type="date" label="Placed" required />
+                @if ($bet !== null)
+                    <flux:input wire:model="placed_date" type="date" label="Placed" required />
 
-                <flux:input
-                    wire:model="placed_time"
-                    label="Time"
-                    aria-label="Time placed (24-hour)"
-                    inputmode="decimal"
-                    autocomplete="off"
-                    maxlength="5"
-                    placeholder="HH:MM"
-                    required
-                />
+                    <flux:input
+                        wire:model="placed_time"
+                        label="Time"
+                        aria-label="Time placed (24-hour)"
+                        inputmode="numeric"
+                        autocomplete="off"
+                        maxlength="5"
+                        placeholder="HH:MM"
+                        data-time-input
+                        required
+                    />
+                @endif
             </section>
 
             @foreach ($selections as $index => $selection)
                 <section wire:key="selection-{{ $index }}-of-{{ count($selections) }}" class="flex flex-col gap-3 rounded-[18px] border border-line bg-surface p-4">
-                    <div class="flex min-h-11 items-center gap-2">
-                        <h2 class="flex-1 text-base font-semibold">{{ $isAccumulator ? 'Selection '.($index + 1) : 'Selection' }}</h2>
+                    <div class="flex min-h-11 items-start gap-2">
+                        <h2 class="flex min-h-11 shrink-0 items-center text-base font-semibold whitespace-nowrap">{{ $isAccumulator ? 'Selection '.($index + 1) : 'Selection' }}</h2>
+
+                        <div class="min-w-0 flex-1">
+                            <flux:input
+                                wire:model.blur="selections.{{ $index }}.sport"
+                                aria-label="Sport"
+                                list="sports-list"
+                                autocomplete="off"
+                                placeholder="Sport, e.g. Football"
+                                required
+                            />
+                        </div>
 
                         @if (count($selections) > 2)
                             <button
@@ -99,17 +113,8 @@
                         @endif
                     </div>
 
-                    <flux:input
-                        wire:model.blur="selections.{{ $index }}.sport"
-                        label="Sport"
-                        list="sports-list"
-                        autocomplete="off"
-                        placeholder="e.g. Football"
-                        required
-                    />
-
                     <div class="flex flex-col gap-2">
-                        <span class="text-sm font-medium" id="teams-label-{{ $index }}">Teams / participants</span>
+                        <span class="sr-only" id="teams-label-{{ $index }}">Teams / participants</span>
 
                         @if ($selection['teams'] !== [])
                             <ul class="flex flex-wrap gap-2" aria-labelledby="teams-label-{{ $index }}">
@@ -138,7 +143,7 @@
                                 search="$wire.suggest('teams', $wire.selections[{{ $index }}].sport, query)"
                                 on-pick="$wire.addTeam({{ $index }})"
                                 :adds-on-enter="true"
-                                placeholder="Type a name, then Add"
+                                placeholder="Teams / participants"
                                 class="flex-1"
                             />
                             <flux:button wire:click="addTeam({{ $index }})" icon="plus">Add</flux:button>
@@ -146,13 +151,6 @@
 
                         <flux:error name="selections.{{ $index }}.teams" class="mt-0" />
                     </div>
-
-                    <flux:input
-                        wire:model="selections.{{ $index }}.event_name"
-                        label="Event"
-                        autocomplete="off"
-                        placeholder="Filled in from the teams"
-                    />
 
                     <div class="grid grid-cols-[minmax(0,1fr)_7rem] items-start gap-3">
                         <flux:input wire:model="selections.{{ $index }}.pick" label="Pick" autocomplete="off" placeholder="e.g. Arsenal −0.25" required />
@@ -166,19 +164,97 @@
                             placeholder="1.95"
                             required
                         />
-
-                        <flux:input wire:model="selections.{{ $index }}.event_starts_date" type="date" label="Starts" />
-
-                        <flux:input
-                            wire:model="selections.{{ $index }}.event_starts_time"
-                            label="Time"
-                            aria-label="Start time (24-hour)"
-                            inputmode="decimal"
-                            autocomplete="off"
-                            maxlength="5"
-                            placeholder="HH:MM"
-                        />
                     </div>
+
+                    @if ($derivedEventNames[$index] === null)
+                        <flux:input
+                            wire:model="selections.{{ $index }}.event_name"
+                            label="Event"
+                            autocomplete="off"
+                            :placeholder="$selection['teams'] === [] ? 'e.g. Wimbledon outright, or add the teams' : 'Filled in from the teams'"
+                        />
+                    @endif
+
+                    <div class="flex min-h-6 flex-wrap items-center gap-x-4 gap-y-2 text-sm">
+                        @if ($derivedEventNames[$index] !== null)
+                            <p class="flex min-w-0 items-baseline gap-1.5 text-muted">
+                                <span class="truncate">{{ $derivedEventNames[$index] }}</span>
+                                ·
+                                <button
+                                    type="button"
+                                    wire:click="editEventName({{ $index }})"
+                                    aria-label="Edit the event name"
+                                    class="relative font-medium text-accent-content after:absolute after:-inset-x-2 after:-inset-y-3 hover:underline"
+                                >edit</button>
+                            </p>
+                        @endif
+
+                        <div class="ml-auto flex items-center gap-4">
+                            @unless ($showsStart[$index])
+                                <button
+                                    type="button"
+                                    wire:click="addStartTime({{ $index }})"
+                                    class="relative flex items-center gap-1 font-medium text-accent-content after:absolute after:-inset-x-2 after:-inset-y-3 hover:underline"
+                                ><flux:icon.plus variant="micro" /> Start time</button>
+                            @endunless
+
+                            <button
+                                type="button"
+                                wire:click="toggleSelectionDetails({{ $index }})"
+                                aria-expanded="{{ $selection['show_details'] ? 'true' : 'false' }}"
+                                aria-label="{{ $selection['show_details'] ? 'Fewer details' : 'More details: competition, market, closing odds' }}"
+                                class="relative flex items-center gap-1 font-medium text-accent-content after:absolute after:-inset-x-2 after:-inset-y-3 hover:underline"
+                            >
+                                {{ $selection['show_details'] ? 'Fewer details' : 'More details' }}
+                                @if ($selection['show_details'])
+                                    <flux:icon.chevron-up variant="micro" />
+                                @else
+                                    <flux:icon.chevron-down variant="micro" />
+                                @endif
+                            </button>
+                        </div>
+                    </div>
+
+                    @if ($showsStart[$index])
+                        <div class="grid grid-cols-[minmax(0,1fr)_7rem] items-start gap-3">
+                            <flux:input wire:model="selections.{{ $index }}.event_starts_date" type="date" label="Starts" />
+
+                            <flux:input
+                                id="starts-time-{{ $index }}"
+                                wire:model="selections.{{ $index }}.event_starts_time"
+                                label="Time"
+                                aria-label="Start time (24-hour)"
+                                inputmode="numeric"
+                                autocomplete="off"
+                                maxlength="5"
+                                placeholder="HH:MM"
+                                data-time-input
+                            />
+                        </div>
+                    @endif
+
+                    @if ($selection['show_details'])
+                        <div class="grid grid-cols-2 gap-3">
+                            <x-combobox
+                                id="competition-{{ $index }}"
+                                wire:model="selections.{{ $index }}.competition"
+                                label="Competition"
+                                list-label="Competitions"
+                                search="$wire.suggest('competitions', $wire.selections[{{ $index }}].sport, query)"
+                                class="col-span-2"
+                            />
+
+                            <flux:input wire:model="selections.{{ $index }}.market" label="Market" list="markets-list" autocomplete="off" />
+
+                            <flux:input
+                                wire:model="selections.{{ $index }}.closing_odds"
+                                label="Closing odds"
+                                inputmode="decimal"
+                                autocomplete="off"
+                                placeholder="Add later"
+                            />
+                        </div>
+                    @endif
 
                     @if ($bet !== null)
                         <div class="flex flex-col gap-2">
@@ -205,43 +281,6 @@
                             </div>
 
                             <flux:error name="selections.{{ $index }}.result" />
-                        </div>
-                    @endif
-
-                    <button
-                        type="button"
-                        wire:click="toggleSelectionDetails({{ $index }})"
-                        aria-expanded="{{ $selection['show_details'] ? 'true' : 'false' }}"
-                        class="flex min-h-11 items-center justify-center gap-1.5 rounded-xl text-[15px] font-medium text-accent-content hover:bg-accent-soft"
-                    >
-                        {{ $selection['show_details'] ? 'Fewer details' : 'More details: competition, market, closing odds' }}
-                        @if ($selection['show_details'])
-                            <flux:icon.chevron-up variant="mini" />
-                        @else
-                            <flux:icon.chevron-down variant="mini" />
-                        @endif
-                    </button>
-
-                    @if ($selection['show_details'])
-                        <div class="grid grid-cols-2 gap-3">
-                            <x-combobox
-                                id="competition-{{ $index }}"
-                                wire:model="selections.{{ $index }}.competition"
-                                label="Competition"
-                                list-label="Competitions"
-                                search="$wire.suggest('competitions', $wire.selections[{{ $index }}].sport, query)"
-                                class="col-span-2"
-                            />
-
-                            <flux:input wire:model="selections.{{ $index }}.market" label="Market" list="markets-list" autocomplete="off" />
-
-                            <flux:input
-                                wire:model="selections.{{ $index }}.closing_odds"
-                                label="Closing odds"
-                                inputmode="decimal"
-                                autocomplete="off"
-                                placeholder="Add later"
-                            />
                         </div>
                     @endif
                 </section>
@@ -429,10 +468,10 @@
                 </section>
             @endif
 
-            <div class="sticky bottom-[calc(max(20px,env(safe-area-inset-bottom))+4.75rem)] -mx-1 bg-canvas/90 px-1 py-2 backdrop-blur lg:bottom-0">
+            <div class="sticky bottom-0 -mx-5 border-t border-line bg-canvas px-5 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:mx-0 sm:px-0 lg:border-t-0">
                 @if ($bet === null)
-                    <div class="grid grid-cols-2 gap-2">
-                        <flux:button wire:click="saveAndAddAnother" class="h-12 w-full px-2 text-[15px]">Save and add another</flux:button>
+                    <div class="grid grid-cols-[auto_minmax(0,1fr)] gap-2">
+                        <flux:button wire:click="saveAndAddAnother" class="h-12 px-4 text-[15px]">Save and add another</flux:button>
                         <flux:button type="submit" variant="primary" class="h-12 w-full text-base">Save bet</flux:button>
                     </div>
                 @else

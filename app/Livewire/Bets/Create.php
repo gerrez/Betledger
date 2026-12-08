@@ -4,6 +4,7 @@ namespace App\Livewire\Bets;
 
 use App\Domain\Bets\RecordBet;
 use App\Models\Bet;
+use Carbon\CarbonInterface;
 use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\Title;
 
@@ -15,7 +16,7 @@ class Create extends BetForm
 {
     /**
      * Start from a copy of the bet in `?from`, else from the bookmaker and sport of the
-     * user's latest bet; placed now in the user's time zone either way.
+     * user's latest bet. The form holds no placed time: see `placedAt()`.
      */
     public function mount(): void
     {
@@ -31,11 +32,6 @@ class Create extends BetForm
             $this->selectBookmaker($bookmakers->firstWhere('id', $latestBet?->bookmaker_id) ?? $bookmakers->first());
             $this->selections = [$this->emptySelection($latestBet?->selections->first()?->sport->name ?? '')];
         }
-
-        $now = $this->user()->localTime()->now();
-
-        $this->placed_date = $now->format(self::DATE);
-        $this->placed_time = $now->format(self::TIME);
     }
 
     public function save(RecordBet $recordBet): void
@@ -48,9 +44,9 @@ class Create extends BetForm
     }
 
     /**
-     * Save the bet and stay on the form for the next one: bookmaker, placed date and
-     * time, tipster, tags and each selection's sport and competition are kept; the rest
-     * is cleared.
+     * Save the bet and stay on the form for the next one: bookmaker, tipster, tags and
+     * each selection's sport and competition are kept; the rest is cleared. The next bet
+     * gets its own placed time when it is saved.
      */
     public function saveAndAddAnother(RecordBet $recordBet): void
     {
@@ -75,6 +71,15 @@ class Create extends BetForm
     protected function editedBet(): ?Bet
     {
         return null;
+    }
+
+    /**
+     * A new bet is placed when it is saved, not when the form was opened (owner,
+     * December 2026). A bet placed earlier is corrected afterwards with Edit.
+     */
+    protected function placedAt(): CarbonInterface
+    {
+        return now()->startOfSecond();
     }
 
     /**

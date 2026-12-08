@@ -74,8 +74,6 @@ class DuplicateBetTest extends TestCase
 
         $component = Livewire::withQueryParams(['from' => $bet->id])->test(Create::class)
             ->assertSet('bookmaker_id', (string) $bookmaker->id)
-            ->assertSet('placed_date', '2026-11-27')
-            ->assertSet('placed_time', '20:05')
             ->assertSet('stake', '200.50')
             ->assertSet('exchange_rate', '0.13')
             ->assertSet('is_free_bet', true)
@@ -99,6 +97,7 @@ class DuplicateBetTest extends TestCase
                 'closing_odds' => '',
                 'result' => '',
                 'show_details' => true,
+                'editing_event' => false,
             ]])
             ->assertSee(['New bet', 'Save bet']);
 

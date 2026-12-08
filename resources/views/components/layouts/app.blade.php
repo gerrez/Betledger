@@ -75,7 +75,8 @@
                 </flux:dropdown>
             </aside>
 
-            <main class="min-w-0 flex-1 px-5 pt-5 pb-32 lg:px-10 lg:pt-6 lg:pb-12">
+            {{-- A page can leave out the phone tab bar with layout data `tabBar => false` (8.3). --}}
+            <main @class(['min-w-0 flex-1 px-5 pt-5 lg:px-10 lg:pt-6 lg:pb-12', 'pb-32' => $tabBar ?? true])>
                 <div class="max-w-[1120px]">
                     {{-- Below 1024 px these pages open from the Settings list, so they lead back to it. --}}
                     @if (request()->routeIs('settings.*', 'bookmakers.*', 'bankroll.*', 'lists.*') && ! request()->routeIs('settings.index'))
@@ -94,6 +95,7 @@
             </main>
         </div>
 
+        @if ($tabBar ?? true)
         <nav
             aria-label="Main"
             class="fixed inset-x-0 bottom-0 z-10 flex items-center justify-between border-t border-line bg-surface px-4 pt-2 pb-[max(20px,env(safe-area-inset-bottom))] lg:hidden"
@@ -114,6 +116,7 @@
             <x-nav.tab-item :href="route('statistics')" icon="chart-bar" :current="request()->routeIs('statistics')">Stats</x-nav.tab-item>
             <x-nav.tab-item :href="route('settings.index')" icon="cog-6-tooth" :current="request()->routeIs('settings.*', 'bookmakers.*', 'bankroll.*', 'lists.*')">Settings</x-nav.tab-item>
         </nav>
+        @endif
 
         <x-confirm-dialog />
 

@@ -2,9 +2,7 @@
 
 namespace App\Livewire\Bets;
 
-use App\Domain\Bets\BetData;
 use App\Domain\Bets\RecordBet;
-use App\Domain\TimeOfDay;
 use App\Models\Bet;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Facades\Gate;
@@ -75,11 +73,11 @@ class Edit extends BetForm
         return $typed->equalTo($this->bet->placed_at->copy()->startOfMinute()) ? $this->bet->placed_at : $typed;
     }
 
-    protected function validatedBetData(): BetData
+    protected function normalizeInput(): void
     {
-        $this->placed_time = TimeOfDay::fromInput($this->placed_time) ?? trim($this->placed_time);
+        parent::normalizeInput();
 
-        return parent::validatedBetData();
+        $this->placed_time = $this->normalizedTime($this->placed_time);
     }
 
     /**

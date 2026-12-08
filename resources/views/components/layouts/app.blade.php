@@ -75,15 +75,15 @@
                 </flux:dropdown>
             </aside>
 
-            {{-- The bet form is a task screen with its own × close and save bar: no tab bar (8.3). --}}
-            <main @class(['min-w-0 flex-1 px-5 pt-5 lg:px-10 lg:pt-6 lg:pb-12', 'pb-32' => ! request()->routeIs('bets.create', 'bets.edit')])>
+            {{-- A page can leave out the phone tab bar with layout data `tabBar => false` (8.3). --}}
+            <main @class(['min-w-0 flex-1 px-5 pt-5 lg:px-10 lg:pt-6 lg:pb-12', 'pb-32' => $tabBar ?? true])>
                 <div class="max-w-[1120px]">
                     {{ $slot }}
                 </div>
             </main>
         </div>
 
-        @unless (request()->routeIs('bets.create', 'bets.edit'))
+        @if ($tabBar ?? true)
         <nav
             aria-label="Main"
             class="fixed inset-x-0 bottom-0 z-10 flex items-center justify-between border-t border-line bg-surface px-4 pt-2 pb-[max(20px,env(safe-area-inset-bottom))] lg:hidden"
@@ -104,7 +104,7 @@
             <x-nav.tab-item :href="route('statistics')" icon="chart-bar" :current="request()->routeIs('statistics')">Stats</x-nav.tab-item>
             <x-nav.tab-item :href="route('settings.profile')" icon="cog-6-tooth" :current="request()->routeIs('settings.*', 'bookmakers.*', 'bankroll.*', 'lists.*')">Settings</x-nav.tab-item>
         </nav>
-        @endunless
+        @endif
 
         <x-confirm-dialog />
 

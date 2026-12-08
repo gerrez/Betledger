@@ -162,7 +162,7 @@ abstract class BetForm extends Component
         }
 
         if ($this->selections[$index]['event_starts_date'] === '') {
-            $this->selections[$index]['event_starts_date'] = $this->user()->localTime()->now()->format(self::DATE);
+            $this->selections[$index]['event_starts_date'] = $this->user()->localTime()->today()->toDateString();
         }
 
         $this->js("document.getElementById('starts-time-{$index}')?.focus()");
@@ -314,6 +314,9 @@ abstract class BetForm extends Component
                 'tipsters' => $user->tipsters()->orderBy('name')->pluck('name'),
                 'tags' => $user->tags()->orderBy('name')->pluck('name'),
             ],
+        ])->layoutData([
+            // A task screen with its own × close and save bar: no tab bar on phones (8.3).
+            'tabBar' => false,
         ]);
     }
 
@@ -355,8 +358,6 @@ abstract class BetForm extends Component
                 $fail('Enter odds above 1, like 1.95 (up to 3 decimals).');
             }
         };
-
-        $time = $this->timeRule();
 
         return [
             'bookmaker_id' => [
@@ -427,7 +428,7 @@ abstract class BetForm extends Component
             'selections.*.teams.*' => ['string', 'max:255', ListName::rule()],
             'selections.*.event_name' => ['required', 'string', 'max:255'],
             'selections.*.event_starts_date' => ['nullable', 'required_with:selections.*.event_starts_time', 'date_format:'.self::DATE],
-            'selections.*.event_starts_time' => ['nullable', 'required_with:selections.*.event_starts_date', 'string', $time],
+            'selections.*.event_starts_time' => ['nullable', 'required_with:selections.*.event_starts_date', 'string', $this->timeRule()],
             'selections.*.pick' => ['required', 'string', 'max:255'],
             'selections.*.odds' => ['required', 'string', $odds],
             'selections.*.closing_odds' => ['nullable', 'string', $odds],
@@ -488,7 +489,7 @@ abstract class BetForm extends Component
      * Trim the typed numbers and accept a decimal comma ("1,95"); write valid times as
      * "HH:MM" ("1830" → "18:30").
      */
-    private function normalizeInput(): void
+    protected function normalizeInput(): void
     {
         $this->stake = Decimal::fromInput($this->stake);
         $this->exchange_rate = Decimal::fromInput($this->exchange_rate);
@@ -502,8 +503,17 @@ abstract class BetForm extends Component
         foreach (array_keys($this->selections) as $index) {
             $this->selections[$index]['odds'] = Decimal::fromInput($this->selections[$index]['odds']);
             $this->selections[$index]['closing_odds'] = Decimal::fromInput($this->selections[$index]['closing_odds']);
-            $this->selections[$index]['event_starts_time'] = TimeOfDay::fromInput($this->selections[$index]['event_starts_time']) ?? trim($this->selections[$index]['event_starts_time']);
+            $this->selections[$index]['event_starts_time'] = $this->normalizedTime($this->selections[$index]['event_starts_time']);
         }
+    }
+
+    /**
+     * A typed time as "HH:MM" when it is valid ("1830" → "18:30"), else as typed, trimmed,
+     * for validation to reject.
+     */
+    protected function normalizedTime(string $typed): string
+    {
+        return TimeOfDay::fromInput($typed) ?? trim($typed);
     }
 
     /**
@@ -695,9 +705,7 @@ abstract class BetForm extends Component
      */
     private function changeTeams(int $index, array $teams): void
     {
-        $selection = $this->selections[$index];
-
-        if (in_array(trim($selection['event_name']), ['', $this->eventNameFor($selection['teams'])], true)) {
+        if ($this->eventNameFollowsTeams($this->selections[$index])) {
             $this->selections[$index]['event_name'] = $this->eventNameFor($teams);
         }
 
@@ -729,13 +737,22 @@ abstract class BetForm extends Component
      */
     private function derivedEventName(array $selection): ?string
     {
-        if ($selection['teams'] === [] || $selection['editing_event']) {
+        if ($selection['teams'] === [] || $selection['editing_event'] || ! $this->eventNameFollowsTeams($selection)) {
             return null;
         }
 
-        $fromTeams = $this->eventNameFor($selection['teams']);
+        return $this->eventNameFor($selection['teams']);
+    }
 
-        return in_array(trim($selection['event_name']), ['', $fromTeams], true) ? $fromTeams : null;
+    /**
+     * Whether the selection's event name is still the one made from its teams, or empty:
+     * changing the teams then changes it too.
+     *
+     * @param  array{teams: list<string>, event_name: string}  $selection
+     */
+    private function eventNameFollowsTeams(array $selection): bool
+    {
+        return in_array(trim($selection['event_name']), ['', $this->eventNameFor($selection['teams'])], true);
     }
 
     /**

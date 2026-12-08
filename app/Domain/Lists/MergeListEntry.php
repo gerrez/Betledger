@@ -5,7 +5,6 @@ namespace App\Domain\Lists;
 use App\Models\Bet;
 use App\Models\Competition;
 use App\Models\Market;
-use App\Models\Selection;
 use App\Models\Sport;
 use App\Models\Tag;
 use App\Models\Team;
@@ -32,7 +31,9 @@ final class MergeListEntry
     {
         self::ensureMergeable($merged, $kept);
 
-        DB::transaction(fn () => $this->merge($merged, $kept));
+        $user = $merged->user;
+
+        DB::transaction(fn () => $this->merge($user, $merged, $kept));
     }
 
     /**
@@ -103,27 +104,24 @@ final class MergeListEntry
     }
 
     /**
-     * Point everything that uses $merged at $kept, then delete $merged. The owner's rows
-     * only: both entries belong to the same user.
+     * Point everything of the owner's that uses $merged at $kept, then delete $merged.
      */
-    private function merge(Sport|Competition|Team|Market|Tipster|Tag $merged, Sport|Competition|Team|Market|Tipster|Tag $kept): void
+    private function merge(User $user, Sport|Competition|Team|Market|Tipster|Tag $merged, Sport|Competition|Team|Market|Tipster|Tag $kept): void
     {
-        $selections = Selection::query()->where('user_id', $merged->user_id);
-
         if ($merged instanceof Sport && $kept instanceof Sport) {
-            $selections->where('sport_id', $merged->id)->update(['sport_id' => $kept->id]);
-            $this->moveToSport($merged->competitions(), $kept->competitions(), $kept);
-            $this->moveToSport($merged->teams(), $kept->teams(), $kept);
+            $user->selections()->where('sport_id', $merged->id)->update(['sport_id' => $kept->id]);
+            $this->moveToSport($user, $merged->competitions(), $kept->competitions(), $kept);
+            $this->moveToSport($user, $merged->teams(), $kept->teams(), $kept);
         } elseif ($merged instanceof Competition) {
-            $selections->where('competition_id', $merged->id)->update(['competition_id' => $kept->id]);
+            $user->selections()->where('competition_id', $merged->id)->update(['competition_id' => $kept->id]);
         } elseif ($merged instanceof Market) {
-            $selections->where('market_id', $merged->id)->update(['market_id' => $kept->id]);
+            $user->selections()->where('market_id', $merged->id)->update(['market_id' => $kept->id]);
         } elseif ($merged instanceof Tipster) {
-            Bet::withTrashed()->where('user_id', $merged->user_id)->where('tipster_id', $merged->id)->update(['tipster_id' => $kept->id]);
+            $user->bets()->withTrashed()->where('tipster_id', $merged->id)->update(['tipster_id' => $kept->id]);
         } elseif ($merged instanceof Team) {
-            $this->movePivotRows('selection_team', 'selection_id', 'team_id', $merged->user_id, $merged->id, $kept->id);
+            $this->movePivotRows('selection_team', 'selection_id', 'team_id', $user->id, $merged->id, $kept->id);
         } elseif ($merged instanceof Tag) {
-            $this->movePivotRows('bet_tag', 'bet_id', 'tag_id', $merged->user_id, $merged->id, $kept->id);
+            $this->movePivotRows('bet_tag', 'bet_id', 'tag_id', $user->id, $merged->id, $kept->id);
         }
 
         $merged->delete();
@@ -138,7 +136,7 @@ final class MergeListEntry
      * @param  HasMany<TEntry, Sport>  $moving
      * @param  HasMany<TEntry, Sport>  $keptEntries
      */
-    private function moveToSport(HasMany $moving, HasMany $keptEntries, Sport $kept): void
+    private function moveToSport(User $user, HasMany $moving, HasMany $keptEntries, Sport $kept): void
     {
         $keptByName = $keptEntries->get();
         $moved = [];
@@ -149,7 +147,7 @@ final class MergeListEntry
             if ($sameName === null) {
                 $moved[] = $entry->id;
             } else {
-                $this->merge($entry, $sameName);
+                $this->merge($user, $entry, $sameName);
             }
         }
 

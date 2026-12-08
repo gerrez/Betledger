@@ -202,7 +202,7 @@ class Index extends Component
      */
     private function mergeSummary(array $deletedBetIds): ?array
     {
-        if ($this->renamingId === null || $this->mergingIntoId === null) {
+        if (! $this->showRename || $this->renamingId === null || $this->mergingIntoId === null) {
             return null;
         }
 

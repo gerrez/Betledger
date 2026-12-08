@@ -79,9 +79,8 @@ class CreateBetTest extends TestCase
             ->call('suggest', 'teams', 'Other Users Sport', '')->assertReturned([]);
     }
 
-    public function test_the_form_starts_now_at_the_bookmaker_and_sport_of_the_latest_bet(): void
+    public function test_the_form_starts_at_the_bookmaker_and_sport_of_the_latest_bet(): void
     {
-        $this->travelTo('2026-10-14 17:42:10');
         $user = User::factory()->create();
         Bookmaker::factory()->for($user)->create(['name' => 'Aardvark Bets']);
         $danskeSpil = Bookmaker::factory()->for($user)->inCurrency(Currency::Dkk, '0.13410000')->create(['name' => 'Danske Spil']);
@@ -90,8 +89,6 @@ class CreateBetTest extends TestCase
         $this->actingAs($user);
 
         Livewire::test(Create::class)
-            ->assertSet('placed_date', '2026-10-14')
-            ->assertSet('placed_time', '17:42')
             ->assertSet('bookmaker_id', (string) $danskeSpil->id)
             ->assertSet('exchange_rate', '0.1341')
             ->assertSet('selections.0.sport', 'Tennis');
@@ -99,13 +96,12 @@ class CreateBetTest extends TestCase
 
     public function test_a_single_is_saved_with_the_bookmakers_currency_and_new_list_entries(): void
     {
+        $this->travelTo('2026-10-14 17:42:00');
         $user = User::factory()->create();
         $bookmaker = Bookmaker::factory()->for($user)->inCurrency(Currency::Dkk, '0.1341')->create();
         $this->actingAs($user);
 
         $this->fillSingle(Livewire::test(Create::class), $bookmaker)
-            ->set('placed_date', '2026-10-14')
-            ->set('placed_time', '17:42')
             ->set('selections.0.event_starts_date', '2026-10-14')
             ->set('selections.0.event_starts_time', '18:30')
             ->set('selections.0.competition', 'Premier League')
@@ -486,12 +482,8 @@ class CreateBetTest extends TestCase
         $this->actingAs($user);
 
         Livewire::test(Create::class)
-            ->set('placed_date', '')
-            ->set('placed_time', '')
             ->call('save')
             ->assertHasErrors([
-                'placed_date' => 'required',
-                'placed_time' => 'required',
                 'stake' => 'required',
                 'selections.0.sport' => 'required',
                 'selections.0.event_name' => 'required',
@@ -599,17 +591,13 @@ class CreateBetTest extends TestCase
         $this->actingAs($user);
 
         $this->fillSingle(Livewire::test(Create::class), $bookmaker)
-            ->set('placed_date', '2026-10-14')
-            ->set('placed_time', $typed)
             ->set('selections.0.event_starts_date', '2026-10-15')
             ->set('selections.0.event_starts_time', $typed)
             ->call('save')
             ->assertHasNoErrors()
-            ->assertSet('placed_time', $time)
             ->assertSet('selections.0.event_starts_time', $time);
 
         $bet = $user->bets()->sole();
-        $this->assertSame("2026-10-14 {$time}:00", $bet->placed_at->toDateTimeString());
         $this->assertSame("2026-10-15 {$time}:00", $bet->selections()->sole()->event_starts_at?->toDateTimeString());
     }
 
@@ -636,11 +624,10 @@ class CreateBetTest extends TestCase
         $this->actingAs($user);
 
         $this->fillSingle(Livewire::test(Create::class), $bookmaker)
-            ->set('placed_time', $typed)
             ->set('selections.0.event_starts_date', '2026-10-15')
             ->set('selections.0.event_starts_time', $typed)
             ->call('save')
-            ->assertHasErrors(['placed_time', 'selections.0.event_starts_time'])
+            ->assertHasErrors(['selections.0.event_starts_time'])
             ->assertSee('Enter a 24-hour time, like 18:30.');
 
         $this->assertDatabaseCount('bets', 0);
@@ -653,11 +640,10 @@ class CreateBetTest extends TestCase
         $this->actingAs($user);
 
         $this->fillSingle(Livewire::test(Create::class), $bookmaker)
-            ->set('placed_date', '2026-02-30')
             ->set('selections.0.event_starts_date', '14/10/2026')
             ->set('selections.0.event_starts_time', '18:30')
             ->call('save')
-            ->assertHasErrors(['placed_date' => 'date_format', 'selections.0.event_starts_date' => 'date_format'])
+            ->assertHasErrors(['selections.0.event_starts_date' => 'date_format'])
             ->assertSee('Enter a valid date.');
 
         $this->assertDatabaseCount('bets', 0);

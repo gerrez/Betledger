@@ -593,7 +593,8 @@ settings (base currency), bankroll.
 
 **Layout:** phone first for everything except statistics. Phone: bottom tab bar (Home,
 Bets, centre "+" New bet, Stats, Settings). Desktop (≥ 1024 px): left sidebar with the
-same items. Touch targets ≥ 44 px.
+same items. Touch targets ≥ 44 px. The New bet and Edit bet forms are task screens with
+their own × close and a save bar flush at the bottom, so they have no tab bar (8.3).
 
 **Style: "calm fintech".**
 
@@ -695,6 +696,10 @@ same items. Touch targets ≥ 44 px.
   event field, but `event_name` is required, so the form has an "Event" field that fills
   in from the teams ("Arsenal v Chelsea") until the user edits it; a bet without teams
   (e.g. an outright) needs it typed. The sport is a field in the selection card.
+  **Changed in 8.3:** each selection reads sport (beside its heading), teams, then Pick
+  and Odds. While the event name is the one made from the teams, it is a line
+  ("Arsenal v Chelsea · edit") instead of a field; "edit", a name that differs from the
+  teams, or no teams at all show the Event field.
   **Changed in 6.14 (assumed):** Competition and team are a combobox (`<x-combobox>`,
   built on the 3.2 dropdown) instead of a datalist: while typing, the form fetches up to
   20 of the user's names in the selection's sport (none while the sport is new) that
@@ -708,7 +713,9 @@ same items. Touch targets ≥ 44 px.
   the user's latest bet (else the first active bookmaker alphabetically, and no sport),
   placed now. **Answered in 6.2:** users have a time zone (Settings → Currency and time
   zone), and Placed and Starts are entered and shown in it ("now" is the user's local
-  now); they are stored as UTC instants.
+  now); they are stored as UTC instants. **Changed in 8.3:** a new bet is placed at the
+  moment it is saved (to the second), not when the form was opened; the New bet form
+  has no Placed field.
 - **Limits on entry (assumed in 2.6).** Stakes go up to 999,999,999.99 and odds up to
   9,999,999.999 with at most three decimals (the column's precision), so payouts always
   fit in an integer. Saving a bet goes to the bets list (a placeholder until 2.8) with a
@@ -864,8 +871,15 @@ same items. Touch targets ≥ 44 px.
   pads often have no colon, so the time also accepts a point or comma ("18.30") or no
   separator ("1830", "905" = 09:05) and is written back as "18:30". A start needs both a
   date and a time, or neither: a date-only start would have to invent a time.
+  **Changed in 8.3:** only the Edit form (and the import preview) has Placed; a new bet
+  is placed when it is saved (see the 8.3 open question). A time field fills in its own
+  colon as you type ("18" → "18:", "9" → "09:"), with a numeric keypad
+  (`inputmode="numeric"`); the server still accepts "18.30", "1830" and "18:30". A
+  selection without a start shows "+ Start time", which opens Starts at today's date
+  (in the user's time zone) with the time to type.
 - **"More details" in the bet form (assumed in 3.3).** Each selection has its own toggle
-  for competition, market and closing odds, at the bottom of its card, and the bet's
+  for competition, market and closing odds, at the bottom of its card (a "More details"
+  link beside "+ Start time" since 8.3), and the bet's
   toggle (tipster, exchange rate, tags, notes) only opens the bet's details below it.
   Editing a bet opens a selection's details when it has any of them, and the bet's
   details when it has a tipster, tags or notes. A failed field opens the details that
@@ -976,13 +990,14 @@ same items. Touch targets ≥ 44 px.
   - *Duplicate a bet and "Save and add another" (assumed in 6.4).*
     - *Duplicate.* "Duplicate bet" on the bet page opens the New bet form as a copy:
       every field, including the bet's own exchange rate (not the bookmaker's current
-      one) and the selections' start times, except placed (now), results and closing
-      odds. If the bookmaker has been deactivated since, the copy starts at the first
-      active bookmaker and its rate. A copy is always open, never imported.
-    - *Save and add another.* Keeps the bookmaker and its rate, the placed date **and
-      time** (the task names only the date; keeping the time suits entering an
-      evening's or a past day's bets), tipster, tags and each selection's sport and
-      competition. An accumulator stays an accumulator with the same number of
+      one) and the selections' start times, except placed (the time of saving since
+      8.3), results and closing odds. If the bookmaker has been deactivated since, the
+      copy starts at the first active bookmaker and its rate. A copy is always open,
+      never imported.
+    - *Save and add another.* Keeps the bookmaker and its rate, tipster, tags and each
+      selection's sport and competition. **Changed in 8.3:** the placed date and time
+      are no longer kept; each bet is placed when it is saved. An accumulator stays an
+      accumulator with the same number of
       selections. Everything else is cleared, including market, teams, start, free bet,
       notes, probability and bet value. Only the New bet form has the button.
   - *Risk figures (assumed in 6.5).* Average stake is over **settled** cash bets, like
@@ -1049,6 +1064,19 @@ same items. Touch targets ≥ 44 px.
     open before saving still gets the time of saving. Each bet saved with "Save and add
     another" gets its own time and keeps nothing from the previous bet (this changes
     6.4). A bet placed earlier is corrected through Edit.
+    - *Read in 8.3 (assumed):* "keeps nothing" is about the placed time, so the 6.4 rule
+      for the other fields stands (bookmaker, tipster, tags, and each selection's sport
+      and competition are kept). A new bet's `placed_at` keeps its seconds; editing a
+      bet keeps the saved instant while Placed still shows its minute, so saving other
+      changes doesn't round it.
+  - *Shorter bet form (assumed in 8.3).* To get pick, odds and stake on a 375 × 812
+    screen, Starts is behind "+ Start time" (opened at today's date) unless the
+    selection has a start, the "Teams / participants" label is read by screen readers
+    only (the chips and placeholder show it), and the selection's details toggle is a
+    "More details" link. The sport sits beside the selection's heading, as in the
+    mockup. Measured with teams entered: a single's stake ends at 678 px (save bar at
+    747 px); a 2-leg accumulator page is 1,452 px instead of 2,223 (−35 %), or 1,479
+    px instead of 2,135 without teams (−31 %).
   - *Remembered filters (8.14).* **Answered by the owner:** per device, not per user.
     Kept in the session, so until logout on that device.
   - *Date format (8.15).* Default: dd/mm/yyyy for every user, changeable in Settings.

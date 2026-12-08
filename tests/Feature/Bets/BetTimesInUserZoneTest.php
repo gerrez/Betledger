@@ -34,14 +34,13 @@ class BetTimesInUserZoneTest extends TestCase
         $this->bookmaker = Bookmaker::factory()->for($this->user)->create(['name' => 'Unibet']);
     }
 
-    public function test_placed_and_starts_are_typed_in_local_time_and_stored_as_utc(): void
+    public function test_starts_is_typed_in_local_time_and_stored_as_utc(): void
     {
+        $this->travelTo('2026-06-30 22:30:00');
         $this->actingAs($this->user);
 
         Livewire::test(Create::class)
             ->set('bookmaker_id', (string) $this->bookmaker->id)
-            ->set('placed_date', '2026-07-01')
-            ->set('placed_time', '00:30')
             ->set('selections.0.sport', 'Football')
             ->set('selections.0.event_name', 'Arsenal v Chelsea')
             ->set('selections.0.event_starts_date', '2026-12-01')
@@ -55,16 +54,6 @@ class BetTimesInUserZoneTest extends TestCase
         $bet = Bet::sole();
         $this->assertSame('2026-06-30 22:30:00', $bet->getRawOriginal('placed_at'));
         $this->assertSame('2026-11-30 23:15:00', $bet->selections()->sole()->getRawOriginal('event_starts_at'));
-    }
-
-    public function test_a_new_bet_is_placed_at_the_users_local_now(): void
-    {
-        $this->travelTo('2026-11-22 23:30:00');
-        $this->actingAs($this->user);
-
-        Livewire::test(Create::class)
-            ->assertSet('placed_date', '2026-11-23')
-            ->assertSet('placed_time', '00:30');
     }
 
     public function test_the_edit_form_shows_local_times_and_saving_them_unchanged_moves_nothing(): void

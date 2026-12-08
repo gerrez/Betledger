@@ -608,7 +608,7 @@ screenshots at 375, 768 and 1280 px in the PR.
         back on phones.
       - Tests: every settings route still renders and needs auth, the old routes
         redirect, and the page titles are right.
-- [ ] **8.3 A shorter bet form.** On a phone, pick, odds and stake are below the fold,
+- [x] **8.3 A shorter bet form.** On a phone, pick, odds and stake are below the fold,
       and each leg has 7 fields (C1). The sticky bar shows form content between itself
       and the tab bar, and its button label is cramped (C6). Two more requests from the
       owner:

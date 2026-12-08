@@ -484,3 +484,51 @@ document.addEventListener('alpine:init', () => {
         },
     }));
 });
+
+/**
+ * 24-hour time fields (`data-time-input`) fill in their own colon: "18" → "18:", and a
+ * first digit of 3–9 is an hour on its own ("9" → "09:"). Number pads often have no
+ * colon. Only typing adds it, so deleting back over the colon works as usual; a minute
+ * typed after a deleted colon brings it back ("18" then "3" → "18:3"), and a separator
+ * typed after the hour ("18:" then ".") is dropped. The server still accepts "18.30" and
+ * "1830" for pasted values. Runs in the capture phase, before `wire:model` reads the
+ * value.
+ */
+function withTimeColon(value) {
+    if (/^[3-9]$/.test(value)) {
+        return `0${value}:`;
+    }
+
+    if (/^([01]\d|2[0-3])$/.test(value)) {
+        return `${value}:`;
+    }
+
+    const minuteWithoutColon = value.match(/^([01]\d|2[0-3])(\d)$/);
+
+    if (minuteWithoutColon !== null) {
+        return `${minuteWithoutColon[1]}:${minuteWithoutColon[2]}`;
+    }
+
+    const separatorAfterColon = value.match(/^(\d{2}):[:.,]$/);
+
+    return separatorAfterColon === null ? value : `${separatorAfterColon[1]}:`;
+}
+
+document.addEventListener(
+    'input',
+    (event) => {
+        const field = event.target;
+
+        if (!(field instanceof HTMLInputElement) || !field.hasAttribute('data-time-input') || !event.inputType?.startsWith('insert')) {
+            return;
+        }
+
+        const value = withTimeColon(field.value);
+
+        if (value !== field.value) {
+            field.value = value;
+            field.setSelectionRange(value.length, value.length);
+        }
+    },
+    true,
+);

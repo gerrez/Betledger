@@ -1,6 +1,4 @@
 <div>
-    <x-back-link :href="route('settings.index')" class="lg:hidden">Settings</x-back-link>
-
     <div class="mb-5 flex items-start justify-between gap-4">
         <x-page-heading title="Bookmakers" description="The bookmakers you bet with, their currency and exchange rate." class="mb-0" />
 

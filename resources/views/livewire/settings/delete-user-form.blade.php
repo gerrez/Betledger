@@ -1,4 +1,4 @@
-<section class="mt-8 space-y-4">
+<section class="space-y-4">
     <div>
         <flux:heading level="3">{{ __('Delete account') }}</flux:heading>
         <flux:subheading>{{ __('Delete your account and all of its resources') }}</flux:subheading>
@@ -25,7 +25,7 @@
                 <flux:button icon="arrow-down-tray" :href="route('settings.export.download')">{{ __('Download your bets first') }}</flux:button>
             </div>
 
-            <flux:input wire:model="password" id="password" label="{{ __('Password') }}" type="password" name="password" />
+            <flux:input wire:model="password" id="delete-user-password" label="{{ __('Password') }}" type="password" name="password" />
 
             <div class="flex justify-end space-x-2">
                 <flux:modal.close>

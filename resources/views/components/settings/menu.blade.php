@@ -1,9 +1,14 @@
+@props([
+    'side' => false,
+])
+
 {{--
-    The settings pages, grouped. Phones and tablets show it as the /settings page, with
-    Bookmakers, Bankroll, Lists and Log out (the sidebar has those on desktop); desktop
-    shows it beside every settings page.
+    The settings pages, grouped. As a list (the /settings page, which phones and tablets
+    use) it also has Bookmakers, Bankroll, Lists and Log out, which the sidebar has on
+    desktop. As the side menu (beside each settings page on desktop) it has only the
+    settings pages.
 --}}
-<nav aria-label="Settings" {{ $attributes->class('flex flex-col gap-6 lg:gap-4') }}>
+<nav aria-label="Settings" {{ $attributes->class($side ? 'flex flex-col gap-4' : 'flex flex-col gap-6') }}>
     <x-settings.menu-group>
         <x-settings.menu-item :href="route('settings.account')">Account</x-settings.menu-item>
         <x-settings.menu-item :href="route('settings.preferences')">Preferences</x-settings.menu-item>
@@ -19,18 +24,18 @@
         <x-settings.menu-item :href="route('settings.api-tokens')">API tokens</x-settings.menu-item>
     </x-settings.menu-group>
 
-    <x-settings.menu-group heading="Money and lists" class="lg:hidden">
-        <x-settings.menu-item :href="route('bookmakers.index')">Bookmakers</x-settings.menu-item>
-        <x-settings.menu-item :href="route('bankroll.index')">Bankroll</x-settings.menu-item>
-        <x-settings.menu-item :href="route('lists.index')">Lists</x-settings.menu-item>
-    </x-settings.menu-group>
+    @unless ($side)
+        <x-settings.menu-group heading="Money and lists" class="lg:hidden">
+            <x-settings.menu-item :href="route('bookmakers.index')">Bookmakers</x-settings.menu-item>
+            <x-settings.menu-item :href="route('bankroll.index')">Bankroll</x-settings.menu-item>
+            <x-settings.menu-item :href="route('lists.index')">Lists</x-settings.menu-item>
+        </x-settings.menu-group>
 
-    <x-settings.menu-group class="lg:hidden">
-        <form method="POST" action="{{ route('logout') }}">
-            @csrf
-            <button type="submit" class="flex h-12 w-full items-center px-4 text-start text-[15px] font-medium text-ink hover:bg-ink/5 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent">
-                Log out
-            </button>
-        </form>
-    </x-settings.menu-group>
+        <x-settings.menu-group class="lg:hidden">
+            <form method="POST" action="{{ route('logout') }}">
+                @csrf
+                <x-settings.menu-item>Log out</x-settings.menu-item>
+            </form>
+        </x-settings.menu-group>
+    @endunless
 </nav>

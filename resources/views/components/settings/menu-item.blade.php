@@ -1,18 +1,23 @@
-@props([
-    'href',
+@aware([
+    'side' => false,
 ])
 
-{{-- Livewire marks the link to the current page with data-current. --}}
-<a
-    href="{{ $href }}"
-    wire:navigate
+@props([
+    'href' => null,
+])
+
+{{-- A link (Livewire marks the one to the current page with data-current), or without an href a submit button. --}}
+<{{ $href ? 'a' : 'button' }}
+    @if ($href) href="{{ $href }}" wire:navigate @else type="submit" @endif
     {{ $attributes->class([
-        'flex h-12 items-center justify-between gap-3 px-4 text-[15px] font-medium text-ink hover:bg-ink/5 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent',
-        'lg:h-[38px] lg:rounded-[10px] lg:px-3 lg:text-muted lg:hover:text-ink',
-        'lg:data-current:bg-accent-soft lg:data-current:font-semibold lg:data-current:text-accent-soft-content',
+        'flex items-center text-[15px] font-medium hover:bg-ink/5 focus-visible:outline-2 focus-visible:outline-accent',
+        'h-[38px] rounded-[10px] px-3 text-muted hover:text-ink focus-visible:outline-offset-2 data-current:bg-accent-soft data-current:font-semibold data-current:text-accent-soft-content' => $side,
+        'h-12 w-full justify-between gap-3 px-4 text-start text-ink focus-visible:-outline-offset-2' => ! $side,
     ]) }}
 >
     {{ $slot }}
 
-    <flux:icon.chevron-right variant="mini" class="text-muted lg:hidden" />
-</a>
+    @if ($href && ! $side)
+        <flux:icon.chevron-right variant="mini" class="text-muted" />
+    @endif
+</{{ $href ? 'a' : 'button' }}>

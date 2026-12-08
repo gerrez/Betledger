@@ -1,6 +1,4 @@
-<section id="profile" class="space-y-5">
-    <flux:heading size="lg" level="2">Profile</flux:heading>
-
+<x-settings.section heading="Profile">
     <form wire:submit="updateProfileInformation" class="w-full space-y-6">
         <flux:input wire:model="name" label="{{ __('Name') }}" type="text" name="name" required autocomplete="name" />
 
@@ -39,4 +37,4 @@
             </x-action-message>
         </div>
     </form>
-</section>
+</x-settings.section>

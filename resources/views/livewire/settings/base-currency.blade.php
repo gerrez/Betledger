@@ -1,9 +1,4 @@
-<section id="currency" class="space-y-5">
-    <div>
-        <flux:heading size="lg" level="2">Currency and time zone</flux:heading>
-        <flux:subheading>The currency your statistics are shown in, and the time zone your times are in.</flux:subheading>
-    </div>
-
+<x-settings.section heading="Currency and time zone" subheading="The currency your statistics are shown in, and the time zone your times are in.">
     <form wire:submit="updateBaseCurrency" class="w-full space-y-6">
         <flux:text>
             Statistics are shown in your base currency. Bets in other currencies are converted
@@ -61,4 +56,4 @@
             </x-action-message>
         </div>
     </form>
-</section>
+</x-settings.section>

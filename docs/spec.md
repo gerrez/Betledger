@@ -958,6 +958,7 @@ BetLedger", and labels are in sentence case ("Reset account", "Log out").
       "Currency and time zone" (same route, `settings.currency`), with its own form and
       Save button; it stays editable after the base currency is locked by bets. The
       dropdown lists every zone PHP knows (~420), shown with spaces for underscores.
+      Since 8.2 it is a section of Settings → Preferences (`settings.preferences`).
     - *Registration.* The zone comes from the browser
       (`Intl.DateTimeFormat().resolvedOptions().timeZone`) without a visible field. A
       missing or unknown zone becomes UTC without an error.

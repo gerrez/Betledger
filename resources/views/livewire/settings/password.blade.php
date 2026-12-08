@@ -1,9 +1,4 @@
-<section id="password" class="mt-10 space-y-5">
-    <div>
-        <flux:heading size="lg" level="2">Password</flux:heading>
-        <flux:subheading>Use a long, random password to keep your account secure.</flux:subheading>
-    </div>
-
+<x-settings.section id="password" heading="Password" subheading="Use a long, random password to keep your account secure.">
     <form wire:submit="updatePassword" class="space-y-6">
         <flux:input
             wire:model="current_password"
@@ -43,4 +38,4 @@
             </x-action-message>
         </div>
     </form>
-</section>
+</x-settings.section>

@@ -1,13 +1,15 @@
 <x-settings.layout heading="Account" subheading="Your name, email and password, and resetting or deleting your account.">
-    <livewire:settings.profile />
+    <div class="space-y-10">
+        <livewire:settings.profile />
 
-    <livewire:settings.password />
+        <livewire:settings.password />
 
-    <section id="danger-zone" class="mt-12 rounded-2xl border border-loss/40 p-5">
-        <h2 class="text-lg font-semibold text-loss">Danger zone</h2>
+        <x-settings.section heading="Danger zone" class="rounded-2xl border border-loss/40 p-5">
+            <div class="space-y-8">
+                <livewire:settings.reset-account-form />
 
-        <livewire:settings.reset-account-form />
-
-        <livewire:settings.delete-user-form />
-    </section>
+                <livewire:settings.delete-user-form />
+            </div>
+        </x-settings.section>
+    </div>
 </x-settings.layout>

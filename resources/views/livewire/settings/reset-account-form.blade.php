@@ -1,4 +1,4 @@
-<section class="mt-5 space-y-4">
+<section class="space-y-4">
     <div>
         <flux:heading level="3">{{ __('Reset account') }}</flux:heading>
         <flux:subheading>{{ __('Delete all of your bets and start over, keeping your account and settings') }}</flux:subheading>

@@ -1,6 +1,4 @@
 <div>
-    <x-back-link :href="route('settings.index')" class="lg:hidden">Settings</x-back-link>
-
     <x-page-heading title="Lists" description="The sports, competitions, teams, markets, tipsters and tags you use when you record bets." />
 
     <div role="tablist" aria-label="Lists" class="-mx-4 mb-5 flex gap-2 overflow-x-auto px-4 pb-0.5 lg:mx-0 lg:flex-wrap lg:px-0">

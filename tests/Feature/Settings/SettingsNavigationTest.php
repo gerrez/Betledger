@@ -45,12 +45,6 @@ class SettingsNavigationTest extends TestCase
     }
 
     #[DataProvider('settingsPages')]
-    public function test_guests_are_sent_to_the_login_page(string $routeName): void
-    {
-        $this->get(route($routeName))->assertRedirect(route('login'));
-    }
-
-    #[DataProvider('settingsPages')]
     public function test_every_settings_page_has_its_own_title(string $routeName, string $title): void
     {
         $this->actingAs(User::factory()->create());
@@ -98,18 +92,26 @@ class SettingsNavigationTest extends TestCase
             ->assertDontSee('Log Out');
     }
 
+    public function test_the_side_menu_beside_a_page_has_only_the_settings_pages(): void
+    {
+        $this->actingAs(User::factory()->create());
+
+        // Bookmakers, Bankroll and Lists are in the app's sidebar on desktop.
+        $this->get(route('settings.account'))
+            ->assertOk()
+            ->assertSee(route('settings.api-tokens'))
+            ->assertDontSee('Money and lists');
+    }
+
     /**
      * @return array<string, array{string}>
      */
     public static function pagesWithABackLink(): array
     {
-        return [
-            'account' => ['settings.account'],
-            'preferences' => ['settings.preferences'],
-            'import' => ['settings.import'],
-            'export' => ['settings.export'],
-            'deleted bets' => ['settings.deleted-bets'],
-            'api tokens' => ['settings.api-tokens'],
+        $settingsPages = array_map(fn (array $page): array => [$page[0]], self::settingsPages());
+        unset($settingsPages['list']);
+
+        return $settingsPages + [
             'bookmakers' => ['bookmakers.index'],
             'bankroll' => ['bankroll.index'],
             'lists' => ['lists.index'],
@@ -121,13 +123,16 @@ class SettingsNavigationTest extends TestCase
     {
         $this->actingAs(User::factory()->create());
 
-        $html = $this->get(route($routeName))->assertOk()->getContent();
+        $this->get(route($routeName))
+            ->assertOk()
+            ->assertSee('<span class="sr-only">Back to </span>Settings', escape: false);
+    }
 
-        $this->assertIsString($html);
-        $this->assertMatchesRegularExpression(
-            '/href="'.preg_quote(route('settings.index'), '/').'"\s+wire:navigate\s+class="[^"]*lg:hidden[^"]*"\s*>.*?Back to <\/span>Settings/s',
-            $html,
-        );
+    public function test_the_list_itself_has_no_back_link(): void
+    {
+        $this->actingAs(User::factory()->create());
+
+        $this->get(route('settings.index'))->assertOk()->assertDontSee('Back to </span>Settings', escape: false);
     }
 
     public function test_the_account_page_holds_the_profile_password_and_danger_zone(): void

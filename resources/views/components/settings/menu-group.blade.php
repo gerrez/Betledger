@@ -1,14 +1,21 @@
+@aware([
+    'side' => false,
+])
+
 @props([
     'heading' => null,
 ])
 
 <div {{ $attributes }}>
     @if ($heading)
-        <h2 class="px-4 pb-1.5 text-[13px] font-medium text-muted lg:px-3">{{ $heading }}</h2>
+        <h2 @class(['pb-1.5 text-[13px] font-medium text-muted', 'px-3' => $side, 'px-4' => ! $side])>{{ $heading }}</h2>
     @endif
 
-    {{-- A card of rows on phones; plain links in the side menu on desktop. --}}
-    <div class="overflow-hidden rounded-2xl border border-line bg-surface max-lg:divide-y max-lg:divide-line lg:flex lg:flex-col lg:gap-0.5 lg:overflow-visible lg:rounded-none lg:border-0 lg:bg-transparent">
+    {{-- A card of rows in the list; plain links in the side menu. --}}
+    <div @class([
+        'flex flex-col gap-0.5' => $side,
+        'overflow-hidden rounded-2xl border border-line bg-surface divide-y divide-line' => ! $side,
+    ])>
         {{ $slot }}
     </div>
 </div>

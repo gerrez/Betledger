@@ -686,8 +686,34 @@ BetLedger", and labels are in sentence case ("Reset account", "Log out").
   nothing uses it; otherwise it shows "In use" instead of Delete. A sport counts as in use
   while it has competitions or teams (deleting it would delete them too); from 2.5 on, an
   entry used by a bet or selection is in use. Renaming to a name that already exists in
-  the list (or, for competitions and teams, in the same sport) is refused — merging is a
-  "Later" feature. Competitions and teams can't be moved to another sport.
+  the list (or, for competitions and teams, in the same sport) merges the two instead
+  (4.5, see "Merging list entries"). Competitions and teams can't be moved to another
+  sport.
+- **Merging list entries (assumed in 4.5).** Duplicates are merged on the Lists page by
+  renaming one entry to the other's name: there is no separate Merge button (a third
+  button doesn't fit a phone row, and a picker of hundreds of teams is no easier than
+  typing the name). The rename dialog says so under the name ("To merge it into another
+  team in Football, type that team's name"), and so does the note below the list.
+  - *Which entry is meant.* The new name is matched to the other entries of the list
+    ignoring case, as the bet form matches names: an exact match first, else the oldest.
+    Competitions and teams only match entries of their own sport, so they can't be
+    merged across sports. Saving an unchanged name never merges.
+  - *Confirmation.* Nothing is saved until the user confirms. The dialog's second step
+    says how many bets use the merged entry (and how many of those are recently
+    deleted), that they will use the kept entry instead, that the merged entry is
+    removed, and that this can't be undone. Back returns to the name.
+  - *What moves.* Every bet and selection that uses the merged entry uses the kept one
+    instead, deleted bets included (a restored bet keeps a valid entry). A bet or
+    selection that already has both (a tag, a team) keeps the kept one once. The
+    merged entry is deleted. Merging a sport moves its selections, competitions and
+    teams to the kept sport; a competition or team with the same name (ignoring case)
+    as one already in the kept sport is merged into that one. Event names and picks are
+    free text and stay as typed. `App\Domain\Lists\MergeListEntry` does it in one
+    transaction.
+  - *No aliases.* The merged name is not remembered, so a later Sportmarket import or a
+    bet typed with the old spelling creates it again. If that happens often, a merge
+    could keep the old name as an alias the bet form and the import map to the kept
+    entry (owner to decide).
 - **Case in list names (assumed in 2.4, revised in 2.6).** The Lists page keeps names
   unique as typed, but the bet form matches a typed name to an existing entry ignoring
   case ("arsenal" uses "Arsenal"), so it never creates near-duplicates. Competitions and

@@ -151,50 +151,6 @@ class ManageListsTest extends TestCase
         $this->assertSame('Value', $tag->refresh()->name);
     }
 
-    public function test_the_new_name_must_be_unused_in_the_users_list(): void
-    {
-        $user = User::factory()->create();
-        Market::factory()->for($user)->create(['name' => '1X2']);
-        Market::factory()->create(['name' => 'Over/Under']);
-        $market = Market::factory()->for($user)->create(['name' => 'Asian handicap']);
-        $this->actingAs($user);
-
-        Livewire::test(Index::class, ['list' => 'markets'])
-            ->call('rename', $market->id)
-            ->set('name', '1X2')
-            ->call('save')
-            ->assertHasErrors(['name' => 'unique'])
-            ->assertSee('You already have a market with this name.')
-            ->set('name', 'Over/Under')
-            ->call('save')
-            ->assertHasNoErrors();
-
-        $this->assertSame('Over/Under', $market->refresh()->name);
-    }
-
-    public function test_team_names_must_be_unused_within_the_teams_sport_only(): void
-    {
-        $user = User::factory()->create();
-        $football = Sport::factory()->for($user)->create(['name' => 'Football']);
-        $basketball = Sport::factory()->for($user)->create(['name' => 'Basketball']);
-        Team::factory()->forSport($football)->create(['name' => 'Barcelona']);
-        Team::factory()->forSport($basketball)->create(['name' => 'Real Madrid']);
-        $team = Team::factory()->forSport($football)->create(['name' => 'Barca']);
-        $this->actingAs($user);
-
-        Livewire::test(Index::class, ['list' => 'teams'])
-            ->call('rename', $team->id)
-            ->set('name', 'Barcelona')
-            ->call('save')
-            ->assertHasErrors(['name' => 'unique'])
-            ->assertSee('You already have a team with this name in Football.')
-            ->set('name', 'Real Madrid')
-            ->call('save')
-            ->assertHasNoErrors();
-
-        $this->assertSame('Real Madrid', $team->refresh()->name);
-    }
-
     /**
      * @param  class-string<Sport|Competition|Team|Market|Tipster|Tag>  $model
      */

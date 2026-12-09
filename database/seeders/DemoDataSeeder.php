@@ -75,7 +75,8 @@ class DemoDataSeeder extends Seeder
      * list, and bets that are open and settled, singles and accumulators, cash and free,
      * enough for more than one page of the bets list.
      * Some entries are unused (Ice hockey, Both teams to score, Value hunting, boost) so
-     * they can be deleted on the Lists page.
+     * they can be deleted on the Lists page, and "Barcelona" (on one bet) is a second
+     * spelling of "FC Barcelona" to merge into it there.
      */
     private function seedDemoUser(User $user): void
     {
@@ -102,7 +103,7 @@ class DemoDataSeeder extends Seeder
         $competitions['NBA'] = $user->competitions()->create(['sport_id' => $basketball->id, 'name' => 'NBA']);
 
         $teams = [];
-        foreach (['Arsenal', 'Chelsea', 'Liverpool', 'Real Madrid', 'FC Barcelona'] as $name) {
+        foreach (['Arsenal', 'Chelsea', 'Liverpool', 'Real Madrid', 'FC Barcelona', 'Barcelona'] as $name) {
             $teams[$name] = $user->teams()->create(['sport_id' => $football->id, 'name' => $name]);
         }
         foreach (['Carlos Alcaraz', 'Jannik Sinner'] as $name) {
@@ -185,7 +186,7 @@ class DemoDataSeeder extends Seeder
             ['Los Angeles Lakers', 'Boston Celtics', 'NBA', 'Boston Celtics', '1.60', SelectionResult::Lost],
             ['Real Madrid', 'FC Barcelona', 'La Liga', 'Real Madrid', '2.15', SelectionResult::Won],
             ['Arsenal', 'Liverpool', 'Premier League', 'Liverpool', '2.80', SelectionResult::Lost],
-            ['FC Barcelona', 'Chelsea', 'Champions League', 'FC Barcelona', '1.90', SelectionResult::Won],
+            ['Barcelona', 'Chelsea', 'Champions League', 'Barcelona', '1.90', SelectionResult::Won],
             ['Carlos Alcaraz', 'Jannik Sinner', 'Wimbledon', 'Carlos Alcaraz', '1.75', SelectionResult::Lost],
             ['Chelsea', 'Liverpool', 'Premier League', 'Chelsea', '2.45', SelectionResult::Won],
             ['Boston Celtics', 'Los Angeles Lakers', 'NBA', 'Boston Celtics', '1.80', SelectionResult::Won],

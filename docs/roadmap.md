@@ -169,7 +169,7 @@ PR; split into schema/domain and UI PRs when it is too big for one review.
       (reusing the statistics totals), the Bankroll page, and the bookmaker currency lock.
 - [ ] **4.4 Cash out.** Full and partial cash out of an open bet, recorded as its own
       settlement outcome so statistics stay correct. Reversible like any settlement.
-- [ ] **4.5 Merging list entries.** Merge duplicates (e.g. two spellings of a team) on
+- [x] **4.5 Merging list entries.** Merge duplicates (e.g. two spellings of a team) on
       the Lists page; bets move to the kept entry.
 - [ ] **4.6 Import in BetLedger's own format.** Import the 4.2 export format, reusing the
       4.1 upload/preview/confirm flow.

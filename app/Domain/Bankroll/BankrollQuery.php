@@ -32,20 +32,19 @@ final class BankrollQuery
      */
     private function accounts(User $user): array
     {
-        /** @var array<int, array{deposits: int, withdrawals: int, transactions: int}> $sums */
+        /** @var array<int, array{deposits: int, withdrawals: int}> $sums */
         $sums = [];
 
         $rows = $user->bankrollTransactions()->getQuery()->toBase()
-            ->selectRaw('bookmaker_id, type, sum(amount) as total, count(*) as transactions')
+            ->selectRaw('bookmaker_id, type, sum(amount) as total')
             ->groupBy('bookmaker_id', 'type')
             ->get();
 
         foreach ($rows as $row) {
             $id = (int) $row->bookmaker_id;
             $key = $row->type === TransactionType::Deposit->value ? 'deposits' : 'withdrawals';
-            $sums[$id] ??= ['deposits' => 0, 'withdrawals' => 0, 'transactions' => 0];
+            $sums[$id] ??= ['deposits' => 0, 'withdrawals' => 0];
             $sums[$id][$key] += (int) $row->total;
-            $sums[$id]['transactions'] += (int) $row->transactions;
         }
 
         $transfersOut = $this->transferSums($user, 'from_bookmaker_id', 'amount_out');
@@ -61,7 +60,6 @@ final class BankrollQuery
             isActive: $bookmaker->is_active,
             deposits: $sums[$bookmaker->id]['deposits'] ?? 0,
             withdrawals: $sums[$bookmaker->id]['withdrawals'] ?? 0,
-            transactions: $sums[$bookmaker->id]['transactions'] ?? 0,
             type: $bookmaker->type,
             countsInTotal: $bookmaker->counts_in_total,
             transfersIn: $transfersIn[$bookmaker->id] ?? 0,

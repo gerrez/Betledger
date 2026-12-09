@@ -17,7 +17,7 @@ class BankrollCalculatorTest extends TestCase
 {
     public function test_deposits_and_withdrawals_only_500_minus_120_is_380(): void
     {
-        $row = $this->calculate([$this->account(1, deposits: 50000, withdrawals: 12000, transactions: 3)])->rows[0];
+        $row = $this->calculate([$this->account(1, deposits: 50000, withdrawals: 12000)])->rows[0];
 
         $this->assertSame(50000, $row->deposits);
         $this->assertSame(12000, $row->withdrawals);
@@ -36,7 +36,7 @@ class BankrollCalculatorTest extends TestCase
      */
     public function test_settled_bets_add_their_stored_profit(): void
     {
-        $row = $this->calculate([$this->account(1, deposits: 10000, transactions: 1)], [
+        $row = $this->calculate([$this->account(1, deposits: 10000)], [
             $this->settled(1, 1000, 1100, factor: '2.1'),
             $this->settled(1, 2000, -2000, factor: '0'),
             $this->settled(1, 500, 0, factor: '1'),
@@ -57,7 +57,7 @@ class BankrollCalculatorTest extends TestCase
      */
     public function test_an_open_cash_bet_reduces_the_balance_and_an_open_free_bet_does_not(): void
     {
-        $row = $this->calculate([$this->account(1, deposits: 10000, transactions: 1)], [
+        $row = $this->calculate([$this->account(1, deposits: 10000)], [
             $this->open(1, 2500),
             $this->open(1, 1000, isFreeBet: true),
         ])->rows[0];
@@ -100,7 +100,7 @@ class BankrollCalculatorTest extends TestCase
     {
         $bankroll = $this->calculate([
             $this->account(1, isActive: false),
-            $this->account(2, isActive: false, deposits: 1000, transactions: 1),
+            $this->account(2, isActive: false, deposits: 1000),
             $this->account(3, isActive: false),
         ], [$this->open(3, 500)]);
 
@@ -120,9 +120,9 @@ class BankrollCalculatorTest extends TestCase
     public function test_the_total_converts_bets_with_their_own_rate_and_balances_with_the_current_rate(): void
     {
         $bankroll = $this->calculate([
-            $this->account(1, deposits: 10000, transactions: 1),
-            $this->account(2, Currency::Gbp, '1.20', deposits: 5000, transactions: 1),
-            $this->account(3, Currency::Dkk, '0.1345', withdrawals: 1000, transactions: 1),
+            $this->account(1, deposits: 10000),
+            $this->account(2, Currency::Gbp, '1.20', deposits: 5000),
+            $this->account(3, Currency::Dkk, '0.1345', withdrawals: 1000),
         ], [
             $this->settled(1, 2000, 2200, factor: '2.1'),
             $this->settled(2, 1000, -1000, factor: '0', currency: Currency::Gbp, rate: '1.15'),
@@ -152,7 +152,7 @@ class BankrollCalculatorTest extends TestCase
      */
     public function test_a_bookmaker_with_bets_in_more_than_one_currency_is_shown_in_the_base_currency(): void
     {
-        $bankroll = $this->calculate([$this->account(2, Currency::Gbp, '1.20', deposits: 5000, transactions: 1)], [
+        $bankroll = $this->calculate([$this->account(2, Currency::Gbp, '1.20', deposits: 5000)], [
             $this->settled(2, 1000, 1000, factor: '2', currency: Currency::Gbp, rate: '1.15'),
             $this->open(2, 2000),
         ]);
@@ -176,7 +176,7 @@ class BankrollCalculatorTest extends TestCase
     public function test_a_transfer_in_one_currency_moves_money_between_accounts_and_keeps_the_total(): void
     {
         $bankroll = $this->calculate([
-            $this->account(1, deposits: 50000, transactions: 1, transfersOut: 20000),
+            $this->account(1, deposits: 50000, transfersOut: 20000),
             $this->account(2, type: AccountType::Wallet, transfersIn: 20000),
         ]);
 
@@ -197,7 +197,7 @@ class BankrollCalculatorTest extends TestCase
     public function test_a_transfer_between_two_currencies_uses_each_accounts_own_amount(): void
     {
         $bankroll = $this->calculate([
-            $this->account(1, deposits: 50000, transactions: 1, transfersOut: 10000),
+            $this->account(1, deposits: 50000, transfersOut: 10000),
             $this->account(2, Currency::Gbp, '1.20', transfersIn: 8500),
         ]);
 
@@ -231,9 +231,9 @@ class BankrollCalculatorTest extends TestCase
     public function test_the_total_balance_leaves_out_accounts_that_dont_count(): void
     {
         $accounts = fn (bool $virtualCounts): array => [
-            $this->account(1, deposits: 30000, transactions: 1),
-            $this->account(2, deposits: 4000, transactions: 1, type: AccountType::Wallet),
-            $this->account(3, deposits: 5000, transactions: 1, type: AccountType::Virtual, countsInTotal: $virtualCounts),
+            $this->account(1, deposits: 30000),
+            $this->account(2, deposits: 4000, type: AccountType::Wallet),
+            $this->account(3, deposits: 5000, type: AccountType::Virtual, countsInTotal: $virtualCounts),
         ];
 
         $without = $this->calculate($accounts(false));
@@ -255,7 +255,7 @@ class BankrollCalculatorTest extends TestCase
     public function test_a_transfer_between_a_counted_and_an_uncounted_account_changes_the_total_by_its_amount(): void
     {
         $bankroll = $this->calculate([
-            $this->account(1, deposits: 50000, transactions: 1, transfersOut: 15000),
+            $this->account(1, deposits: 50000, transfersOut: 15000),
             $this->account(2, type: AccountType::Virtual, transfersIn: 15000),
         ]);
 
@@ -263,7 +263,7 @@ class BankrollCalculatorTest extends TestCase
         $this->assertSame(35000, $bankroll->total->balance);
 
         $back = $this->calculate([
-            $this->account(1, deposits: 50000, transactions: 1, transfersIn: 4000, transfersOut: 15000),
+            $this->account(1, deposits: 50000, transfersIn: 4000, transfersOut: 15000),
             $this->account(2, type: AccountType::Virtual, transfersIn: 15000, transfersOut: 4000),
         ]);
 
@@ -276,7 +276,7 @@ class BankrollCalculatorTest extends TestCase
      */
     public function test_an_uncounted_bookmakers_bets_still_count_in_the_total_bet_figures(): void
     {
-        $bankroll = $this->calculate([$this->account(1, deposits: 10000, transactions: 1, countsInTotal: false)], [
+        $bankroll = $this->calculate([$this->account(1, deposits: 10000, countsInTotal: false)], [
             $this->settled(1, 1000, 1100, factor: '2.1'),
         ]);
 
@@ -312,7 +312,6 @@ class BankrollCalculatorTest extends TestCase
         bool $isActive = true,
         int $deposits = 0,
         int $withdrawals = 0,
-        int $transactions = 0,
         AccountType $type = AccountType::Bookmaker,
         ?bool $countsInTotal = null,
         int $transfersIn = 0,
@@ -326,7 +325,6 @@ class BankrollCalculatorTest extends TestCase
             $isActive,
             $deposits,
             $withdrawals,
-            $transactions,
             $type,
             $countsInTotal ?? $type->countsInTotalByDefault(),
             $transfersIn,

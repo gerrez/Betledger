@@ -53,7 +53,7 @@ class Bookmaker extends Model
      * @var array<string, mixed>
      */
     protected $attributes = [
-        'type' => 'bookmaker',
+        'type' => AccountType::Bookmaker->value,
         'counts_in_total' => true,
     ];
 

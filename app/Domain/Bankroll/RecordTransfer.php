@@ -3,6 +3,7 @@
 namespace App\Domain\Bankroll;
 
 use App\Domain\Currency;
+use App\Domain\Money;
 use App\Models\BankrollTransfer;
 use App\Models\User;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -17,12 +18,6 @@ use InvalidArgumentException;
  */
 final class RecordTransfer
 {
-    /**
-     * The largest amount, in minor units: the same limit as a stake or a deposit
-     * (`Money::isValidStake`, 999,999,999.99).
-     */
-    public const MAX_AMOUNT = 99_999_999_999;
-
     /**
      * @param  int  $amountOut  minor units of the first account's currency
      * @param  int|null  $amountIn  minor units of the second account's currency; null when
@@ -83,9 +78,10 @@ final class RecordTransfer
 
         $amountIn ??= $amountOut;
 
+        // The same limits as a stake or a deposit.
         foreach ([$amountOut, $amountIn] as $amount) {
-            if ($amount < 1 || $amount > self::MAX_AMOUNT) {
-                throw new InvalidArgumentException('A transfer amount must be above 0 and at most '.self::MAX_AMOUNT.' minor units.');
+            if (! Money::isValidStake(Money::fromMinorUnits($amount))) {
+                throw new InvalidArgumentException("A transfer amount must be above 0 and within the stake limit, not {$amount} minor units.");
             }
         }
 

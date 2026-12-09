@@ -23,13 +23,13 @@ final readonly class BookmakerBankroll
         public bool $inBaseCurrency,
         /** The balance in the base currency, as it would count in the total balance. */
         public int $balanceInBase,
-        public AccountType $type = AccountType::Bookmaker,
+        public AccountType $type,
         /** Whether the balance is part of the total balance ("Not in total" when not). */
-        public bool $countsInTotal = true,
+        public bool $countsInTotal,
         /** Sum of what transfers put into the account, in the figures' currency. */
-        public int $transfersIn = 0,
+        public int $transfersIn,
         /** Sum of what transfers took out of the account, in the figures' currency. */
-        public int $transfersOut = 0,
+        public int $transfersOut,
     ) {}
 
     public function hasActivity(): bool

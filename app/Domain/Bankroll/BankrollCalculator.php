@@ -36,14 +36,14 @@ final class BankrollCalculator
 
         foreach ($accounts as $account) {
             $accountBets = $betsByBookmaker[$account->id] ?? [];
+            $row = $this->row($account, $accountBets, $baseCurrency);
 
             // Active accounts are always listed, so the user can deposit; inactive ones
             // only when they have something to show.
-            if (! $account->isActive && $accountBets === [] && ! $account->hasMovements()) {
+            if (! $account->isActive && ! $row->hasActivity()) {
                 continue;
             }
 
-            $row = $this->row($account, $accountBets, $baseCurrency);
             $rows[] = $row;
 
             // An account that doesn't count still shows its balance, but is left out of
@@ -69,19 +69,15 @@ final class BankrollCalculator
         // such a row can only be added up in the base currency.
         $inBaseCurrency = array_filter($bets, fn (BankrollBet $bet): bool => $bet->currency !== $account->currency) !== [];
 
-        if ($inBaseCurrency) {
-            $totals = $this->statistics->totals(array_map(fn (BankrollBet $bet): BetFigures => $bet->inBaseCurrency, $bets));
-            $deposits = Money::convert($account->deposits, $account->exchangeRate);
-            $withdrawals = Money::convert($account->withdrawals, $account->exchangeRate);
-            $transfersIn = Money::convert($account->transfersIn, $account->exchangeRate);
-            $transfersOut = Money::convert($account->transfersOut, $account->exchangeRate);
-        } else {
-            $totals = $this->statistics->totals(array_map(fn (BankrollBet $bet): BetFigures => $bet->inOwnCurrency, $bets));
-            $deposits = $account->deposits;
-            $withdrawals = $account->withdrawals;
-            $transfersIn = $account->transfersIn;
-            $transfersOut = $account->transfersOut;
-        }
+        $totals = $this->statistics->totals(array_map(fn (BankrollBet $bet): BetFigures => $inBaseCurrency ? $bet->inBaseCurrency : $bet->inOwnCurrency, $bets));
+
+        // Deposits, withdrawals and transfers are in the account's currency: converted with
+        // its current rate when the row is in the base currency (each sum rounded once).
+        $inRowCurrency = fn (int $amount): int => $inBaseCurrency ? Money::convert($amount, $account->exchangeRate) : $amount;
+        $deposits = $inRowCurrency($account->deposits);
+        $withdrawals = $inRowCurrency($account->withdrawals);
+        $transfersIn = $inRowCurrency($account->transfersIn);
+        $transfersOut = $inRowCurrency($account->transfersOut);
 
         $balance = $deposits - $withdrawals + $transfersIn - $transfersOut + $totals->profit - $totals->openStake;
 

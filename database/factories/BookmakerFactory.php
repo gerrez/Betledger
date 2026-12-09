@@ -27,8 +27,6 @@ class BookmakerFactory extends Factory
             'currency' => Currency::Eur,
             'exchange_rate' => ExchangeRate::SAME_CURRENCY,
             'is_active' => true,
-            'type' => AccountType::Bookmaker,
-            'counts_in_total' => true,
         ];
     }
 
@@ -37,10 +35,7 @@ class BookmakerFactory extends Factory
      */
     public function wallet(): static
     {
-        return $this->state(fn (array $attributes) => [
-            'type' => AccountType::Wallet,
-            'counts_in_total' => true,
-        ]);
+        return $this->ofType(AccountType::Wallet);
     }
 
     /**
@@ -49,9 +44,17 @@ class BookmakerFactory extends Factory
      */
     public function virtual(): static
     {
+        return $this->ofType(AccountType::Virtual);
+    }
+
+    /**
+     * An account of the type, counting in the total balance as a new one of that type does.
+     */
+    private function ofType(AccountType $type): static
+    {
         return $this->state(fn (array $attributes) => [
-            'type' => AccountType::Virtual,
-            'counts_in_total' => false,
+            'type' => $type,
+            'counts_in_total' => $type->countsInTotalByDefault(),
         ]);
     }
 

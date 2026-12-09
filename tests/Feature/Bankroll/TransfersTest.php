@@ -92,7 +92,7 @@ class TransfersTest extends TestCase
 
     public function test_the_largest_amount_is_accepted(): void
     {
-        $transfer = $this->record()->create($this->user, $this->unibet->id, $this->skrill->id, RecordTransfer::MAX_AMOUNT, null, '2026-12-01');
+        $transfer = $this->record()->create($this->user, $this->unibet->id, $this->skrill->id, 99_999_999_999, null, '2026-12-01');
 
         $this->assertSame(99_999_999_999, $transfer->refresh()->amount_in);
     }

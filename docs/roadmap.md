@@ -171,7 +171,7 @@ PR; split into schema/domain and UI PRs when it is too big for one review.
       settlement outcome so statistics stay correct. Reversible like any settlement.
 - [x] **4.5 Merging list entries.** Merge duplicates (e.g. two spellings of a team) on
       the Lists page; bets move to the kept entry.
-- [ ] **4.6 Import in BetLedger's own format.** Import the 4.2 export format, reusing the
+- [x] **4.6 Import in BetLedger's own format.** Import the 4.2 export format, reusing the
       4.1 upload/preview/confirm flow.
 - [ ] **4.7 Automatic exchange rates.** Fetch rates for bookmakers in other currencies;
       a bet still copies the rate when saved.

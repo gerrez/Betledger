@@ -432,7 +432,7 @@ good") frees it, so the file can be imported again. The message after importing 
 Settings → Export downloads all of the user's bets as one CSV file,
 `betledger-bets-YYYY-MM-DD.csv` (the date is today in UTC). The delete-account dialog
 links to the same download ("Download your bets first"), since it is the only backup a
-user has. Built in roadmap 4.2; 4.6 will import this exact format, so the columns are a
+user has. Built in roadmap 4.2; 4.6 imports this exact format, so the columns are a
 contract: add columns only at the end, never rename or reorder them.
 
 **File.** UTF-8 with a byte order mark (so Excel on Windows shows æøå), comma separated,
@@ -504,6 +504,55 @@ and `bet_id` groups the rows of an accumulator. Bets are ordered by `placed_at`,
 The rows are built by `App\Domain\Export\BetsCsv` and written by
 `App\Http\Controllers\Settings\ExportBetsController`, which reads the bets through the
 user's own relation in chunks with every relation eager loaded.
+
+## Import in BetLedger's own format
+
+Settings → Import (roadmap 4.6) reads the CSV from "Export" back in, e.g. to restore a
+backup after "Reset account" or to move bets to another account. It is the same page as
+the Sportmarket import: a **File** choice ("Sportmarket orders export", the default, or
+"BetLedger export"), upload, a preview of every bet, then "Import n bets". There is no
+bookmaker to choose: each bet names its own. Saving goes through the record and settle
+services in one transaction, every bet gets the same `import_batch` (so it can be undone
+as in "Undoing an import"), and the page then goes to the **All** tab of the bets list
+filtered to the import. Built by `App\Domain\Import\BetLedger\BetLedgerImport` (read and
+check, nothing saved) and `RecordBets` (save).
+
+**Reading the file.** Columns are found by their header names, so their order doesn't
+matter and columns added later by a newer export are ignored; a missing column, a row
+with the wrong number of cells or without a `bet_id`, or a file without bets refuses the
+whole file. A byte order mark is allowed. Rows are grouped into bets by `bet_id` (never
+matched to existing bets) and a bet's selections are put in `selection_position` order,
+which must number them 1, 2, … The bet's columns must be the same on every row of a bet.
+
+**What is read.** Only what the user entered: `placed_at`, `bookmaker`, `currency`,
+`exchange_rate` (with `base_currency`), `stake`, `is_free_bet`, `probability`,
+`bet_value` (when there is no probability), `settled_at`, `payout` (when
+`payout_is_manual` is `yes`), `tipster`, `tags`, `notes`, `external_ref` and every
+selection column. What BetLedger works out (`type`, `total_odds`, `status`, `profit`, a
+calculated `payout`, and the bet value from a probability) is worked out again from the
+results by the settlement rules, so it can't disagree with them.
+- *Bookmaker.* The user's bookmaker with that name (the same spelling first, else
+  ignoring case), active or not. Its currency must be the bet's `currency`.
+- *Exchange rate.* Kept when the file's `base_currency` is the user's base currency;
+  otherwise the bookmaker's current rate is used, as in the bet form. A bet in the base
+  currency has rate 1, as always.
+- *Settlement.* A bet whose results settle it gets the file's `settled_at`; a manual
+  payout is kept as a manual payout. A bet with an `external_ref` (one imported from
+  Sportmarket) and no start times is decided on its `settled_at`, as when it was first
+  imported (`event_at`).
+- *List entries* match the user's own by name, ignoring case, or are added, as in the
+  bet form. Tags and teams are split on ` | `.
+- *Dates and times* must be written as the export writes them, `2026-11-23T14:05:00Z`.
+
+**Skipped and errors.** A bet whose `external_ref` the user already has (deleted bets
+included) is skipped as "Imported before (sportmarket:2384015187).". Everything the bet
+form, the API or the export would not accept is an error for that bet only, naming the
+line and column (for example "Line 12: you have no bookmaker named Pinnacle. Add it on
+the Bookmakers page, then preview the file again."): an unknown bookmaker, another
+currency than the bookmaker's, amounts, odds, dates, results or `yes`/`no` values that
+can't be read, names with `|`, texts that are too long, more than 20 selections, total
+odds above the limit, `payout_is_manual` on an open bet, or an `external_ref` that
+appears on two bets of the file. The other bets are still imported.
 
 ## Deleted bets
 
@@ -1201,6 +1250,25 @@ BetLedger", and labels are in sentence case ("Reset account", "Log out").
   - *`bet_id`* is the database id, only meaningful within one export; a re-import should
     use it to group rows, not to match existing bets (`external_ref` does that for
     imported bets).
+- **Import in BetLedger's own format (assumed in 4.6).** See "Import in BetLedger's own
+  format". Assumed:
+  - *Bets entered by hand are imported again every time.* They have no `external_ref`
+    and `bet_id` is only meaningful within one export, so nothing recognises them:
+    importing the same file twice adds them twice. The page says so, and the import can
+    be undone from the bets list. Only bets imported from Sportmarket are skipped.
+    Owner: should BetLedger give every bet a reference that survives an export, so a
+    re-import skips them too?
+  - *Missing bookmakers are an error, not created.* A bookmaker needs a currency and a
+    rate the user should choose; Reset account keeps the bookmakers, so restoring a
+    backup finds them. Inactive bookmakers are used too, since the file is history.
+  - *Another base currency.* A rate is meaningless in another base currency, so the
+    bookmaker's current rate is used, as in the Sportmarket import.
+  - *Derived columns are worked out again*, not checked against the file, and the file's
+    `bet_value` is ignored when there is a probability (as in the API).
+  - *Strict date format.* Only the export's own `2026-11-23T14:05:00Z`; a date
+    reformatted by a spreadsheet is an error naming the line.
+  - *Sportmarket stays the default* file type, since it is the import the owner runs
+    regularly.
 - **Bankroll (assumed in 4.3).** See "Bankroll"; the definitions, currency rules and
   scope were decided by the owner. Assumed while building it:
   - *Navigation.* Desktop sidebar after Bookmakers; on phones it is linked from the

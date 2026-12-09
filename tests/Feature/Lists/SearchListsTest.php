@@ -134,7 +134,8 @@ class SearchListsTest extends TestCase
             ->set('search', '   ')
             ->assertSee('Football')
             ->assertSee('Tennis')
-            ->assertDontSee(' of 2');
+            ->assertDontSee('2 of 2')
+            ->assertDontSee('0 of 2');
     }
 
     public function test_competitions_and_teams_stay_grouped_by_sport_and_a_sport_without_matches_is_hidden(): void

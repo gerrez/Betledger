@@ -2,8 +2,15 @@
 
 namespace App\Livewire\Settings;
 
+use App\Domain\Bets\SelectionData;
 use App\Domain\Currency;
-use App\Domain\Import\Sportmarket\ImportedBet;
+use App\Domain\Import\BetLedger\BetLedgerImport;
+use App\Domain\Import\BetLedger\BetOutcome;
+use App\Domain\Import\BetLedger\ImportedBet as BetLedgerBet;
+use App\Domain\Import\BetLedger\ImportedEntry;
+use App\Domain\Import\BetLedger\InvalidBetsFile;
+use App\Domain\Import\BetLedger\RecordBets;
+use App\Domain\Import\Sportmarket\ImportedBet as SportmarketBet;
 use App\Domain\Import\Sportmarket\ImportedOrder;
 use App\Domain\Import\Sportmarket\InvalidOrdersFile;
 use App\Domain\Import\Sportmarket\OrderOutcome;
@@ -24,13 +31,23 @@ use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 use Livewire\WithFileUploads;
 
 /**
- * Import a Sportmarket orders export: choose the bookmaker, upload the CSV, preview what
- * happens to every order, then confirm. Nothing is saved before confirming.
+ * Import bets from a CSV file: a Sportmarket orders export (at the bookmaker the user
+ * chooses) or BetLedger's own export (at the bookmakers it names). Upload the file,
+ * preview what happens to every order or bet, then confirm. Nothing is saved before
+ * confirming.
+ *
+ * @phpstan-type PreviewBet array{event: string, pick: string, placed: string, stake: string, result: string, profit: string|null, tone: string, payoutNote: string|null, warning: string|null}
+ * @phpstan-type PreviewItem array{key: string, title: string, reason: string}
+ * @phpstan-type Preview array{summary: string, bets: list<PreviewBet>, errors: list<PreviewItem>, skipped: list<PreviewItem>}
  */
 #[Title('Import')]
 class Import extends Component
 {
     use WithFileUploads;
+
+    public const SPORTMARKET = 'sportmarket';
+
+    public const BETLEDGER = 'betledger';
 
     /**
      * Uploads larger than this many kilobytes are refused (the owner's export of 588
@@ -38,12 +55,17 @@ class Import extends Component
      */
     private const MAX_KILOBYTES = 10240;
 
+    /**
+     * Which export the file is: SPORTMARKET or BETLEDGER.
+     */
+    public string $format = self::SPORTMARKET;
+
     public string $bookmaker = '';
 
     public ?TemporaryUploadedFile $file = null;
 
     /**
-     * Whether the preview of the file's orders is shown.
+     * Whether the preview of the file's orders or bets is shown.
      */
     public bool $previewing = false;
 
@@ -60,43 +82,50 @@ class Import extends Component
     }
 
     /**
-     * Another bookmaker or file needs a new preview.
+     * Another format, bookmaker or file needs a new preview.
      */
     public function updated(string $property): void
     {
-        if (in_array($property, ['bookmaker', 'file'], true)) {
+        if (in_array($property, ['format', 'bookmaker', 'file'], true)) {
             $this->previewing = false;
         }
     }
 
     /**
-     * Read the file and show what would happen to each order.
+     * Read the file and show what would happen to each order or bet.
      */
-    public function preview(SportmarketImport $import): void
+    public function preview(): void
     {
         $this->validateForm();
 
-        $this->previewing = $this->readOrders($import) !== null;
+        $this->previewing = $this->isBetLedger()
+            ? $this->readBets() !== null
+            : $this->readOrders() !== null;
     }
 
     /**
      * Save the bets of the previewed file and show them on the bets list (filtered to this
-     * import). The file is read again, so an order imported in the meantime is skipped
-     * rather than created twice.
+     * import). The file is read again, so an order or bet imported in the meantime is
+     * skipped rather than created twice.
      */
-    public function import(SportmarketImport $import, RecordOrders $recordOrders): void
+    public function import(RecordOrders $recordOrders, RecordBets $recordBets): void
     {
         $this->validateForm();
 
-        $orders = $this->readOrders($import);
+        if ($this->isBetLedger()) {
+            $entries = $this->readBets();
+            $batch = $entries === null ? null : $recordBets->handle($this->user(), $entries);
+        } else {
+            $orders = $this->readOrders();
+            $batch = $orders === null ? null : $recordOrders->handle($this->user(), $this->selectedBookmaker(), $orders);
+        }
 
-        if ($orders === null) {
+        if ($batch === null) {
             $this->previewing = false;
 
             return;
         }
 
-        $batch = $recordOrders->handle($this->user(), $this->selectedBookmaker(), $orders);
         $created = $batch->betCount;
 
         if ($created === 0) {
@@ -107,7 +136,10 @@ class Import extends Component
 
         session()->flash('status', ($created === 1 ? 'Imported 1 bet.' : "Imported {$created} bets.").' To undo the import, choose Select, then Select all and Delete; to import the file again after that, delete the bets for good in Settings → Deleted bets.');
 
-        $this->redirectRoute('bets.index', ['status' => 'settled', 'batch' => $batch->id], navigate: true);
+        $this->redirectRoute('bets.index', [
+            'status' => $this->isBetLedger() ? 'all' : 'settled',
+            'batch' => $batch->id,
+        ], navigate: true);
     }
 
     /**
@@ -121,60 +153,55 @@ class Import extends Component
 
     public function render(): View
     {
-        $bookmakers = $this->bookmakers();
-        $orders = $this->previewing ? ($this->readOrders(app(SportmarketImport::class)) ?? []) : [];
-        $currency = $bookmakers->firstWhere('id', (int) $this->bookmaker)?->currency;
-
-        $localTime = $this->user()->localTime();
-        $bets = array_values(array_filter(array_map(fn (ImportedOrder $order): ?ImportedBet => $order->bet, $orders)));
-        $errorOrders = $this->withOutcome($orders, OrderOutcome::Error);
-        $skippedOrders = $this->withOutcome($orders, OrderOutcome::Skip);
-
         return view('livewire.settings.import', [
-            'bookmakers' => $bookmakers,
-            'summary' => $this->summary(count($orders), count($bets), count($skippedOrders), count($errorOrders)),
-            'bets' => $currency === null ? [] : array_map(fn (ImportedBet $bet): array => $this->previewRow($bet, $currency, $localTime), $bets),
-            'errorOrders' => $errorOrders,
-            'skippedOrders' => $skippedOrders,
+            'bookmakers' => $this->bookmakers(),
+            'isBetLedger' => $this->isBetLedger(),
+            'preview' => match (true) {
+                ! $this->previewing => null,
+                $this->isBetLedger() => $this->betLedgerPreview($this->readBets() ?? []),
+                default => $this->sportmarketPreview($this->readOrders() ?? []),
+            },
         ]);
+    }
+
+    private function isBetLedger(): bool
+    {
+        return $this->format === self::BETLEDGER;
     }
 
     private function validateForm(): void
     {
         $this->validate([
+            'format' => ['required', Rule::in([self::SPORTMARKET, self::BETLEDGER])],
             'bookmaker' => [
-                'required',
+                Rule::requiredIf(! $this->isBetLedger()),
                 Rule::exists('bookmakers', 'id')->where('user_id', $this->user()->id)->where('is_active', true),
             ],
             'file' => ['required', 'file', 'extensions:csv', 'max:'.self::MAX_KILOBYTES],
         ], [
             'bookmaker.required' => 'Choose the bookmaker to import the bets to.',
             'bookmaker.exists' => 'Choose one of your bookmakers.',
-            'file.required' => 'Choose the CSV file exported from Sportmarket.',
+            'file.required' => $this->isBetLedger() ? 'Choose the CSV file from Settings → Export.' : 'Choose the CSV file exported from Sportmarket.',
             'file.extensions' => 'Choose a CSV file.',
         ]);
     }
 
     /**
-     * Read the validated file for the chosen bookmaker; null, with an error on the file,
-     * when it isn't an orders export.
+     * Read the validated file as a Sportmarket export for the chosen bookmaker; null, with
+     * an error on the file, when it isn't one.
      *
      * @return list<ImportedOrder>|null
      */
-    private function readOrders(SportmarketImport $import): ?array
+    private function readOrders(): ?array
     {
-        $user = $this->user();
-
         if ($this->file === null) {
             return null;
         }
 
-        // Deleted bets too: deleting an imported bet must not make the next import bring it
-        // back. Deleting it for good frees its order.
-        $importedRefs = $user->bets()->withTrashed()->whereNotNull('external_ref')->pluck('external_ref')->all();
+        $user = $this->user();
 
         try {
-            return $import->read($this->file->get(), $this->selectedBookmaker()->currency, $importedRefs, $user->localTime());
+            return app(SportmarketImport::class)->read($this->file->get(), $this->selectedBookmaker()->currency, $this->importedRefs(), $user->localTime());
         } catch (InvalidOrdersFile $exception) {
             $this->addError('file', $exception->getMessage());
 
@@ -183,48 +210,154 @@ class Import extends Component
     }
 
     /**
-     * "17 orders: 16 to import, 1 skipped, 0 errors."
+     * Read the validated file as a BetLedger export for the user's bookmakers; null, with
+     * an error on the file, when it isn't one.
+     *
+     * @return list<ImportedEntry>|null
      */
-    private function summary(int $orders, int $bets, int $skipped, int $errors): string
+    private function readBets(): ?array
     {
-        return $orders.' '.($orders === 1 ? 'order' : 'orders').": {$bets} to import, {$skipped} skipped, {$errors} ".($errors === 1 ? 'error' : 'errors').'.';
+        if ($this->file === null) {
+            return null;
+        }
+
+        $user = $this->user();
+
+        try {
+            return app(BetLedgerImport::class)->read($this->file->get(), $user->bookmakers()->get(), $user->base_currency, $this->importedRefs());
+        } catch (InvalidBetsFile $exception) {
+            $this->addError('file', $exception->getMessage());
+
+            return null;
+        }
     }
 
     /**
-     * @return array{event: string, pick: string, placed: string, stake: string, result: string, profit: string, tone: string, isManual: bool, warning: string|null}
+     * The references of the user's imported bets. Deleted bets too: deleting an imported
+     * bet must not make the next import bring it back. Deleting it for good frees it.
+     *
+     * @return list<string>
      */
-    private function previewRow(ImportedBet $bet, Currency $currency, LocalTime $localTime): array
+    private function importedRefs(): array
     {
-        $profit = $bet->payout - $bet->stake;
+        return $this->user()->bets()->withTrashed()->whereNotNull('external_ref')->pluck('external_ref')->all();
+    }
 
+    /**
+     * @param  list<ImportedOrder>  $orders
+     * @return Preview
+     */
+    private function sportmarketPreview(array $orders): array
+    {
+        $currency = $this->bookmakers()->firstWhere('id', (int) $this->bookmaker)?->currency;
+        $localTime = $this->user()->localTime();
+        $bets = array_values(array_filter(array_map(fn (ImportedOrder $order): ?SportmarketBet => $order->bet, $orders)));
+        $items = fn (OrderOutcome $outcome): array => array_values(array_map(
+            fn (ImportedOrder $order): array => ['key' => $order->orderId, 'title' => "Order {$order->orderId}", 'reason' => (string) $order->reason],
+            array_filter($orders, fn (ImportedOrder $order): bool => $order->outcome === $outcome),
+        ));
+        $errors = $items(OrderOutcome::Error);
+        $skipped = $items(OrderOutcome::Skip);
+
+        return [
+            'summary' => $this->summary(count($orders), 'order', 'orders', count($bets), count($skipped), count($errors)),
+            'bets' => $currency === null ? [] : array_map(fn (SportmarketBet $bet): array => $this->sportmarketRow($bet, $currency, $localTime), $bets),
+            'errors' => $errors,
+            'skipped' => $skipped,
+        ];
+    }
+
+    /**
+     * @param  list<ImportedEntry>  $entries
+     * @return Preview
+     */
+    private function betLedgerPreview(array $entries): array
+    {
+        $localTime = $this->user()->localTime();
+        $bets = array_values(array_filter(array_map(fn (ImportedEntry $entry): ?BetLedgerBet => $entry->bet, $entries)));
+        $items = fn (BetOutcome $outcome): array => array_values(array_map(
+            fn (ImportedEntry $entry): array => ['key' => $entry->betId, 'title' => "Bet {$entry->betId} (line {$entry->line})", 'reason' => (string) $entry->reason],
+            array_filter($entries, fn (ImportedEntry $entry): bool => $entry->outcome === $outcome),
+        ));
+        $errors = $items(BetOutcome::Error);
+        $skipped = $items(BetOutcome::Skip);
+
+        return [
+            'summary' => $this->summary(count($entries), 'bet', 'bets', count($bets), count($skipped), count($errors)),
+            'bets' => array_map(fn (BetLedgerBet $bet): array => $this->betLedgerRow($bet, $localTime), $bets),
+            'errors' => $errors,
+            'skipped' => $skipped,
+        ];
+    }
+
+    /**
+     * "17 orders: 16 to import, 1 skipped, 0 errors."
+     */
+    private function summary(int $count, string $singular, string $plural, int $bets, int $skipped, int $errors): string
+    {
+        return $count.' '.($count === 1 ? $singular : $plural).": {$bets} to import, {$skipped} skipped, {$errors} ".($errors === 1 ? 'error' : 'errors').'.';
+    }
+
+    /**
+     * @return PreviewBet
+     */
+    private function sportmarketRow(SportmarketBet $bet, Currency $currency, LocalTime $localTime): array
+    {
         return [
             'event' => $bet->eventName,
             'pick' => $bet->pick.' @ '.Odds::format($bet->odds),
             'placed' => $localTime->toLocal($bet->placedAt)->format('j M Y H:i'),
             'stake' => Money::format($bet->stake, $currency),
             'result' => $bet->result->label(),
+            ...$this->profit($bet->payout - $bet->stake, $currency),
+            'payoutNote' => $bet->manualPayout === null ? null : 'payout as reported',
+            'warning' => $bet->warning,
+        ];
+    }
+
+    /**
+     * An accumulator lists its events and picks, separated by " · ".
+     *
+     * @return PreviewBet
+     */
+    private function betLedgerRow(BetLedgerBet $bet, LocalTime $localTime): array
+    {
+        $selections = $bet->data->selections;
+        $isSingle = count($selections) === 1;
+
+        return [
+            'event' => implode(' · ', array_map(fn (SelectionData $selection): string => $selection->eventName, $selections)),
+            'pick' => implode(' · ', array_map(fn (SelectionData $selection): string => $selection->pick.' @ '.Odds::format($selection->odds), $selections)),
+            'placed' => $localTime->toLocal($bet->data->placedAt)->format('j M Y H:i'),
+            'stake' => Money::format($bet->data->stake, $bet->currency).($bet->data->isFreeBet ? ' (free bet)' : ''),
+            'result' => match (true) {
+                $bet->profit === null => 'Open',
+                $isSingle => $selections[0]->result?->label() ?? 'Settled',
+                default => 'Settled',
+            },
+            ...($bet->profit === null ? ['profit' => null, 'tone' => 'none'] : $this->profit($bet->profit, $bet->currency)),
+            'payoutNote' => $bet->manualPayout === null ? null : 'payout entered by hand',
+            'warning' => null,
+        ];
+    }
+
+    /**
+     * @return array{profit: string, tone: string}
+     */
+    private function profit(int $profit, Currency $currency): array
+    {
+        return [
             'profit' => Money::format($profit, $currency, signed: true),
             'tone' => match (true) {
                 $profit > 0 => 'profit',
                 $profit < 0 => 'loss',
                 default => 'none',
             },
-            'isManual' => $bet->manualPayout !== null,
-            'warning' => $bet->warning,
         ];
     }
 
     /**
-     * @param  list<ImportedOrder>  $orders
-     * @return list<ImportedOrder>
-     */
-    private function withOutcome(array $orders, OrderOutcome $outcome): array
-    {
-        return array_values(array_filter($orders, fn (ImportedOrder $order): bool => $order->outcome === $outcome));
-    }
-
-    /**
-     * The user's active bookmakers, which the import can save bets to.
+     * The user's active bookmakers, which a Sportmarket import can save bets to.
      *
      * @return Collection<int, Bookmaker>
      */

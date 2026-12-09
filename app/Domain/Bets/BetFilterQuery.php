@@ -3,6 +3,7 @@
 namespace App\Domain\Bets;
 
 use App\Domain\BetStatus;
+use App\Domain\LikePattern;
 use App\Domain\Statistics\StatisticsFilter;
 use App\Models\Bet;
 use App\Models\User;
@@ -88,7 +89,7 @@ final class BetFilterQuery
             return $query;
         }
 
-        $pattern = '%'.str_replace(['!', '%', '_'], ['!!', '!%', '!_'], mb_strtolower($term)).'%';
+        $pattern = LikePattern::contains($term);
         $contains = fn (Builder $query, string $column): Builder => $query->orWhereRaw("LOWER({$column}) LIKE ? ESCAPE '!'", [$pattern]);
 
         return $query->where(function (Builder $matches) use ($contains): void {

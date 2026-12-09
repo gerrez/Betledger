@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Lists;
 
+use App\Domain\LikePattern;
 use App\Domain\ListName;
 use App\Domain\Lists\MergeListEntry;
 use App\Models\Competition;
@@ -159,7 +160,7 @@ class Index extends Component
         $total = $query->count();
 
         $entries = $query
-            ->when($term !== '', fn ($query) => $query->whereRaw("LOWER(name) LIKE ? ESCAPE '!'", [self::containsPattern($term)]))
+            ->when($term !== '', fn ($query) => $query->whereRaw("LOWER(name) LIKE ? ESCAPE '!'", [LikePattern::contains($term)]))
             ->withExists($query->getRelated()::usageRelations())
             ->when($type->isPerSport(), fn ($query) => $query->with('sport'))
             ->orderBy('name')
@@ -186,18 +187,6 @@ class Index extends Component
     private function searchTerm(): string
     {
         return trim(mb_substr($this->search, 0, self::MAX_SEARCH_LENGTH));
-    }
-
-    /**
-     * A `LIKE` pattern (escape character `!`) for names that contain the term, ignoring
-     * case. `%`, `_` and `!` in the term match themselves. The comparison is
-     * `LOWER(name) LIKE ?` with a lower-cased term on every database, so SQLite and
-     * Postgres agree (no `ILIKE`); the escape is `!` because PDO's Postgres driver reads
-     * a backslash in quotes as an escaped quote (as in the bets list search, 6.3).
-     */
-    private static function containsPattern(string $term): string
-    {
-        return '%'.str_replace(['!', '%', '_'], ['!!', '!%', '!_'], mb_strtolower($term)).'%';
     }
 
     /**

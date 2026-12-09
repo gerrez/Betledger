@@ -300,6 +300,32 @@ class BetsListFiltersTest extends TestCase
             ->assertDontSee('Total odds');
     }
 
+    public function test_the_no_closing_odds_filter_lists_bets_with_a_selection_still_missing_them(): void
+    {
+        $this->bet('Without closing odds');
+        $this->bet('With closing odds', ['closing_odds' => '1.90']);
+        Bet::factory()->forBookmaker($this->bookmaker)->has(Selection::factory()->count(2)->state(new Sequence(
+            ['position' => 1, 'event_name' => 'Half-closed leg one', 'closing_odds' => '1.80'],
+            ['position' => 2, 'event_name' => 'Half-closed leg two'],
+        )), 'selections')->create();
+        Bet::factory()->has(Selection::factory()->state(['position' => 1, 'event_name' => 'Their bet without closing odds']), 'selections')->create();
+        $this->actingAs($this->user);
+
+        Livewire::test(Index::class)
+            ->assertSee(['Open · 3', 'With closing odds'])
+            ->set('closingOdds', 'missing')
+            ->assertSee(['Open · 2', 'Filters · 1', 'Remove filter No closing odds', 'Without closing odds', 'Half-closed leg one', '2 bets'])
+            ->assertDontSee(['With closing odds', 'Their bet without closing odds'])
+            ->call('removeFilter', 'closingOdds')
+            ->assertSet('closingOdds', '')
+            ->assertSee(['Open · 3', 'With closing odds']);
+
+        $this->get(route('bets.index', ['closing' => 'missing']))
+            ->assertOk()
+            ->assertSee(['No closing odds', 'Without closing odds'])
+            ->assertDontSee('With closing odds');
+    }
+
     /**
      * An open single at the user's bookmaker.
      *

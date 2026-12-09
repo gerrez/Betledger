@@ -396,7 +396,7 @@ test for anything that reads or changes user data.
 
 ### Closing odds and import
 
-- [ ] **6.9 Quick closing odds.** The Sportmarket export has no closing odds, so the CLV
+- [x] **6.9 Quick closing odds.** The Sportmarket export has no closing odds, so the CLV
       panel is empty for imported bets, and adding them is Edit → More details per
       selection.
       - On the bet detail page each selection gets "Add closing odds" (or the existing

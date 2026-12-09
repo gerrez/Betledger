@@ -119,6 +119,19 @@ final class BetFilterQuery
     }
 
     /**
+     * When asked to, limit the bets to those with at least one selection without closing
+     * odds, so they can be added (an accumulator needs them on every selection for its
+     * CLV). Otherwise nothing changes.
+     *
+     * @param  Builder<Bet>  $query
+     * @return Builder<Bet>
+     */
+    public function missingClosingOdds(Builder $query, bool $onlyMissing): Builder
+    {
+        return $query->when($onlyMissing, fn (Builder $query) => $query->whereHas('selections', fn (Builder $selections) => $selections->whereNull('closing_odds')));
+    }
+
+    /**
      * The user's imports that still have bets, newest first: each batch with the time its
      * first bet was saved and its number of bets.
      *

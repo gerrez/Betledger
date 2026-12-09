@@ -334,6 +334,11 @@
                     <p class="text-xs text-muted">Settled bets count on the date of their event, open bets on the day they were placed.</p>
                 </div>
 
+                <x-select wire:model.live="closingOdds" label="Closing odds">
+                    <x-select.option value="">Any</x-select.option>
+                    <x-select.option value="missing">Missing on a selection</x-select.option>
+                </x-select>
+
                 @if ($importBatches !== [] || $importBatch !== '')
                     <x-select wire:model.live="importBatch" label="Import">
                         <x-select.option value="">All bets</x-select.option>

@@ -2,9 +2,11 @@
 
 namespace App\Livewire\Bets;
 
+use App\Domain\Bets\RecordBet;
 use App\Domain\Bets\SettleBet;
 use App\Domain\Decimal;
 use App\Domain\Money;
+use App\Domain\Odds;
 use App\Domain\Settlement\SelectionResult;
 use App\Domain\Settlement\SettlementCalculator;
 use App\Models\Bet;
@@ -19,8 +21,8 @@ use Livewire\Attributes\Title;
 use Livewire\Component;
 
 /**
- * One bet in full: its result and profit, the selections with result buttons and CLV,
- * a manual payout override, the bet's facts, and deleting it.
+ * One bet in full: its result and profit, the selections with result buttons, closing
+ * odds and CLV, a manual payout override, the bet's facts, and deleting it.
  */
 #[Title('Bet')]
 class Show extends Component
@@ -37,6 +39,18 @@ class Show extends Component
      * The amount actually paid, as typed.
      */
     public string $payout = '';
+
+    /**
+     * The selection whose closing odds form is open, if any. Set only by
+     * editClosingOdds(), which checks that the selection is this bet's.
+     */
+    #[Locked]
+    public ?int $editingClosingOddsFor = null;
+
+    /**
+     * The closing odds as typed; empty removes them.
+     */
+    public string $closingOdds = '';
 
     public function mount(Bet $bet): void
     {
@@ -140,6 +154,55 @@ class Show extends Component
         Gate::authorize('update', $this->bet);
 
         $settleBet->discardManualPayout($this->bet);
+    }
+
+    /**
+     * Open the closing odds form of one of the bet's selections, starting from its
+     * current closing odds.
+     */
+    public function editClosingOdds(int $selectionId): void
+    {
+        $selection = $this->selection($selectionId);
+
+        $this->closingOdds = $selection->closing_odds === null ? '' : Odds::format($selection->closing_odds);
+        $this->resetValidation();
+        $this->editingClosingOddsFor = $selection->id;
+    }
+
+    public function cancelClosingOdds(): void
+    {
+        $this->editingClosingOddsFor = null;
+        $this->resetValidation();
+    }
+
+    /**
+     * Save the closing odds typed for the selection whose form is open, or remove them
+     * when the field is empty. Results and payout stay as they are.
+     */
+    public function saveClosingOdds(RecordBet $recordBet): void
+    {
+        if ($this->editingClosingOddsFor === null) {
+            return;
+        }
+
+        $this->closingOdds = Decimal::fromInput($this->closingOdds);
+        $this->validate(['closingOdds' => ['nullable', BetForm::oddsRule()]]);
+
+        $recordBet->setClosingOdds($this->selection($this->editingClosingOddsFor), $this->closingOdds === '' ? null : $this->closingOdds);
+        $this->editingClosingOddsFor = null;
+    }
+
+    /**
+     * Remove the closing odds of the selection whose form is open.
+     */
+    public function clearClosingOdds(RecordBet $recordBet): void
+    {
+        if ($this->editingClosingOddsFor === null) {
+            return;
+        }
+
+        $recordBet->setClosingOdds($this->selection($this->editingClosingOddsFor), null);
+        $this->cancelClosingOdds();
     }
 
     public function delete(): void

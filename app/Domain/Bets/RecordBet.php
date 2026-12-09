@@ -17,6 +17,7 @@ use App\Models\Tipster;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Facades\DB;
+use InvalidArgumentException;
 
 /**
  * Save a new bet for a user, or the changes to an existing one. Currency is copied from
@@ -104,6 +105,25 @@ final class RecordBet
 
             return $bet;
         });
+    }
+
+    /**
+     * Give one selection closing odds, change them, or clear them (null). Nothing else
+     * changes: closing odds only feed CLV, so results, payout and the event date stay as
+     * they are, a payout entered by hand included.
+     *
+     * @throws InvalidArgumentException when the odds can't be stored on a selection
+     */
+    public function setClosingOdds(Selection $selection, ?string $closingOdds): Selection
+    {
+        if ($closingOdds !== null && ! Odds::isValidSelectionOdds($closingOdds)) {
+            throw new InvalidArgumentException("[{$closingOdds}] can't be a selection's closing odds.");
+        }
+
+        $selection->closing_odds = $closingOdds;
+        $selection->save();
+
+        return $selection;
     }
 
     /**

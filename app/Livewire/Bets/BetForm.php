@@ -349,15 +349,24 @@ abstract class BetForm extends Component
     }
 
     /**
-     * @return array<string, mixed>
+     * The rule for a selection's odds or closing odds as typed (after Decimal::fromInput),
+     * shared with the bet detail page.
      */
-    protected function rules(): array
+    public static function oddsRule(): Closure
     {
-        $odds = function (string $attribute, mixed $value, Closure $fail): void {
+        return function (string $attribute, mixed $value, Closure $fail): void {
             if (! is_string($value) || ! Odds::isValidSelectionOdds($value)) {
                 $fail('Enter odds above 1, like 1.95 (up to 3 decimals).');
             }
         };
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    protected function rules(): array
+    {
+        $odds = self::oddsRule();
 
         return [
             'bookmaker_id' => [

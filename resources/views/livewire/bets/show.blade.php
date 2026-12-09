@@ -83,7 +83,29 @@
                 <span class="shrink-0 text-base font-semibold">{{ $selection['odds'] }}</span>
             </div>
 
-            @if ($selection['closingOdds'] !== null)
+            @if ($editingClosingOddsFor === $selection['id'])
+                <form wire:submit="saveClosingOdds" class="flex flex-col gap-2.5 rounded-xl bg-canvas p-3">
+                    <flux:field>
+                        <flux:label>Closing odds</flux:label>
+                        <flux:input wire:model="closingOdds" inputmode="decimal" autocomplete="off" autofocus />
+                        <flux:error name="closingOdds" />
+                        <flux:description>The last odds before the event started, for CLV.</flux:description>
+                    </flux:field>
+
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <flux:button wire:click="cancelClosingOdds" class="h-12!">Cancel</flux:button>
+                        <flux:button type="submit" variant="primary" class="h-12!">Save</flux:button>
+                    </div>
+
+                    @if ($selection['closingOdds'] !== null)
+                        <button
+                            type="button"
+                            wire:click="clearClosingOdds"
+                            class="h-11 self-start text-sm font-medium text-loss hover:underline"
+                        >Remove closing odds</button>
+                    @endif
+                </form>
+            @elseif ($selection['closingOdds'] !== null)
                 <div class="flex items-center justify-between gap-3 rounded-xl bg-canvas px-3 py-2.5 text-sm">
                     <span class="text-muted">Closing odds {{ $selection['closingOdds'] }}</span>
                     <span @class([
@@ -105,13 +127,25 @@
                 @endforeach
             </div>
 
-            @if ($selection['hasResult'])
-                <button
-                    type="button"
-                    wire:click="clearResult({{ $selection['id'] }})"
-                    @if ($detail->confirmResultChange !== null) data-confirm="{{ $detail->confirmResultChange }}" data-confirm-title="Replace your payout?" data-confirm-button="Clear result" @endif
-                    class="h-11 self-start text-sm font-medium text-accent-content hover:underline"
-                >{{ $detail->isAccumulator ? 'Clear result' : 'Clear result (back to open)' }}</button>
+            @if ($selection['hasResult'] || $editingClosingOddsFor !== $selection['id'])
+                <div class="flex flex-wrap items-center justify-between gap-x-4">
+                    @if ($selection['hasResult'])
+                        <button
+                            type="button"
+                            wire:click="clearResult({{ $selection['id'] }})"
+                            @if ($detail->confirmResultChange !== null) data-confirm="{{ $detail->confirmResultChange }}" data-confirm-title="Replace your payout?" data-confirm-button="Clear result" @endif
+                            class="h-11 text-sm font-medium text-accent-content hover:underline"
+                        >{{ $detail->isAccumulator ? 'Clear result' : 'Clear result (back to open)' }}</button>
+                    @endif
+
+                    @if ($editingClosingOddsFor !== $selection['id'])
+                        <button
+                            type="button"
+                            wire:click="editClosingOdds({{ $selection['id'] }})"
+                            class="h-11 text-sm font-medium text-accent-content hover:underline"
+                        >{{ $selection['closingOdds'] === null ? 'Add closing odds' : 'Change closing odds' }}</button>
+                    @endif
+                </div>
             @endif
         </section>
     @endforeach

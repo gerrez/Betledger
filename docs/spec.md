@@ -641,7 +641,7 @@ They are the reference for layout and copy; sample numbers in them are illustrat
 | Home / overview | `Main.dc.html` | Month profit card with sparkline, 4 KPI tiles, open bets preview |
 | New / edit bet | `NewBet.dc.html` | Single/Accumulator switch; essentials first, "More details" folds competition, market, closing odds, tipster, tags, notes, exchange rate; live payout preview; sticky Save |
 | Bets list | `Bets.dc.html` | Open/Settled/All tabs, filter chips; **inline settle buttons** per pending selection (Won, Lost, Void, ½ Won, ½ Lost) with Undo; a Select mode for bulk Delete and Add/Remove tag (6.15, not mocked) |
-| Bet detail | `BetDetail.dc.html` | Result, profit in bet + base currency, CLV, result buttons, clear result, **manual payout override**, facts, delete |
+| Bet detail | `BetDetail.dc.html` | Result, profit in bet + base currency, CLV, result buttons, clear result, add or change closing odds per selection (6.9, not mocked), **manual payout override**, facts, delete |
 | Statistics | `Statistics.dc.html` | Date range, filter chips, include-free-bets toggle, KPI tiles, cumulative profit chart, breakdown table by dimension, odds-range ROI bars, CLV panel |
 | Bankroll | not mocked | Total card (balance, then bets, in open bets, turnover, ROI, profit tiles); one card per bookmaker with the same figures in its currency plus deposited/withdrawn, Add deposit / Add withdrawal, expandable transaction list with Edit and Delete |
 
@@ -1394,3 +1394,19 @@ BetLedger", and labels are in sentence case ("Reset account", "Log out").
   - *Desktop.* The sidebar's Settings link and the profile menu open Account; `/settings`
     still shows the grouped list as its own page, which desktop users only reach by URL.
     The phone tab bar opens `/settings`.
+- **Quick closing odds (assumed in 6.9).** Each selection on the bet detail page has an
+  "Add closing odds" link (or "Change closing odds" once it has them) beside "Clear
+  result". It opens one field in place of the closing-odds row, with the edit form's
+  validation (above 1, up to 3 decimals, decimal comma accepted). Saving goes through
+  `RecordBet::setClosingOdds()`, which changes only `closing_odds`: results, payout (a
+  manual one included), status and dates stay as they are. Assumed:
+  - *Removing.* "Remove closing odds" in the open form, or saving the field empty.
+  - *One at a time.* Opening another selection's form closes the first without saving.
+  - *Link, not an editable row.* The task allowed making the closing-odds row itself
+    tappable; at 375 px the row with "Beat the close +3.7%" and an edit icon doesn't fit
+    on one line, so the action is a link like "Clear result" and the row stays as in the
+    mockup.
+  - *"No closing odds" filter.* In the bets list's Filters sheet ("Closing odds: Missing
+    on a selection", `?closing=missing`, chip "No closing odds"). It takes every bet with
+    at least one selection without closing odds, open bets included (the Settled tab
+    narrows it to what the CLV panel counts). Statistics has no such filter.

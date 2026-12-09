@@ -279,6 +279,7 @@ class CashOutTest extends TestCase
         Livewire::test(Edit::class, ['bet' => $bet])
             ->assertSee(['Cashed out · payout €142.50 · profit +€42.50', "Results don't change the payout of a cashed-out bet."], escape: false)
             ->set('stake', '150')
+            ->assertSee(['Payout (cashed out)', '€142.50', '−€7.50'])
             ->call('save')
             ->assertHasNoErrors();
 

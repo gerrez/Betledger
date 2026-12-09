@@ -612,11 +612,13 @@ abstract class BetForm extends Component
         $stakeMinorUnits = Money::toMinorUnits($stake);
         $legs = array_map(fn (array $selection): Leg => new Leg(Decimal::fromInput($selection['odds']), SelectionResult::tryFrom($selection['result'])), $this->selections);
         $hasResults = in_array(false, array_map(fn (Leg $leg): bool => $leg->isPending(), $legs), true);
-        $settlement = $calculator->settle($stakeMinorUnits, $this->is_free_bet, $legs);
+        $cashOutAmount = $this->editedBet()?->cash_out_amount;
+        $settlement = $calculator->settle($stakeMinorUnits, $this->is_free_bet, $legs, $cashOutAmount);
         $outcome = $settlement ?? $calculator->ifPendingWin($stakeMinorUnits, $this->is_free_bet, $legs);
 
         return [
             'label' => match (true) {
+                $cashOutAmount !== null => 'Payout (cashed out)',
                 $settlement !== null => 'Payout',
                 $hasResults => 'Payout if every open selection wins',
                 default => 'Payout if it wins',

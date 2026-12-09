@@ -193,14 +193,14 @@ class Index extends Component
             'mergeHint' => $this->mergeHint($type, $entries->firstWhere('id', $this->renamingId)),
             'merge' => $this->mergeSummary($deletedBetIds),
             'deleteWarnings' => $type->canDeleteInUse()
-                ? $this->inUseDeleteWarnings($entries)
+                ? $this->tagDeleteWarnings($entries)
                 : $this->deletedBetWarnings($deletedBetIds),
         ]);
     }
 
     /**
-     * For lists whose entries can be deleted while in use (tags): what deleting each one
-     * that is on bets does, by entry id, e.g. "“Value” is on 42 bets (3 of them recently
+     * For the Tags tab (ListType::canDeleteInUse()): what deleting each tag
+     * that is on bets does, by tag id, e.g. "“Value” is on 42 bets (3 of them recently
      * deleted). Deleting it removes it from those bets. …". The entries carry
      * `bets_count` (deleted bets included) and `deleted_bets_count`.
      *
@@ -209,7 +209,7 @@ class Index extends Component
      * @param  Collection<int, TEntry>  $entries
      * @return array<int, string>
      */
-    private function inUseDeleteWarnings(Collection $entries): array
+    private function tagDeleteWarnings(Collection $entries): array
     {
         $warnings = [];
 

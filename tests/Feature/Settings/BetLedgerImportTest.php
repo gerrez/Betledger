@@ -91,7 +91,7 @@ class BetLedgerImportTest extends TestCase
         $batch = $owner->bets()->whereNotNull('import_batch')->value('import_batch');
         $this->assertIsString($batch);
         $component->assertRedirect(route('bets.index', ['status' => 'all', 'batch' => $batch]));
-        $this->assertStringStartsWith('Imported 2 bets.', (string) session('status'));
+        $this->assertSame('Imported 2 bets. To undo the import, choose Select, then Select all and Delete.', session('status'));
 
         // Bets entered by hand have no reference, so importing the file again adds them again.
         $this->assertSame(5, $owner->bets()->count());

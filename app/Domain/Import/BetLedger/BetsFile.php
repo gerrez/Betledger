@@ -67,6 +67,8 @@ final class BetsFile
             }
 
             $values = array_map(fn (int $position): string => trim((string) $record[$position]), $positions);
+            // Notes are kept exactly as exported, line breaks and spaces at the ends included.
+            $values['notes'] = (string) $record[$positions['notes']];
 
             if ($values['bet_id'] === '') {
                 throw new InvalidBetsFile("Line {$startLine} has no bet_id.");

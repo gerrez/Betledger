@@ -336,6 +336,14 @@ class BetLedgerImportTest extends TestCase
         $this->assertSame('Line 5: odds must be above 1, like 1.95 (up to 3 decimals).', $entries[1]->reason);
     }
 
+    public function test_notes_are_kept_exactly_and_other_cells_are_trimmed(): void
+    {
+        $data = $this->importedBet($this->read([[...self::ROW, 'notes' => "  Indented\n", 'pick' => ' AGF ']]))->data;
+
+        $this->assertSame("  Indented\n", $data->notes);
+        $this->assertSame('AGF', $data->selections[0]->pick);
+    }
+
     public function test_a_file_without_a_column_is_refused(): void
     {
         $columns = array_values(array_diff(BetsCsv::COLUMNS, ['odds', 'pick']));

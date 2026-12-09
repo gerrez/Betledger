@@ -134,7 +134,9 @@ class Import extends Component
             return;
         }
 
-        session()->flash('status', ($created === 1 ? 'Imported 1 bet.' : "Imported {$created} bets.").' To undo the import, choose Select, then Select all and Delete; to import the file again after that, delete the bets for good in Settings → Deleted bets.');
+        // Only Sportmarket orders are recognised when the file is imported again.
+        session()->flash('status', ($created === 1 ? 'Imported 1 bet.' : "Imported {$created} bets.").' To undo the import, choose Select, then Select all and Delete'
+            .($this->isBetLedger() ? '.' : '; to import the file again after that, delete the bets for good in Settings → Deleted bets.'));
 
         $this->redirectRoute('bets.index', [
             'status' => $this->isBetLedger() ? 'all' : 'settled',

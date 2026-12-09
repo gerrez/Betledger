@@ -4,7 +4,7 @@ namespace App\Domain\Import\BetLedger;
 
 /**
  * One row of a BetLedger export: one selection of a bet, with the bet's columns repeated.
- * Values are trimmed; an empty string stands for no value.
+ * Values are trimmed, except notes; an empty string stands for no value.
  */
 final readonly class FileRow
 {

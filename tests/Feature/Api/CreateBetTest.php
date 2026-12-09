@@ -312,6 +312,24 @@ class CreateBetTest extends TestCase
             ->assertJsonValidationErrors(['bookmaker_id' => 'Choose one of your active bookmakers.']);
     }
 
+    public function test_a_wallet_or_virtual_account_cannot_hold_a_bet_by_id_or_name(): void
+    {
+        $user = User::factory()->create();
+        $wallet = Bookmaker::factory()->for($user)->wallet()->create(['name' => 'Skrill']);
+        Bookmaker::factory()->for($user)->virtual()->create(['name' => 'Strategy A']);
+        Sanctum::actingAs($user);
+
+        $this->postJson(route('api.v1.bets.store'), $this->single($wallet))
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['bookmaker_id' => 'Choose one of your active bookmakers.']);
+
+        $this->postJson(route('api.v1.bets.store'), [...$this->selectionPayload(), 'bookmaker' => 'strategy a', 'stake' => '10'])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['bookmaker' => 'Choose one of your active bookmakers.']);
+
+        $this->assertSame(0, Bet::query()->count());
+    }
+
     public function test_the_bet_and_its_list_entries_belong_to_the_token_user_never_to_the_owner_of_same_named_entries(): void
     {
         $user = User::factory()->create();

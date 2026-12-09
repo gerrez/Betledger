@@ -2,6 +2,9 @@
 
 namespace Tests\Feature\Bets;
 
+use App\Domain\Bets\BetData;
+use App\Domain\Bets\RecordBet;
+use App\Domain\Bets\SelectionData;
 use App\Domain\BetStatus;
 use App\Domain\BetType;
 use App\Domain\Currency;
@@ -15,6 +18,7 @@ use App\Models\Tag;
 use App\Models\Team;
 use App\Models\Tipster;
 use App\Models\User;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
@@ -52,6 +56,60 @@ class CreateBetTest extends TestCase
             ->assertSee('Add a bookmaker first')
             ->assertSee(route('bookmakers.index'))
             ->assertDontSee('Save bet');
+    }
+
+    public function test_wallets_and_virtual_accounts_are_not_offered_and_cannot_hold_a_bet(): void
+    {
+        $user = User::factory()->create();
+        $wallet = Bookmaker::factory()->for($user)->wallet()->create(['name' => 'Skrill']);
+        $virtual = Bookmaker::factory()->for($user)->virtual()->create(['name' => 'Strategy A']);
+        $this->actingAs($user);
+
+        $this->get(route('bets.create'))
+            ->assertOk()
+            ->assertSee('Add a bookmaker first')
+            ->assertDontSee('Skrill')
+            ->assertDontSee('Strategy A');
+
+        Bookmaker::factory()->for($user)->create(['name' => 'Unibet']);
+
+        $this->get(route('bets.create'))
+            ->assertOk()
+            ->assertSee('Unibet · EUR')
+            ->assertDontSee('Skrill')
+            ->assertDontSee('Strategy A');
+
+        foreach ([$wallet, $virtual] as $account) {
+            $this->fillSingle(Livewire::test(Create::class), $account)
+                ->call('save')
+                ->assertHasErrors(['bookmaker_id' => 'exists']);
+        }
+
+        $this->assertDatabaseCount('bets', 0);
+    }
+
+    public function test_record_bet_refuses_an_account_that_is_not_a_bookmaker(): void
+    {
+        $user = User::factory()->create();
+        $wallet = Bookmaker::factory()->for($user)->wallet()->create();
+
+        $this->expectException(ModelNotFoundException::class);
+
+        try {
+            app(RecordBet::class)->handle($user, new BetData(
+                bookmakerId: $wallet->id,
+                placedAt: now(),
+                stake: 1000,
+                exchangeRate: '1',
+                isFreeBet: false,
+                tipster: null,
+                tags: [],
+                notes: null,
+                selections: [new SelectionData(sport: 'Football', competition: null, market: null, teams: [], eventName: 'Arsenal v Chelsea', eventStartsAt: null, pick: 'Arsenal', odds: '1.95', closingOdds: null)],
+            ));
+        } finally {
+            $this->assertDatabaseCount('bets', 0);
+        }
     }
 
     public function test_suggestions_only_list_the_users_own_entries(): void

@@ -96,6 +96,14 @@ class User extends Authenticatable // implements MustVerifyEmail
     }
 
     /**
+     * @return HasMany<BankrollTransfer, $this>
+     */
+    public function bankrollTransfers(): HasMany
+    {
+        return $this->hasMany(BankrollTransfer::class);
+    }
+
+    /**
      * @return HasMany<Selection, $this>
      */
     public function selections(): HasMany

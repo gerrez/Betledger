@@ -11,8 +11,8 @@ use App\Models\Selection;
 use App\Models\User;
 
 /**
- * Load a user's bankroll: their bookmakers (active first, then by name), the sums of
- * their transactions per bookmaker (aggregated in SQL) and their bets (one query, plus
+ * Load a user's bankroll: their accounts (active first, then by name), the sums of
+ * their transactions and transfers per account (aggregated in SQL) and their bets (one query, plus
  * one for the selections the bet factor needs). Only the user's own data is ever read.
  */
 final class BankrollQuery
@@ -48,6 +48,9 @@ final class BankrollQuery
             $sums[$id]['transactions'] += (int) $row->transactions;
         }
 
+        $transfersOut = $this->transferSums($user, 'from_bookmaker_id', 'amount_out');
+        $transfersIn = $this->transferSums($user, 'to_bookmaker_id', 'amount_in');
+
         $bookmakers = $user->bookmakers()->orderByDesc('is_active')->orderBy('name')->get();
 
         return array_values($bookmakers->map(fn (Bookmaker $bookmaker): BookmakerAccount => new BookmakerAccount(
@@ -59,7 +62,34 @@ final class BankrollQuery
             deposits: $sums[$bookmaker->id]['deposits'] ?? 0,
             withdrawals: $sums[$bookmaker->id]['withdrawals'] ?? 0,
             transactions: $sums[$bookmaker->id]['transactions'] ?? 0,
+            type: $bookmaker->type,
+            countsInTotal: $bookmaker->counts_in_total,
+            transfersIn: $transfersIn[$bookmaker->id] ?? 0,
+            transfersOut: $transfersOut[$bookmaker->id] ?? 0,
         ))->all());
+    }
+
+    /**
+     * The sum of one side of the user's transfers per account, aggregated in SQL.
+     *
+     * @param  'from_bookmaker_id'|'to_bookmaker_id'  $account
+     * @param  'amount_out'|'amount_in'  $amount
+     * @return array<int, int> minor units of each account's currency, by account id
+     */
+    private function transferSums(User $user, string $account, string $amount): array
+    {
+        $sums = [];
+
+        $rows = $user->bankrollTransfers()->getQuery()->toBase()
+            ->selectRaw("{$account} as bookmaker_id, sum({$amount}) as total")
+            ->groupBy($account)
+            ->get();
+
+        foreach ($rows as $row) {
+            $sums[(int) $row->bookmaker_id] = (int) $row->total;
+        }
+
+        return $sums;
     }
 
     /**

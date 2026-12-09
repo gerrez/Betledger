@@ -2,6 +2,7 @@
 
 namespace Database\Factories;
 
+use App\Domain\AccountType;
 use App\Domain\Currency;
 use App\Domain\ExchangeRate;
 use App\Models\Bookmaker;
@@ -26,7 +27,32 @@ class BookmakerFactory extends Factory
             'currency' => Currency::Eur,
             'exchange_rate' => ExchangeRate::SAME_CURRENCY,
             'is_active' => true,
+            'type' => AccountType::Bookmaker,
+            'counts_in_total' => true,
         ];
+    }
+
+    /**
+     * A wallet: real money outside a bookmaker, no bets; counts in the total balance.
+     */
+    public function wallet(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'type' => AccountType::Wallet,
+            'counts_in_total' => true,
+        ]);
+    }
+
+    /**
+     * A virtual account: made up to split money between, no bets; not in the total
+     * balance.
+     */
+    public function virtual(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'type' => AccountType::Virtual,
+            'counts_in_total' => false,
+        ]);
     }
 
     /**

@@ -9,8 +9,8 @@ use App\Domain\Statistics\StatisticsCalculator;
 use App\Domain\Statistics\Totals;
 
 /**
- * Bankroll rules from docs/spec.md: per bookmaker in its own currency, and a total in the
- * base currency. The bet figures (bets, open stake, turnover, profit, ROI) come from
+ * Bankroll rules from docs/spec.md: per account in its own currency, and a total in the
+ * base currency of the accounts that count in it. The bet figures (bets, open stake, turnover, profit, ROI) come from
  * StatisticsCalculator::totals(), so they follow the statistics definitions.
  */
 final class BankrollCalculator
@@ -37,15 +37,21 @@ final class BankrollCalculator
         foreach ($accounts as $account) {
             $accountBets = $betsByBookmaker[$account->id] ?? [];
 
-            // Active bookmakers are always listed, so the user can deposit; inactive ones
+            // Active accounts are always listed, so the user can deposit; inactive ones
             // only when they have something to show.
-            if (! $account->isActive && $accountBets === [] && $account->transactions === 0) {
+            if (! $account->isActive && $accountBets === [] && ! $account->hasMovements()) {
                 continue;
             }
 
             $row = $this->row($account, $accountBets, $baseCurrency);
             $rows[] = $row;
-            $balance += $row->balanceInBase;
+
+            // An account that doesn't count still shows its balance, but is left out of
+            // the total balance (its bets still count in the total's bet figures).
+            if ($account->countsInTotal) {
+                $balance += $row->balanceInBase;
+            }
+
             array_push($listedBets, ...$accountBets);
         }
 
@@ -67,13 +73,17 @@ final class BankrollCalculator
             $totals = $this->statistics->totals(array_map(fn (BankrollBet $bet): BetFigures => $bet->inBaseCurrency, $bets));
             $deposits = Money::convert($account->deposits, $account->exchangeRate);
             $withdrawals = Money::convert($account->withdrawals, $account->exchangeRate);
+            $transfersIn = Money::convert($account->transfersIn, $account->exchangeRate);
+            $transfersOut = Money::convert($account->transfersOut, $account->exchangeRate);
         } else {
             $totals = $this->statistics->totals(array_map(fn (BankrollBet $bet): BetFigures => $bet->inOwnCurrency, $bets));
             $deposits = $account->deposits;
             $withdrawals = $account->withdrawals;
+            $transfersIn = $account->transfersIn;
+            $transfersOut = $account->transfersOut;
         }
 
-        $balance = $deposits - $withdrawals + $totals->profit - $totals->openStake;
+        $balance = $deposits - $withdrawals + $transfersIn - $transfersOut + $totals->profit - $totals->openStake;
 
         return new BookmakerBankroll(
             bookmakerId: $account->id,
@@ -84,6 +94,10 @@ final class BankrollCalculator
             withdrawals: $withdrawals,
             inBaseCurrency: $inBaseCurrency,
             balanceInBase: $inBaseCurrency ? $balance : Money::convert($balance, $account->exchangeRate),
+            type: $account->type,
+            countsInTotal: $account->countsInTotal,
+            transfersIn: $transfersIn,
+            transfersOut: $transfersOut,
         );
     }
 

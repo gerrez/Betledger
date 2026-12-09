@@ -24,7 +24,7 @@ final readonly class BankrollFigures
         public int $profit,
         /** Profit ÷ turnover. */
         public ?string $roi,
-        /** Deposits − withdrawals + profit − open stake (see the spec for the total). */
+        /** Deposits − withdrawals + transfers in − transfers out + profit − open stake (see the spec for the total). */
         public int $balance,
     ) {}
 }

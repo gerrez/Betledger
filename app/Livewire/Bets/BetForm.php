@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Bets;
 
+use App\Domain\AccountType;
 use App\Domain\Bets\BetData;
 use App\Domain\Bets\SelectionData;
 use App\Domain\BetValue;
@@ -373,6 +374,7 @@ abstract class BetForm extends Component
                 'required',
                 Rule::exists('bookmakers', 'id')
                     ->where('user_id', $this->user()->id)
+                    ->where('type', AccountType::Bookmaker->value)
                     ->where(fn ($query) => $query->where('is_active', true)->orWhere('id', $this->editedBet()?->bookmaker_id)),
             ],
             'stake' => [
@@ -862,7 +864,7 @@ abstract class BetForm extends Component
      */
     protected function availableBookmakers(): Collection
     {
-        return once(fn () => $this->user()->bookmakers()
+        return once(fn () => $this->user()->bookmakers()->holdingBets()
             ->where(fn ($query) => $query->where('is_active', true)->orWhere('id', $this->editedBet()?->bookmaker_id))
             ->orderBy('name')
             ->get());

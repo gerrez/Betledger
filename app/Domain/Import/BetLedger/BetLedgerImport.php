@@ -221,30 +221,41 @@ final class BetLedgerImport
 
     /**
      * The user's bookmaker with the row's bookmaker name, the same spelling first, else
-     * ignoring case.
+     * ignoring case. A wallet or virtual account with that name is refused: only
+     * bookmakers hold bets.
      *
-     * @param  iterable<Bookmaker>  $bookmakers
+     * @param  iterable<Bookmaker>  $bookmakers  the user's accounts of every type
      *
      * @throws InvalidBet
      */
     private function bookmaker(FileRow $row, iterable $bookmakers): Bookmaker
     {
         $name = $row->value('bookmaker');
-        $sameName = null;
+        $match = null;
 
         foreach ($bookmakers as $bookmaker) {
             if ($bookmaker->name === $name) {
-                return $bookmaker;
+                $match = $bookmaker;
+
+                break;
             }
 
-            if ($sameName === null && mb_strtolower($bookmaker->name) === mb_strtolower($name)) {
-                $sameName = $bookmaker;
+            if ($match === null && mb_strtolower($bookmaker->name) === mb_strtolower($name)) {
+                $match = $bookmaker;
             }
         }
 
-        return $sameName ?? throw $this->invalid($row, $name === ''
-            ? 'bookmaker is empty.'
-            : "you have no bookmaker named {$name}. Add it on the Bookmakers page, then preview the file again.");
+        if ($match === null) {
+            throw $this->invalid($row, $name === ''
+                ? 'bookmaker is empty.'
+                : "you have no bookmaker named {$name}. Add it on the Bookmakers page, then preview the file again.");
+        }
+
+        if (! $match->type->holdsBets()) {
+            throw $this->invalid($row, "{$match->name} is a ".mb_strtolower($match->type->label()).', not a bookmaker, so it can’t hold bets.');
+        }
+
+        return $match;
     }
 
     /**

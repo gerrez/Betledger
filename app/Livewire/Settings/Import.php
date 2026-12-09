@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Settings;
 
+use App\Domain\AccountType;
 use App\Domain\Bets\SelectionData;
 use App\Domain\Currency;
 use App\Domain\Import\BetLedger\BetLedgerImport;
@@ -177,7 +178,7 @@ class Import extends Component
             'format' => ['required', Rule::in([self::SPORTMARKET, self::BETLEDGER])],
             'bookmaker' => [
                 Rule::requiredIf(! $this->isBetLedger()),
-                Rule::exists('bookmakers', 'id')->where('user_id', $this->user()->id)->where('is_active', true),
+                Rule::exists('bookmakers', 'id')->where('user_id', $this->user()->id)->where('type', AccountType::Bookmaker->value)->where('is_active', true),
             ],
             'file' => ['required', 'file', 'extensions:csv', 'max:'.self::MAX_KILOBYTES],
         ], [
@@ -365,12 +366,12 @@ class Import extends Component
      */
     private function bookmakers(): Collection
     {
-        return $this->user()->bookmakers()->where('is_active', true)->orderBy('name')->get();
+        return $this->user()->bookmakers()->holdingBets()->where('is_active', true)->orderBy('name')->get();
     }
 
     private function selectedBookmaker(): Bookmaker
     {
-        return $this->user()->bookmakers()->where('is_active', true)->findOrFail((int) $this->bookmaker);
+        return $this->user()->bookmakers()->holdingBets()->where('is_active', true)->findOrFail((int) $this->bookmaker);
     }
 
     private function user(): User

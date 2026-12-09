@@ -4,6 +4,7 @@ namespace App\Livewire\Lists;
 
 use App\Domain\LikePattern;
 use App\Domain\ListName;
+use App\Domain\Lists\DeleteTag;
 use App\Domain\Lists\MergeListEntry;
 use App\Models\Competition;
 use App\Models\Market;
@@ -126,15 +127,23 @@ class Index extends Component
     }
 
     /**
-     * Delete one of the user's entries, as long as nothing uses it. Deleted bets that
-     * use it are deleted for good with it (the confirmation says how many).
+     * Delete one of the user's entries. A tag is taken off its bets, deleted ones too,
+     * and the bets are kept. Any other entry is deleted only while nothing uses it, and
+     * deleted bets that use it are deleted for good with it (the confirmation says how
+     * many).
      */
-    public function delete(int $id): void
+    public function delete(int $id, DeleteTag $deleteTag): void
     {
         $entry = $this->findEntry($id, 'delete');
         $user = $this->user();
 
         $this->resetValidation();
+
+        if ($entry instanceof Tag) {
+            $deleteTag->handle($entry);
+
+            return;
+        }
 
         if ($entry->isInUse()) {
             $this->addError('delete', "“{$entry->name}” is in use, so it can’t be deleted.");
@@ -161,8 +170,16 @@ class Index extends Component
 
         $entries = $query
             ->when($term !== '', fn ($query) => $query->whereRaw("LOWER(name) LIKE ? ESCAPE '!'", [LikePattern::contains($term)]))
-            ->withExists($query->getRelated()::usageRelations())
             ->when($type->isPerSport(), fn ($query) => $query->with('sport'))
+            ->when(
+                $type->canDeleteInUse(),
+                // What deleting each tag does: the bets it is on, as MergeListEntry::betsUsing() counts them.
+                fn ($query) => $query->withCount([
+                    'bets' => fn ($bets) => $bets->withTrashed(),
+                    'bets as deleted_bets_count' => fn ($bets) => $bets->onlyTrashed(),
+                ]),
+                fn ($entries) => $entries->withExists($query->getRelated()::usageRelations()),
+            )
             ->orderBy('name')
             ->get();
 
@@ -175,10 +192,68 @@ class Index extends Component
             'shown' => $entries->count(),
             'mergeHint' => $this->mergeHint($type, $entries->firstWhere('id', $this->renamingId)),
             'merge' => $this->mergeSummary($deletedBetIds),
-            'deleteWarnings' => array_map(fn (array $betIds): string => count($betIds) === 1
-                ? 'A recently deleted bet uses it and is deleted for good too.'
-                : count($betIds).' recently deleted bets use it and are deleted for good too.', $deletedBetIds),
+            'deleteWarnings' => $type->canDeleteInUse()
+                ? $this->tagDeleteWarnings($entries)
+                : $this->deletedBetWarnings($deletedBetIds),
         ]);
+    }
+
+    /**
+     * For the Tags tab (ListType::canDeleteInUse()): what deleting each tag
+     * that is on bets does, by tag id, e.g. "“Value” is on 42 bets (3 of them recently
+     * deleted). Deleting it removes it from those bets. …". The entries carry
+     * `bets_count` (deleted bets included) and `deleted_bets_count`.
+     *
+     * @template TEntry of Model
+     *
+     * @param  Collection<int, TEntry>  $entries
+     * @return array<int, string>
+     */
+    private function tagDeleteWarnings(Collection $entries): array
+    {
+        $warnings = [];
+
+        foreach ($entries as $entry) {
+            $bets = (int) $entry->getAttribute('bets_count');
+
+            if ($bets === 0) {
+                continue;
+            }
+
+            $on = $this->betsPhrase($bets, (int) $entry->getAttribute('deleted_bets_count'));
+            $those = $bets === 1 ? 'that bet' : 'those bets';
+
+            $warnings[$entry->getKey()] = "“{$entry->getAttribute('name')}” is on {$on}. Deleting it removes it from {$those}. Statistics by tag and bets-list filters on it will no longer show it.";
+        }
+
+        return $warnings;
+    }
+
+    /**
+     * For the other lists: the deleted bets that are deleted for good with each entry.
+     *
+     * @param  array<int, list<int>>  $deletedBetIds  ListType::deletedBetIds()
+     * @return array<int, string>
+     */
+    private function deletedBetWarnings(array $deletedBetIds): array
+    {
+        return array_map(fn (array $betIds): string => count($betIds) === 1
+            ? 'A recently deleted bet uses it and is deleted for good too.'
+            : count($betIds).' recently deleted bets use it and are deleted for good too.', $deletedBetIds);
+    }
+
+    /**
+     * E.g. "1 bet", "42 bets (3 of them recently deleted)", "2 recently deleted bets".
+     */
+    private function betsPhrase(int $bets, int $deletedBets): string
+    {
+        $noun = Str::plural('bet', $bets);
+
+        return match ($deletedBets) {
+            0 => "{$bets} {$noun}",
+            $bets => "{$bets} recently deleted {$noun}",
+            default => "{$bets} {$noun} ({$deletedBets} of them recently deleted)",
+        };
     }
 
     /**
@@ -248,10 +323,9 @@ class Index extends Component
         if ($bets === 0) {
             $effects[] = "No bets use “{$merged->name}”.";
         } else {
-            $deleted = $deletedBets === 0 ? '' : " ({$deletedBets} of them recently deleted)";
             $effects[] = $bets === 1
-                ? "1 bet{$deleted} uses “{$merged->name}”. It will use “{$kept->name}” instead."
-                : "{$bets} bets{$deleted} use “{$merged->name}”. They will use “{$kept->name}” instead.";
+                ? "{$this->betsPhrase($bets, $deletedBets)} uses “{$merged->name}”. It will use “{$kept->name}” instead."
+                : "{$this->betsPhrase($bets, $deletedBets)} use “{$merged->name}”. They will use “{$kept->name}” instead.";
         }
 
         if ($merged instanceof Sport) {

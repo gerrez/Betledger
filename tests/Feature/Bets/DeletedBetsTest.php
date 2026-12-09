@@ -304,13 +304,16 @@ class DeletedBetsTest extends TestCase
     }
 
     /**
+     * Every list but tags: deleting a tag takes it off deleted bets instead (4.12, see
+     * DeleteTagsOnListsPageTest).
+     *
      * @return array<string, array{string}>
      */
     public static function lists(): array
     {
         return array_combine(
-            ['sports', 'competitions', 'teams', 'markets', 'tipsters', 'tags'],
-            [['sports'], ['competitions'], ['teams'], ['markets'], ['tipsters'], ['tags']],
+            ['sports', 'competitions', 'teams', 'markets', 'tipsters'],
+            [['sports'], ['competitions'], ['teams'], ['markets'], ['tipsters']],
         );
     }
 

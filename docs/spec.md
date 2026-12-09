@@ -668,8 +668,9 @@ What a deleted bet still affects, because restoring it brings it back:
   deleted bets use them, until those are deleted for good; the pages say so.
 - *List entries.* A deleted bet doesn't keep a sport, competition, team, market, tipster
   or tag "in use". Deleting such an entry on the Lists page deletes the deleted bets that
-  use it for good (a restored bet must not lose its sport or tag), and the confirmation
-  says how many.
+  use it for good (a restored bet must not lose its sport or team), and the confirmation
+  says how many. Tags are the exception (4.12): deleting a tag takes it off deleted bets
+  too, and they stay in Deleted bets without it.
 - *Reset account.* Deletes deleted bets for good too, and its warning counts them.
 
 ## Reset account
@@ -822,7 +823,17 @@ BetLedger", and labels are in sentence case ("Reset account", "Log out").
   entry used by a bet or selection is in use. Renaming to a name that already exists in
   the list (or, for competitions and teams, in the same sport) merges the two instead
   (4.5, see "Merging list entries"). Competitions and teams can't be moved to another
-  sport.
+  sport. **Tags are the exception (4.12, asked for by the owner):** every tag has Delete,
+  also while bets use it. Tags are labels, so deleting one takes it off every bet that has
+  it, deleted bets included, and keeps the bets (`App\Domain\Lists\DeleteTag`, one
+  transaction); deleted bets are never deleted for good because of a tag. The
+  confirmation says how many bets lose it, e.g. "“Value” is on 42 bets (3 of them
+  recently deleted). Deleting it removes it from those bets. Statistics by tag and
+  bets-list filters on it will no longer show it. This can’t be undone." (with "1 bet …
+  from that bet" and "2 recently deleted bets" when those apply; an unused tag just says
+  "This can’t be undone."). The name is in curly double quotes like the rest of the
+  page's dialogs. Sports, competitions, teams, markets and tipsters stay blocked while in
+  use.
 - **Merging list entries (assumed in 4.5).** Duplicates are merged on the Lists page by
   renaming one entry to the other's name: there is no separate Merge button (a third
   button doesn't fit a phone row, and a picker of hundreds of teams is no easier than

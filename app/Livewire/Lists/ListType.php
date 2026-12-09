@@ -46,11 +46,25 @@ enum ListType: string
     }
 
     /**
+     * Whether an entry of this list can be deleted while bets use it. Only tags can
+     * (4.12): they are labels, so deleting one takes it off its bets. The other lists
+     * stay blocked while in use; merging is the way out for those.
+     */
+    public function canDeleteInUse(): bool
+    {
+        return $this === self::Tags;
+    }
+
+    /**
      * Explains on the Lists page when an entry of this list can be deleted, and how to
      * merge duplicates.
      */
     public function usageNote(): string
     {
+        if ($this->canDeleteInUse()) {
+            return 'Deleting a tag takes it off its bets; the bets are kept. To merge two tags, rename one to the other’s name.';
+        }
+
         $note = 'Only entries that nothing uses can be deleted. To merge two entries, rename one to the other’s name.';
 
         return $this === self::Sports ? "A sport is in use while it has competitions or teams. {$note}" : $note;
@@ -59,7 +73,8 @@ enum ListType: string
     /**
      * The user's deleted bets that use each entry of this list, as bet ids by entry id.
      * They don't keep an entry in use, but they still refer to it, so deleting the entry
-     * deletes them for good (a restored bet must not lose its sport, team or tag).
+     * deletes them for good (a restored bet must not lose its sport or team). Tags are
+     * the exception: deleting one takes it off them instead (see canDeleteInUse()).
      * Deleted bets are few (they are pruned after 30 days), so they are loaded at once.
      *
      * @return array<int, list<int>>

@@ -198,7 +198,10 @@ class ManageListsTest extends TestCase
         $this->assertModelExists($sport);
     }
 
-    public function test_entries_used_by_a_bet_cannot_be_deleted(): void
+    /**
+     * Tags are the exception: they are taken off their bets (DeleteTagsOnListsPageTest).
+     */
+    public function test_entries_other_than_tags_used_by_a_bet_cannot_be_deleted(): void
     {
         $user = User::factory()->create();
         $football = Sport::factory()->for($user)->create();
@@ -209,10 +212,8 @@ class ManageListsTest extends TestCase
             'teams' => Team::factory()->forSport($tennis)->create(),
             'markets' => Market::factory()->for($user)->create(),
             'tipsters' => Tipster::factory()->for($user)->create(),
-            'tags' => Tag::factory()->for($user)->create(),
         ];
         $bet = Bet::factory()->for($user)->create(['tipster_id' => $entries['tipsters']->id]);
-        $bet->tags()->attach($entries['tags']);
         $selection = $bet->selections[0];
         $selection->update([
             'sport_id' => $football->id,

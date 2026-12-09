@@ -4,6 +4,7 @@ namespace App\Livewire\Lists;
 
 use App\Domain\LikePattern;
 use App\Domain\ListName;
+use App\Domain\Lists\DeleteTag;
 use App\Domain\Lists\MergeListEntry;
 use App\Models\Competition;
 use App\Models\Market;
@@ -126,15 +127,23 @@ class Index extends Component
     }
 
     /**
-     * Delete one of the user's entries, as long as nothing uses it. Deleted bets that
-     * use it are deleted for good with it (the confirmation says how many).
+     * Delete one of the user's entries. A tag is taken off its bets, deleted ones too,
+     * and the bets are kept. Any other entry is deleted only while nothing uses it, and
+     * deleted bets that use it are deleted for good with it (the confirmation says how
+     * many).
      */
-    public function delete(int $id): void
+    public function delete(int $id, DeleteTag $deleteTag): void
     {
         $entry = $this->findEntry($id, 'delete');
         $user = $this->user();
 
         $this->resetValidation();
+
+        if ($entry instanceof Tag) {
+            $deleteTag->handle($entry);
+
+            return;
+        }
 
         if ($entry->isInUse()) {
             $this->addError('delete', "“{$entry->name}” is in use, so it can’t be deleted.");
@@ -163,6 +172,7 @@ class Index extends Component
             ->when($term !== '', fn ($query) => $query->whereRaw("LOWER(name) LIKE ? ESCAPE '!'", [LikePattern::contains($term)]))
             ->withExists($query->getRelated()::usageRelations())
             ->when($type->isPerSport(), fn ($query) => $query->with('sport'))
+            ->when($type === ListType::Tags, fn ($query) => $query->withCount(['bets' => fn ($bets) => $bets->withTrashed()]))
             ->orderBy('name')
             ->get();
 
@@ -175,10 +185,49 @@ class Index extends Component
             'shown' => $entries->count(),
             'mergeHint' => $this->mergeHint($type, $entries->firstWhere('id', $this->renamingId)),
             'merge' => $this->mergeSummary($deletedBetIds),
-            'deleteWarnings' => array_map(fn (array $betIds): string => count($betIds) === 1
-                ? 'A recently deleted bet uses it and is deleted for good too.'
-                : count($betIds).' recently deleted bets use it and are deleted for good too.', $deletedBetIds),
+            'deleteWarnings' => $type === ListType::Tags
+                ? $this->tagDeleteWarnings($entries, $deletedBetIds)
+                : array_map(fn (array $betIds): string => count($betIds) === 1
+                    ? 'A recently deleted bet uses it and is deleted for good too.'
+                    : count($betIds).' recently deleted bets use it and are deleted for good too.', $deletedBetIds),
         ]);
+    }
+
+    /**
+     * What deleting each tag that is on bets does, by tag id, e.g. "“Value” is on 42 bets
+     * (3 of them recently deleted). Deleting it removes it from those bets. …". The
+     * entries carry `bets_count`, deleted bets included.
+     *
+     * @template TEntry of Model
+     *
+     * @param  Collection<int, TEntry>  $entries
+     * @param  array<int, list<int>>  $deletedBetIds  ListType::deletedBetIds()
+     * @return array<int, string>
+     */
+    private function tagDeleteWarnings(Collection $entries, array $deletedBetIds): array
+    {
+        $warnings = [];
+
+        foreach ($entries as $tag) {
+            $bets = (int) $tag->getAttribute('bets_count');
+            $deletedBets = count($deletedBetIds[$tag->getKey()] ?? []);
+
+            if ($bets === 0) {
+                continue;
+            }
+
+            $noun = $bets === 1 ? 'bet' : 'bets';
+            $on = match (true) {
+                $deletedBets === 0 => "{$bets} {$noun}",
+                $deletedBets === $bets => "{$bets} recently deleted {$noun}",
+                default => "{$bets} {$noun} ({$deletedBets} of them recently deleted)",
+            };
+            $those = $bets === 1 ? 'that bet' : 'those bets';
+
+            $warnings[$tag->getKey()] = "“{$tag->getAttribute('name')}” is on {$on}. Deleting it removes it from {$those}. Statistics by tag and bets-list filters on it will no longer show it.";
+        }
+
+        return $warnings;
     }
 
     /**

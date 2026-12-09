@@ -16,7 +16,7 @@ class TagPolicy
     }
 
     /**
-     * Determine whether the user can delete the tag (the caller checks that it is unused).
+     * Determine whether the user can delete the tag, also while bets use it (4.12).
      */
     public function delete(User $user, Tag $tag): bool
     {

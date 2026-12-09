@@ -304,14 +304,34 @@ class DeletedBetsTest extends TestCase
     }
 
     /**
+     * Every list but tags: deleting a tag takes it off deleted bets instead (4.12).
+     *
      * @return array<string, array{string}>
      */
     public static function lists(): array
     {
         return array_combine(
-            ['sports', 'competitions', 'teams', 'markets', 'tipsters', 'tags'],
-            [['sports'], ['competitions'], ['teams'], ['markets'], ['tipsters'], ['tags']],
+            ['sports', 'competitions', 'teams', 'markets', 'tipsters'],
+            [['sports'], ['competitions'], ['teams'], ['markets'], ['tipsters']],
         );
+    }
+
+    public function test_deleting_a_tag_keeps_the_deleted_bets_that_use_it_without_it(): void
+    {
+        $tag = Tag::factory()->for($this->user)->create(['name' => 'Value']);
+        $bet = $this->bet('Tagged Town v Tagged City');
+        $bet->tags()->attach($tag);
+        $bet->delete();
+        $this->actingAs($this->user);
+
+        Livewire::test(ListsIndex::class, ['list' => 'tags'])
+            ->assertSeeHtml('data-confirm="“Value” is on 1 recently deleted bet. Deleting it removes it from that bet. Statistics by tag and bets-list filters on it will no longer show it. This can’t be undone."')
+            ->call('delete', $tag->id)
+            ->assertHasNoErrors();
+
+        $this->assertModelMissing($tag);
+        $this->assertSoftDeleted($bet);
+        $this->assertSame(0, $bet->tags()->count());
     }
 
     public function test_deleting_an_entry_leaves_deleted_bets_that_do_not_use_it(): void

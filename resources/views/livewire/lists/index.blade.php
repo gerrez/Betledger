@@ -71,7 +71,7 @@
                                 <div class="flex shrink-0 items-center gap-2">
                                     <flux:button size="sm" wire:click="rename({{ $entry->id }})">Rename</flux:button>
 
-                                    @if ($entry->isInUse())
+                                    @if (! $type->canDeleteInUse() && $entry->isInUse())
                                         <span class="inline-block w-[4.5rem] text-center text-sm text-muted">In use</span>
                                     @else
                                         <flux:button

@@ -228,7 +228,7 @@ PR; split into schema/domain and UI PRs when it is too big for one review.
         stay grouped by sport, and a sport with no matches is hidden.
       - Tests: case, wildcard characters, every tab, and another user's entries never
         match.
-- [ ] **4.12 Deleting tags that are in use.** Asked for by the owner. A tag on any bet
+- [x] **4.12 Deleting tags that are in use.** Asked for by the owner. A tag on any bet
       shows "In use" and can't be deleted. Tags are labels, so deleting one should just
       take it off its bets.
       - On the Tags tab every tag gets Delete. When the tag is in use, the confirmation

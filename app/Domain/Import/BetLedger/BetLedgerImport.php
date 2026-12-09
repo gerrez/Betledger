@@ -36,9 +36,6 @@ final class BetLedgerImport
 
     private const MAX_NOTES_LENGTH = 5000;
 
-    /** How dates and times are written in the export: UTC, to the second. */
-    private const DATE_TIME_FORMAT = 'Y-m-d\TH:i:s\Z';
-
     public function __construct(private SettlementCalculator $calculator) {}
 
     /**
@@ -133,9 +130,10 @@ final class BetLedgerImport
             throw $this->invalid($first, 'probability must be a percentage above 0 and at most 100, like 55.5.');
         }
 
-        $betValue = $first->optional('bet_value');
+        // Calculated from the probability when there is one, as in the API.
+        $betValue = $probability === null ? $first->optional('bet_value') : null;
 
-        if ($probability === null && $betValue !== null && ! BetValue::isValid($betValue)) {
+        if ($betValue !== null && ! BetValue::isValid($betValue)) {
             throw $this->invalid($first, 'bet_value must be a percentage above 0, like 104.5.');
         }
 
@@ -144,11 +142,7 @@ final class BetLedgerImport
             $selections,
         ));
         $manualPayout = $this->manualPayout($first, $settlement !== null);
-        $externalRef = $first->optional('external_ref');
-
-        if ($externalRef !== null && mb_strlen($externalRef) > self::MAX_LENGTH) {
-            throw $this->invalid($first, 'external_ref can be at most '.self::MAX_LENGTH.' characters.');
-        }
+        $externalRef = $this->limited($first, 'external_ref', self::MAX_LENGTH);
 
         $data = new BetData(
             bookmakerId: $bookmaker->id,
@@ -158,10 +152,10 @@ final class BetLedgerImport
             isFreeBet: $isFreeBet,
             tipster: $this->listName($first, 'tipster'),
             tags: $this->names($first, 'tags'),
-            notes: $this->notes($first),
+            notes: $this->limited($first, 'notes', self::MAX_NOTES_LENGTH),
             selections: $selections,
             probability: $probability,
-            betValue: $probability === null ? $betValue : null,
+            betValue: $betValue,
         );
 
         return new ImportedBet(
@@ -340,14 +334,20 @@ final class BetLedgerImport
      */
     private function text(FileRow $row, string $column): string
     {
-        $value = $row->value($column);
+        return $this->limited($row, $column, self::MAX_LENGTH) ?? throw $this->invalid($row, "{$column} is empty.");
+    }
 
-        if ($value === '') {
-            throw $this->invalid($row, "{$column} is empty.");
-        }
+    /**
+     * An optional text of at most `$maxLength` characters, or null when empty.
+     *
+     * @throws InvalidBet
+     */
+    private function limited(FileRow $row, string $column, int $maxLength): ?string
+    {
+        $value = $row->optional($column);
 
-        if (mb_strlen($value) > self::MAX_LENGTH) {
-            throw $this->invalid($row, "{$column} can be at most ".self::MAX_LENGTH.' characters.');
+        if ($value !== null && mb_strlen($value) > $maxLength) {
+            throw $this->invalid($row, "{$column} can be at most {$maxLength} characters.");
         }
 
         return $value;
@@ -414,20 +414,6 @@ final class BetLedgerImport
     /**
      * @throws InvalidBet
      */
-    private function notes(FileRow $row): ?string
-    {
-        $notes = $row->optional('notes');
-
-        if ($notes !== null && mb_strlen($notes) > self::MAX_NOTES_LENGTH) {
-            throw $this->invalid($row, 'notes can be at most '.self::MAX_NOTES_LENGTH.' characters.');
-        }
-
-        return $notes;
-    }
-
-    /**
-     * @throws InvalidBet
-     */
     private function currency(FileRow $row, string $column): Currency
     {
         return Currency::tryFrom($row->value($column))
@@ -456,13 +442,13 @@ final class BetLedgerImport
         $value = $row->value($column);
 
         try {
-            $parsed = CarbonImmutable::createFromFormat('!'.self::DATE_TIME_FORMAT, $value, 'UTC');
+            $parsed = CarbonImmutable::createFromFormat('!'.BetsCsv::DATE_TIME_FORMAT, $value, 'UTC');
         } catch (InvalidFormatException) {
             $parsed = null;
         }
 
         // Formatting it again refuses dates that roll over, like 2026-02-30.
-        if (! $parsed instanceof CarbonImmutable || $parsed->format(self::DATE_TIME_FORMAT) !== $value) {
+        if (! $parsed instanceof CarbonImmutable || $parsed->format(BetsCsv::DATE_TIME_FORMAT) !== $value) {
             throw $this->invalid($row, "{$column} must be a date and time in UTC, like 2026-11-23T14:05:00Z.");
         }
 

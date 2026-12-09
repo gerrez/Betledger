@@ -323,16 +323,16 @@ class Import extends Component
     private function betLedgerRow(BetLedgerBet $bet, LocalTime $localTime): array
     {
         $selections = $bet->data->selections;
-        $isSingle = count($selections) === 1;
 
         return [
             'event' => implode(' · ', array_map(fn (SelectionData $selection): string => $selection->eventName, $selections)),
             'pick' => implode(' · ', array_map(fn (SelectionData $selection): string => $selection->pick.' @ '.Odds::format($selection->odds), $selections)),
             'placed' => $localTime->toLocal($bet->data->placedAt)->format('j M Y H:i'),
             'stake' => Money::format($bet->data->stake, $bet->currency).($bet->data->isFreeBet ? ' (free bet)' : ''),
+            // A single shows its result; an accumulator's legs can have different ones.
             'result' => match (true) {
                 $bet->profit === null => 'Open',
-                $isSingle => $selections[0]->result?->label() ?? 'Settled',
+                count($selections) === 1 => $selections[0]->result?->label() ?? 'Settled',
                 default => 'Settled',
             },
             ...($bet->profit === null ? ['profit' => null, 'tone' => 'none'] : $this->profit($bet->profit, $bet->currency)),

@@ -29,6 +29,9 @@ final class BetsCsv
 
     public const NO = 'no';
 
+    /** How instants are written: in UTC, to the second, e.g. "2026-11-23T14:05:00Z". */
+    public const DATE_TIME_FORMAT = 'Y-m-d\TH:i:s\Z';
+
     /** The columns, in order: the bet's fields first, then the selection's. */
     public const COLUMNS = [
         'bet_id',
@@ -115,7 +118,7 @@ final class BetsCsv
      */
     public static function dateTime(?DateTimeInterface $value): string
     {
-        return $value === null ? '' : Carbon::instance($value)->utc()->format('Y-m-d\TH:i:s\Z');
+        return $value === null ? '' : Carbon::instance($value)->utc()->format(self::DATE_TIME_FORMAT);
     }
 
     public static function boolean(bool $value): string

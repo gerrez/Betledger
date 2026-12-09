@@ -55,7 +55,9 @@
 
             <span class="text-sm text-muted">
                 Payout {{ $detail->result['payout'] }} ·
-                @if ($detail->result['isManual'])
+                @if ($detail->isCashedOut)
+                    cashed out
+                @elseif ($detail->result['isManual'])
                     <span class="font-semibold text-accent-soft-content">entered manually</span>
                 @else
                     calculated
@@ -135,7 +137,7 @@
                             wire:click="clearResult({{ $selection['id'] }})"
                             @if ($detail->confirmResultChange !== null) data-confirm="{{ $detail->confirmResultChange }}" data-confirm-title="Replace your payout?" data-confirm-button="Clear result" @endif
                             class="h-11 text-sm font-medium text-accent-content hover:underline"
-                        >{{ $detail->isAccumulator ? 'Clear result' : 'Clear result (back to open)' }}</button>
+                        >{{ $detail->isAccumulator || $detail->isCashedOut ? 'Clear result' : 'Clear result (back to open)' }}</button>
                     @endif
 
                     @if ($editingClosingOddsFor !== $selection['id'])
@@ -150,7 +152,53 @@
         </section>
     @endforeach
 
-    @if ($detail->result !== null)
+    @if ($detail->result === null || $detail->isCashedOut)
+        <section class="flex flex-col gap-3 rounded-[18px] border border-line bg-surface p-4">
+            @if ($editingCashOut)
+                <form wire:submit="saveCashOut" class="flex flex-col gap-2.5">
+                    <flux:field>
+                        <flux:label>Cash-out amount</flux:label>
+                        <flux:input.group>
+                            <flux:input wire:model="cashOutAmount" inputmode="decimal" autocomplete="off" autofocus />
+                            <flux:input.group.suffix>{{ $detail->currency }}</flux:input.group.suffix>
+                        </flux:input.group>
+                        <flux:error name="cashOutAmount" />
+                        <flux:description>What the bookmaker paid you. The bet is settled with this payout; results you set later don't change it.</flux:description>
+                    </flux:field>
+
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <flux:button wire:click="cancelCashOut" class="h-12!">Cancel</flux:button>
+                        <flux:button type="submit" variant="primary" class="h-12!">{{ $detail->isCashedOut ? 'Save amount' : 'Cash out' }}</flux:button>
+                    </div>
+                </form>
+            @elseif ($detail->isCashedOut)
+                <span class="text-sm text-muted">Cashed out for {{ $detail->result['payout'] ?? '' }}. Results you set don't change the payout.</span>
+
+                <div class="flex flex-wrap items-center justify-between gap-x-4">
+                    <button
+                        type="button"
+                        wire:click="editCashOut"
+                        class="h-11 text-sm font-medium text-accent-content hover:underline"
+                    >Change amount</button>
+
+                    <button
+                        type="button"
+                        wire:click="undoCashOut"
+                        data-confirm="The bet goes back to being settled by its results, or open until they settle it."
+                        data-confirm-title="Undo the cash out?"
+                        data-confirm-button="Undo cash out"
+                        class="h-11 text-sm font-medium text-accent-content hover:underline"
+                    >Undo cash out</button>
+                </div>
+            @else
+                <button
+                    type="button"
+                    wire:click="editCashOut"
+                    class="h-12 rounded-xl border border-dashed border-zinc-300 bg-surface text-[15px] font-medium text-ink hover:border-accent dark:border-zinc-600"
+                >Cash out</button>
+            @endif
+        </section>
+    @else
         <section class="flex flex-col gap-3 rounded-[18px] border border-line bg-surface p-4">
             @if ($editingPayout)
                 <form wire:submit="savePayout" class="flex flex-col gap-2.5">

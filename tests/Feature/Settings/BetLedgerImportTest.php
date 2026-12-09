@@ -63,6 +63,37 @@ class BetLedgerImportTest extends TestCase
         $this->assertSame('2026-11-21 23:59:00', $other->bets()->where('external_ref', 'sportmarket:123')->sole()->event_at->format('Y-m-d H:i:s'));
     }
 
+    public function test_a_cashed_out_bet_comes_back_cashed_out(): void
+    {
+        $owner = User::factory()->create(['base_currency' => Currency::Eur]);
+        $bookmaker = Bookmaker::factory()->for($owner)->create(['name' => 'Bet365']);
+        // A leg settled after the cash out doesn't change what it paid.
+        Bet::factory()->forBookmaker($bookmaker)->accumulator(['1.50', '2.00'])->withResults(SelectionResult::Won, null)->cashedOut(21050)->create([
+            'placed_at' => Carbon::parse('2026-11-21 09:00:00', 'UTC'),
+            'stake' => 10000,
+        ]);
+        Bet::factory()->forBookmaker($bookmaker)->single()->withResults(SelectionResult::Lost)->cashedOut(4000)->create([
+            'placed_at' => Carbon::parse('2026-11-22 09:00:00', 'UTC'),
+            'stake' => 10000,
+        ]);
+        $export = $this->export($owner);
+
+        $other = User::factory()->create(['base_currency' => Currency::Eur]);
+        Bookmaker::factory()->for($other)->create(['name' => 'Bet365']);
+
+        $this->preview($other, $export)
+            ->assertSee('2 bets: 2 to import, 0 skipped, 0 errors.')
+            ->assertSee('Cashed out')
+            ->call('import')
+            ->assertHasNoErrors();
+
+        $this->assertSame(
+            $this->withoutBetIds($this->rows($export)),
+            $this->withoutBetIds($this->rows($this->export($other))),
+        );
+        $this->assertSame([21050, 4000], $other->bets()->orderBy('placed_at')->pluck('cash_out_amount')->all());
+    }
+
     public function test_the_preview_shows_every_bet_and_saves_nothing(): void
     {
         $owner = $this->userWithBets();

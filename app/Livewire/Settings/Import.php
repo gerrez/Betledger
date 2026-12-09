@@ -335,6 +335,7 @@ class Import extends Component
             // A single shows its result; an accumulator's legs can have different ones.
             'result' => match (true) {
                 $bet->profit === null => 'Open',
+                $bet->cashOutAmount !== null => 'Cashed out',
                 count($selections) === 1 => $selections[0]->result?->label() ?? 'Settled',
                 default => 'Settled',
             },

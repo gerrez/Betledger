@@ -41,6 +41,17 @@ class Show extends Component
     public string $payout = '';
 
     /**
+     * Whether the cash-out form is open: cashing out an open bet, or changing the amount
+     * of a cashed-out one.
+     */
+    public bool $editingCashOut = false;
+
+    /**
+     * The cash-out amount, as typed.
+     */
+    public string $cashOutAmount = '';
+
+    /**
      * The selection whose closing odds form is open, if any. Set only by
      * editClosingOdds(), which checks that the selection is this bet's.
      */
@@ -79,6 +90,7 @@ class Show extends Component
 
         $settleBet->setResult($this->selection($selectionId), $outcome);
         $this->editingPayout = false;
+        $this->editingCashOut = false;
     }
 
     /**
@@ -88,6 +100,7 @@ class Show extends Component
     {
         $settleBet->setResult($this->selection($selectionId), null);
         $this->editingPayout = false;
+        $this->editingCashOut = false;
     }
 
     /**
@@ -98,7 +111,7 @@ class Show extends Component
     {
         Gate::authorize('update', $this->bet);
 
-        if (! $this->bet->isSettled() || $this->bet->payout === null) {
+        if (! $this->bet->isSettled() || $this->bet->payout === null || $this->bet->isCashedOut()) {
             return;
         }
 
@@ -136,7 +149,7 @@ class Show extends Component
             'payout.required' => 'Enter the amount the bookmaker paid.',
         ]);
 
-        if (! $this->bet->isSettled()) {
+        if (! $this->bet->isSettled() || $this->bet->isCashedOut()) {
             $this->editingPayout = false;
 
             return;
@@ -154,6 +167,72 @@ class Show extends Component
         Gate::authorize('update', $this->bet);
 
         $settleBet->discardManualPayout($this->bet);
+    }
+
+    /**
+     * Open the cash-out form: empty for an open bet, starting from the amount for a
+     * cashed-out one.
+     */
+    public function editCashOut(): void
+    {
+        Gate::authorize('update', $this->bet);
+
+        if ($this->bet->isSettled() && ! $this->bet->isCashedOut()) {
+            return;
+        }
+
+        $this->cashOutAmount = $this->bet->cash_out_amount === null ? '' : Money::fromMinorUnits($this->bet->cash_out_amount);
+        $this->resetValidation();
+        $this->editingCashOut = true;
+    }
+
+    public function cancelCashOut(): void
+    {
+        $this->editingCashOut = false;
+        $this->resetValidation();
+    }
+
+    /**
+     * Cash the bet out for the amount typed, or change the amount of a cashed-out bet.
+     */
+    public function saveCashOut(SettleBet $settleBet): void
+    {
+        Gate::authorize('update', $this->bet);
+
+        $this->cashOutAmount = Decimal::fromInput($this->cashOutAmount);
+
+        $this->validate([
+            'cashOutAmount' => [
+                'required',
+                'string',
+                function (string $attribute, mixed $value, Closure $fail): void {
+                    if (! is_string($value) || ! Money::isValidPayout($value)) {
+                        $fail('Enter the amount paid, like 42.50 (0 or more).');
+                    }
+                },
+            ],
+        ], [
+            'cashOutAmount.required' => 'Enter the amount the bookmaker paid for the cash out.',
+        ]);
+
+        $this->editingCashOut = false;
+
+        if ($this->bet->isSettled() && ! $this->bet->isCashedOut()) {
+            return;
+        }
+
+        $settleBet->cashOut($this->bet, Money::toMinorUnits($this->cashOutAmount));
+    }
+
+    /**
+     * Undo the cash out: the bet is settled by its selections' results again.
+     */
+    public function undoCashOut(SettleBet $settleBet): void
+    {
+        Gate::authorize('update', $this->bet);
+
+        $settleBet->undoCashOut($this->bet);
+        $this->editingCashOut = false;
     }
 
     /**

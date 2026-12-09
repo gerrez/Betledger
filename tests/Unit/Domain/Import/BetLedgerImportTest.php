@@ -172,6 +172,30 @@ class BetLedgerImportTest extends TestCase
         $this->assertSame(8000, $bet->profit);
     }
 
+    public function test_a_cash_out_is_kept_and_gives_the_profit_whatever_the_results(): void
+    {
+        $open = $this->importedBet($this->read([[...self::ROW, 'result' => '', 'payout' => '142.50', 'profit' => '42.50', 'cash_out_amount' => '142.50']]));
+
+        $this->assertSame(14250, $open->cashOutAmount);
+        $this->assertSame(4250, $open->profit);
+        $this->assertNull($open->manualPayout);
+        $this->assertSame('2026-11-20 21:30:00', $open->settledAt?->format('Y-m-d H:i:s'));
+
+        $lost = $this->importedBet($this->read([[...self::ROW, 'result' => 'lost', 'cash_out_amount' => '60.00']]));
+
+        $this->assertSame(-4000, $lost->profit);
+    }
+
+    public function test_an_export_from_before_cash_out_can_be_imported(): void
+    {
+        $columns = array_values(array_diff(BetsCsv::COLUMNS, BetsCsv::ADDED_COLUMNS));
+
+        $bet = $this->importedBet($this->import()->read($this->csv([self::ROW], $columns), $this->bookmakers(), Currency::Eur, []));
+
+        $this->assertNull($bet->cashOutAmount);
+        $this->assertSame(8500, $bet->profit);
+    }
+
     public function test_a_free_bet_profit_leaves_out_the_stake(): void
     {
         $bet = $this->importedBet($this->read([[...self::ROW, 'is_free_bet' => 'yes']]));
@@ -284,6 +308,10 @@ class BetLedgerImportTest extends TestCase
             'bad bet value' => [['bet_value' => '-5'], 'bet_value must be a percentage above 0, like 104.5.'],
             'manual payout on an open bet' => [['result' => '', 'payout_is_manual' => 'yes'], 'payout_is_manual is yes, but the bet has no result.'],
             'bad manual payout' => [['payout' => '-1.00', 'payout_is_manual' => 'yes'], 'payout must be an amount of 0 or more, like 47.50.'],
+            'bad cash out' => [['cash_out_amount' => '-1.00'], 'cash_out_amount must be an amount of 0 or more, like 42.50.'],
+            'cash out with a comma' => [['cash_out_amount' => '1,000.00'], 'cash_out_amount must be an amount of 0 or more, like 42.50.'],
+            'cash out with a manual payout' => [['cash_out_amount' => '50.00', 'payout_is_manual' => 'yes'], 'payout_is_manual is yes, but the bet was cashed out (its payout is cash_out_amount).'],
+            'cash out without a date' => [['result' => '', 'cash_out_amount' => '50.00', 'settled_at' => ''], 'settled_at must be a date and time in UTC, like 2026-11-23T14:05:00Z.'],
             'no sport' => [['sport' => ''], 'sport is empty.'],
             'no event' => [['event_name' => ''], 'event_name is empty.'],
             'no pick' => [['pick' => ''], 'pick is empty.'],
@@ -307,6 +335,16 @@ class BetLedgerImportTest extends TestCase
 
         $this->assertSame(BetOutcome::Error, $entries[0]->outcome);
         $this->assertSame('Line 3: stake differs from line 2, but both rows have bet_id 7.', $entries[0]->reason);
+    }
+
+    public function test_the_cash_out_must_be_the_same_on_each_of_the_bets_rows(): void
+    {
+        $entries = $this->read([
+            [...self::ROW, 'cash_out_amount' => '50.00'],
+            [...self::ROW, 'selection_position' => '2', 'cash_out_amount' => '60.00'],
+        ]);
+
+        $this->assertSame('Line 3: cash_out_amount differs from line 2, but both rows have bet_id 7.', $entries[0]->reason);
     }
 
     public function test_two_rows_of_a_bet_cant_have_the_same_position(): void
@@ -372,7 +410,7 @@ class BetLedgerImportTest extends TestCase
     public function test_a_row_with_the_wrong_number_of_columns_is_refused(): void
     {
         $this->expectException(InvalidBetsFile::class);
-        $this->expectExceptionMessage('Line 3 has 2 columns, but the header has 32.');
+        $this->expectExceptionMessage('Line 3 has 2 columns, but the header has 33.');
 
         $this->import()->read($this->csv([self::ROW])."a,b\r\n", $this->bookmakers(), Currency::Eur, []);
     }

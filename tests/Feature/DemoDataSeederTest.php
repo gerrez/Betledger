@@ -37,16 +37,17 @@ class DemoDataSeederTest extends TestCase
         $this->assertSame(4, $demo->markets()->count());
         $this->assertSame(2, $demo->tipsters()->count());
         $this->assertSame(3, $demo->tags()->count());
-        $this->assertSame(25, $demo->bets()->count());
+        $this->assertSame(26, $demo->bets()->count());
         $this->assertSame(1, $demo->bets()->onlyTrashed()->count());
         $decidedBeforeTheMonthItWasSettled = $demo->bets()->where('status', BetStatus::Settled)->get()
             ->filter(fn (Bet $bet): bool => $bet->event_at->format('Y-m') < $bet->settled_at?->format('Y-m'));
         $this->assertCount(1, $decidedBeforeTheMonthItWasSettled);
         $this->assertTrue($decidedBeforeTheMonthItWasSettled->sole()->settled_at?->isCurrentMonth());
         $this->assertSame(2, $demo->bets()->where('status', BetStatus::Open)->count());
-        $this->assertSame(2, $demo->bets()->where('type', BetType::Accumulator)->count());
+        $this->assertSame(3, $demo->bets()->where('type', BetType::Accumulator)->count());
         $this->assertSame(1, $demo->bets()->where('is_free_bet', true)->count());
         $this->assertSame(1, $demo->bets()->where('payout_is_manual', true)->count());
+        $this->assertSame(1, $demo->bets()->whereNotNull('cash_out_amount')->where('status', BetStatus::Settled)->count());
         $this->assertSame(3, $demo->bets()->whereNotNull('probability')->count());
         $this->assertSame(4, $demo->bets()->whereNotNull('bet_value')->count());
         $this->assertFalse($demo->canChangeBaseCurrency());

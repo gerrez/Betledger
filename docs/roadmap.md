@@ -167,8 +167,15 @@ PR; split into schema/domain and UI PRs when it is too big for one review.
       withdrawals + settled profit − open cash stakes). Shown per bookmaker and in total.
       Per "Bankroll" in `docs/spec.md`: `bankroll_transactions`, `App\Domain\Bankroll`
       (reusing the statistics totals), the Bankroll page, and the bookmaker currency lock.
-- [ ] **4.4 Cash out.** Full and partial cash out of an open bet, recorded as its own
-      settlement outcome so statistics stay correct. Reversible like any settlement.
+- [x] **4.4a Cash out (full).** Cash out an open bet for the amount the bookmaker paid,
+      recorded as its own settlement outcome (`bets.cash_out_amount`) so statistics and
+      the bankroll stay correct; the amount can be changed and the cash out undone. Per
+      "Cash out" in `docs/spec.md`: on the bet detail page, the bets list, the edit
+      form, and in the export and import (column `cash_out_amount`).
+- [ ] **4.4b Partial cash out.** Cash out part of an open bet while the rest of the stake
+      stays on. Waits for the owner's answers under "Partial cash out (4.4b)" in "Open
+      questions" in `docs/spec.md`: how money taken out of a bet that is still open counts
+      in the bankroll balance, "In open bets" and statistics.
 - [x] **4.5 Merging list entries.** Merge duplicates (e.g. two spellings of a team) on
       the Lists page; bets move to the kept entry.
 - [x] **4.6 Import in BetLedger's own format.** Import the 4.2 export format, reusing the

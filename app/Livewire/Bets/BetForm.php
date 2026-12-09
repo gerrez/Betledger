@@ -645,7 +645,7 @@ abstract class BetForm extends Component
     /**
      * The edited bet's payout and profit while it is settled, or null.
      *
-     * @return array{payout: string, profit: string, isManual: bool}|null
+     * @return array{payout: string, profit: string, isManual: bool, isCashedOut: bool}|null
      */
     private function savedSettlement(): ?array
     {
@@ -659,6 +659,7 @@ abstract class BetForm extends Component
             'payout' => Money::format($bet->payout, $bet->currency),
             'profit' => Money::format($bet->profit, $bet->currency, signed: true),
             'isManual' => $bet->payout_is_manual,
+            'isCashedOut' => $bet->isCashedOut(),
         ];
     }
 

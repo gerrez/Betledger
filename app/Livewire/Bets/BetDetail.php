@@ -24,6 +24,7 @@ use Carbon\CarbonInterface;
 final readonly class BetDetail
 {
     /**
+     * @param  bool  $isCashedOut  settled by a cash out: it pays the cash-out amount, whatever the results
      * @param  array{label: string, profit: string, profitInBase: string|null, payout: string, isManual: bool, calculatedPayout: string, tone: 'profit'|'loss'|'even'}|null  $result  null while the bet is open
      * @param  array{payout: string, profit: string}|null  $potential  what an open bet pays if every pending selection wins
      * @param  list<array{id: int, pick: string, meta: string, startsAt: string|null, odds: string, hasResult: bool, buttons: list<array{result: string, label: string, isPressed: bool, tone: 'won'|'lost'|'void'}>, closingOdds: string|null, clv: array{label: string, tone: 'profit'|'loss'|'even'}|null}>  $selections
@@ -35,6 +36,7 @@ final readonly class BetDetail
         public string $title,
         public bool $isAccumulator,
         public bool $isFreeBet,
+        public bool $isCashedOut,
         public ?array $result,
         public ?array $potential,
         public array $selections,
@@ -56,6 +58,7 @@ final readonly class BetDetail
             title: $isAccumulator ? $selections->count().'-fold accumulator' : 'Single bet',
             isAccumulator: $isAccumulator,
             isFreeBet: $bet->is_free_bet,
+            isCashedOut: $bet->isCashedOut(),
             result: self::result($bet, $baseCurrency, $calculator, $legs),
             potential: self::potential($bet, $calculator, $legs),
             selections: array_values($selections->map(fn (Selection $selection): array => self::selection($selection, $localTime))->all()),
@@ -110,7 +113,7 @@ final readonly class BetDetail
         $calculated = $calculator->settle($bet->stake, $bet->is_free_bet, $legs)->payout ?? $bet->payout;
 
         return [
-            'label' => $single?->label() ?? 'Settled',
+            'label' => $bet->isCashedOut() ? 'Cashed out' : ($single?->label() ?? 'Settled'),
             'profit' => Money::format($bet->profit, $bet->currency, signed: true),
             'profitInBase' => $bet->currency === $baseCurrency ? null : '≈ '.Money::format(Money::convert($bet->profit, $bet->exchange_rate), $baseCurrency, signed: true),
             'payout' => Money::format($bet->payout, $bet->currency),

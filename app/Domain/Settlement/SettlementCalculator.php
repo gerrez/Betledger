@@ -81,6 +81,37 @@ final class SettlementCalculator
     }
 
     /**
+     * Settle a bet the user cashed out: it pays the cash-out amount, whatever its
+     * selections' results. Profit follows as for any payout. The factor is the one that
+     * pays that amount by the payout formula (cash bet: amount ÷ stake; free bet:
+     * 1 + amount ÷ stake), unrounded, so statistics never count a cashed-out free bet as
+     * a lost one.
+     *
+     * @param  int  $stake  minor units
+     * @param  int  $amount  minor units: what the bookmaker paid for the cash out
+     */
+    public function cashOut(int $stake, bool $isFreeBet, int $amount): Settlement
+    {
+        $profit = $this->profit($stake, $amount, $isFreeBet);
+        $ratio = Decimal::divide((string) $amount, (string) $stake);
+
+        return new Settlement(Decimal::normalize($isFreeBet ? Decimal::add('1', $ratio) : $ratio), $amount, $profit);
+    }
+
+    /**
+     * A bet's factor as settled: the cash out's when it was cashed out, else the one its
+     * selections' results give (null while they don't settle it).
+     *
+     * @param  int  $stake  minor units
+     * @param  int|null  $cashOutAmount  minor units, null when the bet isn't cashed out
+     * @param  list<Leg>  $legs
+     */
+    public function settledFactor(int $stake, bool $isFreeBet, ?int $cashOutAmount, array $legs): ?string
+    {
+        return $cashOutAmount === null ? $this->factor($legs) : $this->cashOut($stake, $isFreeBet, $cashOutAmount)->factor;
+    }
+
+    /**
      * What an open bet pays if every pending selection wins, given the results its
      * other selections already have.
      *

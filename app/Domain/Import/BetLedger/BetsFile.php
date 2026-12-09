@@ -66,7 +66,10 @@ final class BetsFile
                 throw new InvalidBetsFile("Line {$startLine} has ".count($record).' columns, but the header has '.count($header).'.');
             }
 
-            $values = array_map(fn (int $position): string => trim((string) $record[$position]), $positions);
+            $values = [
+                ...array_fill_keys(BetsCsv::ADDED_COLUMNS, ''),
+                ...array_map(fn (int $position): string => trim((string) $record[$position]), $positions),
+            ];
             // Notes are kept exactly as exported, line breaks and spaces at the ends included.
             $values['notes'] = (string) $record[$positions['notes']];
 
@@ -96,9 +99,9 @@ final class BetsFile
         foreach (BetsCsv::COLUMNS as $name) {
             $position = array_search($name, $header, true);
 
-            if ($position === false) {
+            if ($position === false && ! in_array($name, BetsCsv::ADDED_COLUMNS, true)) {
                 $missing[] = $name;
-            } else {
+            } elseif ($position !== false) {
                 $positions[$name] = $position;
             }
         }

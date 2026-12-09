@@ -66,6 +66,30 @@ final class BetsCsv
         'odds',
         'closing_odds',
         'result',
+        'cash_out_amount',
+    ];
+
+    /** The columns that belong to the selection; the others are the bet's, repeated on each of its rows. */
+    public const SELECTION_COLUMNS = [
+        'selection_position',
+        'sport',
+        'competition',
+        'market',
+        'teams',
+        'event_name',
+        'event_starts_at',
+        'pick',
+        'odds',
+        'closing_odds',
+        'result',
+    ];
+
+    /**
+     * Columns added after the 4.6 import was built, which older exports don't have: an
+     * import reads a missing one as empty.
+     */
+    public const ADDED_COLUMNS = [
+        'cash_out_amount',
     ];
 
     /**
@@ -91,9 +115,11 @@ final class BetsCsv
     {
         $betFields = $this->betFields($bet);
 
-        return array_values($bet->selections->map(
-            fn (Selection $selection): array => array_values([...$betFields, ...$this->selectionFields($selection)]),
-        )->all());
+        return array_values($bet->selections->map(function (Selection $selection) use ($betFields): array {
+            $fields = [...$betFields, ...$this->selectionFields($selection)];
+
+            return array_map(fn (string $column): string => $fields[$column], self::COLUMNS);
+        })->all());
     }
 
     /**
@@ -166,6 +192,7 @@ final class BetsCsv
             'tipster' => $bet->tipster->name ?? '',
             'tags' => self::names(array_values($bet->tags->map(fn (Tag $tag): string => $tag->name)->all())),
             'notes' => $bet->notes ?? '',
+            'cash_out_amount' => self::money($bet->cash_out_amount),
         ];
     }
 

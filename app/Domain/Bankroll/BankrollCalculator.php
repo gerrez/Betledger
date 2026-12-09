@@ -9,8 +9,8 @@ use App\Domain\Statistics\StatisticsCalculator;
 use App\Domain\Statistics\Totals;
 
 /**
- * Bankroll rules from docs/spec.md: per bookmaker in its own currency, and a total in the
- * base currency. The bet figures (bets, open stake, turnover, profit, ROI) come from
+ * Bankroll rules from docs/spec.md: per account in its own currency, and a total in the
+ * base currency of the accounts that count in it. The bet figures (bets, open stake, turnover, profit, ROI) come from
  * StatisticsCalculator::totals(), so they follow the statistics definitions.
  */
 final class BankrollCalculator
@@ -36,16 +36,22 @@ final class BankrollCalculator
 
         foreach ($accounts as $account) {
             $accountBets = $betsByBookmaker[$account->id] ?? [];
+            $row = $this->row($account, $accountBets, $baseCurrency);
 
-            // Active bookmakers are always listed, so the user can deposit; inactive ones
+            // Active accounts are always listed, so the user can deposit; inactive ones
             // only when they have something to show.
-            if (! $account->isActive && $accountBets === [] && $account->transactions === 0) {
+            if (! $account->isActive && ! $row->hasActivity()) {
                 continue;
             }
 
-            $row = $this->row($account, $accountBets, $baseCurrency);
             $rows[] = $row;
-            $balance += $row->balanceInBase;
+
+            // An account that doesn't count still shows its balance, but is left out of
+            // the total balance (its bets still count in the total's bet figures).
+            if ($account->countsInTotal) {
+                $balance += $row->balanceInBase;
+            }
+
             array_push($listedBets, ...$accountBets);
         }
 
@@ -63,17 +69,17 @@ final class BankrollCalculator
         // such a row can only be added up in the base currency.
         $inBaseCurrency = array_filter($bets, fn (BankrollBet $bet): bool => $bet->currency !== $account->currency) !== [];
 
-        if ($inBaseCurrency) {
-            $totals = $this->statistics->totals(array_map(fn (BankrollBet $bet): BetFigures => $bet->inBaseCurrency, $bets));
-            $deposits = Money::convert($account->deposits, $account->exchangeRate);
-            $withdrawals = Money::convert($account->withdrawals, $account->exchangeRate);
-        } else {
-            $totals = $this->statistics->totals(array_map(fn (BankrollBet $bet): BetFigures => $bet->inOwnCurrency, $bets));
-            $deposits = $account->deposits;
-            $withdrawals = $account->withdrawals;
-        }
+        $totals = $this->statistics->totals(array_map(fn (BankrollBet $bet): BetFigures => $inBaseCurrency ? $bet->inBaseCurrency : $bet->inOwnCurrency, $bets));
 
-        $balance = $deposits - $withdrawals + $totals->profit - $totals->openStake;
+        // Deposits, withdrawals and transfers are in the account's currency: converted with
+        // its current rate when the row is in the base currency (each sum rounded once).
+        $inRowCurrency = fn (int $amount): int => $inBaseCurrency ? Money::convert($amount, $account->exchangeRate) : $amount;
+        $deposits = $inRowCurrency($account->deposits);
+        $withdrawals = $inRowCurrency($account->withdrawals);
+        $transfersIn = $inRowCurrency($account->transfersIn);
+        $transfersOut = $inRowCurrency($account->transfersOut);
+
+        $balance = $deposits - $withdrawals + $transfersIn - $transfersOut + $totals->profit - $totals->openStake;
 
         return new BookmakerBankroll(
             bookmakerId: $account->id,
@@ -84,6 +90,10 @@ final class BankrollCalculator
             withdrawals: $withdrawals,
             inBaseCurrency: $inBaseCurrency,
             balanceInBase: $inBaseCurrency ? $balance : Money::convert($balance, $account->exchangeRate),
+            type: $account->type,
+            countsInTotal: $account->countsInTotal,
+            transfersIn: $transfersIn,
+            transfersOut: $transfersOut,
         );
     }
 

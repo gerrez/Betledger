@@ -272,7 +272,7 @@ class StoreBetRequest extends FormRequest
     private function bookmaker(): ?Bookmaker
     {
         return once(function (): ?Bookmaker {
-            $bookmakers = $this->owner()->bookmakers()->where('is_active', true);
+            $bookmakers = $this->owner()->bookmakers()->holdingBets()->where('is_active', true);
             $id = $this->input('bookmaker_id');
             $name = $this->input('bookmaker');
 

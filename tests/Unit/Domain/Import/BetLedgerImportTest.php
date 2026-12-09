@@ -2,6 +2,7 @@
 
 namespace Tests\Unit\Domain\Import;
 
+use App\Domain\AccountType;
 use App\Domain\Currency;
 use App\Domain\Export\BetsCsv;
 use App\Domain\Import\BetLedger\BetLedgerImport;
@@ -240,6 +241,20 @@ class BetLedgerImportTest extends TestCase
 
         $this->assertSame(BetOutcome::Error, $entries[0]->outcome);
         $this->assertSame("Line 2: {$reason}", $entries[0]->reason);
+    }
+
+    public function test_a_bet_at_a_wallet_or_virtual_account_is_an_error(): void
+    {
+        $accounts = [
+            $this->bookmaker(1, 'Bet365')->forceFill(['type' => AccountType::Wallet]),
+            $this->bookmaker(2, 'Strategy A')->forceFill(['type' => AccountType::Virtual]),
+        ];
+
+        $entries = $this->read([self::ROW, [...self::ROW, 'bet_id' => '2', 'bookmaker' => 'strategy a']], $accounts);
+
+        $this->assertSame([BetOutcome::Error, BetOutcome::Error], array_map(fn (ImportedEntry $entry): BetOutcome => $entry->outcome, $entries));
+        $this->assertSame('Line 2: Bet365 is a wallet, not a bookmaker, so it can’t hold bets.', $entries[0]->reason);
+        $this->assertSame('Line 3: Strategy A is a virtual account, not a bookmaker, so it can’t hold bets.', $entries[1]->reason);
     }
 
     /**

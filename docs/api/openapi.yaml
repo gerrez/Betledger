@@ -2,7 +2,7 @@ openapi: 3.0.3
 
 info:
   title: BetLedger API
-  version: 1.2.0
+  version: 1.2.1
   description: |
     Record bets on a BetLedger account from scripts and other apps.
 
@@ -57,6 +57,10 @@ info:
 
     ## Changelog
 
+    - **1.2.1** (2026-12-09): users can now have wallets and virtual accounts besides
+      bookmakers. `bookmaker` and `bookmaker_id` on `POST /bets` only match bookmakers;
+      naming a wallet or virtual account gets `422` ("Choose one of your active
+      bookmakers."). No request that 1.2.0 accepted is refused.
     - **1.2.0** (2026-11-23): `sport`, `competition`, `market`, `teams`, `tipster` and
       `tags` on `POST /bets` refuse names containing `|` (`422`). This rejects requests
       that 1.1.0 accepted; it stays in v1 by agreement with the owner, the API's only
@@ -257,11 +261,11 @@ components:
         bookmaker:
           type: string
           maxLength: 255
-          description: The name of one of the user's active bookmakers, ignoring case.
+          description: The name of one of the user's active bookmakers, ignoring case. Wallets and virtual accounts can't hold bets.
           example: Unibet
         bookmaker_id:
           type: integer
-          description: The id of one of the user's active bookmakers (as returned in `Bet.bookmaker.id`).
+          description: The id of one of the user's active bookmakers (as returned in `Bet.bookmaker.id`). Wallets and virtual accounts can't hold bets.
         placed_at:
           $ref: '#/components/schemas/InputDateTime'
         stake:

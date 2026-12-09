@@ -66,19 +66,26 @@ data has a `user_id` (directly, or via its parent bet) and is scoped by policies
 
 ### `bookmakers`
 
+Every **account** of the user, whatever its type (4.10): bookmakers, wallets and virtual
+accounts. The table keeps its name; see "Account types" under "Bankroll".
+
 | Column | Type | Notes |
 |---|---|---|
 | `id` | pk | |
 | `user_id` | fk users | |
-| `name` | string | unique per user |
+| `name` | string | unique per user, across all types |
+| `type` | string | `bookmaker` (default), `wallet` or `virtual` (`App\Domain\AccountType`); only `bookmaker` holds bets |
 | `currency` | char(3) | ISO 4217 |
 | `exchange_rate` | decimal(18,8) | 1 unit of `currency` = this many units of base currency; `1` when same as base |
 | `is_active` | bool | inactive bookmakers are hidden from the bet form but keep their history |
+| `counts_in_total` | bool | whether the balance is part of the total balance; default true (see "Account types") |
 | timestamps | | |
 
-The **currency** can't be changed once the bookmaker has bets or bankroll transactions
-(both are amounts in its currency): the Bookmakers page shows it read-only with the reason,
-and saving another currency is refused with a validation error. The rate stays editable.
+The **currency** can't be changed once the account has bets, bankroll transactions or
+transfers (all are amounts in its currency): the Bookmakers page shows it read-only with
+the reason, and saving another currency is refused with a validation error. The rate stays
+editable. The **type** can't be changed once the account has bets, deleted ones included
+(`Bookmaker::canChangeType()`).
 
 ### Lists: `sports`, `competitions`, `teams`, `markets`, `tipsters`, `tags`
 
@@ -158,6 +165,29 @@ and saving another currency is refused with a validation error. The rate stays e
 | timestamps | | |
 
 Index `(user_id, bookmaker_id, occurred_on)`. No exchange rate is stored (see "Bankroll").
+
+### `bankroll_transfers`
+
+Money moved between two of the user's accounts (4.10): one row per transfer, made and
+changed through `App\Domain\Bankroll\RecordTransfer`. See "Transfers" under "Bankroll".
+
+| Column | Type | Notes |
+|---|---|---|
+| `id` | pk | |
+| `user_id` | fk users, cascade delete | |
+| `from_bookmaker_id` | | composite fk `(from_bookmaker_id, user_id)` → `bookmakers(id, user_id)` |
+| `to_bookmaker_id` | | composite fk `(to_bookmaker_id, user_id)` → `bookmakers(id, user_id)` |
+| `amount_out` | bigint | minor units of `currency_out`, > 0: what left the first account |
+| `currency_out` | char(3) | copied from the first account when saved |
+| `amount_in` | bigint | minor units of `currency_in`, > 0: what reached the second account; equal to `amount_out` when the currencies are |
+| `currency_in` | char(3) | copied from the second account when saved |
+| `occurred_on` | date | a calendar date, as for transactions |
+| `note` | string(255), nullable | |
+| timestamps | | |
+
+Indexes `(user_id, from_bookmaker_id, occurred_on)` and `(user_id, to_bookmaker_id,
+occurred_on)`. No exchange rate is stored: when the currencies differ, the two amounts are
+what each account actually shows.
 
 ## Settlement rules
 
@@ -325,8 +355,9 @@ calculated (e.g. cash out, 4.4) carry over.
 - **Profit** = the stored `bets.profit` of settled bets, free bets included (it already
   reflects manual payouts and half results).
 - **ROI** = profit ÷ turnover; "—" when turnover is 0.
-- **Balance** = deposits − withdrawals + profit − open stake. It may be negative (a
-  withdrawal is never blocked); a negative balance is shown with `−` in the loss colour.
+- **Balance** = deposits − withdrawals + transfers in − transfers out + profit − open
+  stake (transfers since 4.10). It may be negative (a withdrawal or transfer is never
+  blocked); a negative balance is shown with `−` in the loss colour.
 
 **Currencies.**
 
@@ -336,16 +367,19 @@ calculated (e.g. cash out, 4.4) carry over.
   has bets or transactions.
 - **A bookmaker with bets in another currency** (possible before the lock): its row is
   shown in the base currency with "Bets in more than one currency, shown in EUR". Bets
-  are converted with their own rate, deposits and withdrawals with the bookmaker's
-  current rate (each sum rounded once), and its balance counts as is in the total.
+  are converted with their own rate, deposits, withdrawals and transfers with the
+  bookmaker's current rate (each sum rounded once), and its balance counts as is in the
+  total.
 - **Total:** in the base currency. Bets, turnover, profit, ROI and open stake are
   converted per bet with the bet's own `exchange_rate`, exactly as Statistics does, so the
   total turnover, profit and ROI equal the Statistics page's all-time figures with free
   bets included.
-- **Total balance** = the sum of each bookmaker's balance converted with the bookmaker's
-  **current** `exchange_rate` (`Money::convert`, rounded once per bookmaker, negatives
-  half away from zero), since it is money held now. So when rates have changed, the total
-  balance need not equal total deposits − withdrawals + profit − open stake.
+- **Total balance** = the sum of the balance of each account that **counts in the total**
+  (see "Account types"), converted with the account's **current** `exchange_rate`
+  (`Money::convert`, rounded once per account, negatives half away from zero), since it
+  is money held now. So when rates have changed, the total balance need not equal total
+  deposits − withdrawals + profit − open stake, and a transfer between two currencies
+  changes it by the difference between the two amounts at today's rates.
 - Transactions store **no exchange rate**, and the base currency lock (bets only) is
   unchanged.
 
@@ -357,6 +391,56 @@ editable after a bookmaker is deactivated.
 **Transactions:** type deposit or withdrawal; amount above 0 with the same limits as a
 stake (`Money::isValidStake`, decimal comma accepted); date required and not after today
 in the user's time zone (default today there); optional note up to 255 characters.
+
+### Account types (4.10)
+
+Money also sits outside bookmakers, and the owner wants made-up accounts to split money
+between (one bankroll per strategy). Decided in the 4.10 design pass; 4.10a built the
+schema and domain, 4.10b builds the pages.
+
+- **Three types** (`App\Domain\AccountType`): **bookmaker** (holds bets), **wallet** (real
+  money outside a bookmaker, such as an e-wallet or a bank account; no bets) and
+  **virtual** (a made-up account; no bets). Every type has a currency, a rate, an active
+  flag, deposits, withdrawals and transfers.
+- **Storage: a `type` column on `bookmakers`**, not a rename of the concept to accounts.
+  The bet form, the API (`bookmaker`, `bookmaker_id`, `Bet.bookmaker`) and the CSV export
+  (`bookmaker` column) all say bookmaker, and in all of them only a bookmaker can appear,
+  so they keep their names and nothing breaks. The `Bookmaker` model is the account; in
+  code `Bookmaker::holdingBets()` narrows a query to bookmakers. The pages may call them
+  accounts (4.10b).
+- **Only bookmakers hold bets.** Wallets and virtual accounts are never offered, and are
+  refused, in the bet form (create and edit), the Sportmarket import's bookmaker select,
+  the BetLedger import (a row naming one is an error: "Skrill is a wallet, not a
+  bookmaker, so it can’t hold bets."), the API (`422`, "Choose one of your active
+  bookmakers.") and `RecordBet` itself. An account with bets keeps its type.
+- **Counts in total balance** (`counts_in_total`): a checkbox on every account. It starts
+  ticked for bookmakers and wallets and unticked for virtual accounts
+  (`AccountType::countsInTotalByDefault()`); existing bookmakers count. An account that
+  doesn't count still shows its own balance but is left out of the total balance, so a
+  transfer between a counted and an uncounted account changes the total by that amount
+  (owner, December 2026). It only affects the **balance**: the total's bets, turnover,
+  profit and ROI still include every bookmaker's bets, so they keep matching Statistics.
+- Bankroll shows every account, grouped by type, with the balance rules above; accounts
+  that don't count are marked "Not in total" (4.10b).
+
+**Transfers** (`bankroll_transfers`, `App\Domain\Bankroll\RecordTransfer`):
+
+- One entry that takes `amount_out` out of one account and puts `amount_in` into another,
+  between any two of the user's accounts of any type. Deposits and withdrawals stay for
+  money that comes from or goes to outside BetLedger.
+- **Stored in their own table**, one row per transfer, rather than as two linked
+  `bankroll_transactions`: a transfer can never be half recorded, edited or deleted, the
+  deposit/withdrawal lists and forms don't need to tell transfer halves apart, and both
+  accounts are composite foreign keys with the owner, so the database refuses another
+  user's account on either side.
+- **Amounts**: in the same currency the two are equal and entered once; between two
+  currencies the user enters both, as each account shows them (no rate is stored). Each is
+  above 0 with the same limits as a stake. The two accounts must differ.
+- **New transfers** are only between active accounts; an existing one stays editable after
+  an account is deactivated. Editing changes the amounts, date and note, not the accounts
+  (as a deposit keeps its bookmaker). Date and note follow the transaction rules.
+- An account with transfers can't change its currency. Reset account keeps transfers, like
+  deposits and withdrawals.
 
 ## Import from Sportmarket
 
@@ -594,8 +678,9 @@ Settings → Account has a "Reset account" section above "Delete account", in it
 zone" (roadmap 6.19; moved off Profile in 8.2).
 It permanently deletes all of the user's bets (recently deleted ones included, 6.11), with their selections, selection teams,
 tag links and results, and keeps the account itself, bookmakers, list entries (sports,
-teams, tags, …), bankroll deposits and withdrawals, settings and API tokens. Statistics
-are then empty and bankroll balances only include deposits and withdrawals.
+teams, tags, …), bankroll deposits, withdrawals and transfers, settings and API tokens.
+Statistics are then empty and bankroll balances only include deposits, withdrawals and
+transfers.
 
 The button opens a dialog with a danger callout: how many bets will be deleted, what is
 kept, and that it cannot be undone. Like the delete-account dialog, it links to the CSV
@@ -1306,6 +1391,24 @@ BetLedger", and labels are in sentence case ("Reset account", "Log out").
   - *Possible follow-ups (out of scope for 4.3):* transfers between bookmakers as their own
     type; bonuses or adjustments as their own type (for now a deposit with a note);
     transactions in the CSV export (that format is a contract) and in the API.
+- **Account types and transfers (assumed in 4.10a).** See "Account types (4.10)" under
+  "Bankroll". The owner decided the types, transfers and "Counts in total balance".
+  Assumed in the design pass:
+  - *`type` column, not a rename.* The API, the CSV export and the bet form only ever name
+    bookmakers, so `bookmakers` keeps its name and gains `type` and `counts_in_total`;
+    no API version or export column changes. Account names stay unique per user across
+    all types, so "Skrill" can't be both a wallet and a bookmaker.
+  - *Transfers in their own table* rather than two linked transactions (reasons in the
+    section). Neither the CSV export nor the API includes transfers, as for transactions.
+  - *"Counts in total" is about the balance only.* A bookmaker left out of the total
+    still adds its bets to the total's bet figures, so those keep matching Statistics.
+  - *Type locked by bets.* An account with bets (deleted ones included) can't stop being
+    a bookmaker; one with only deposits, withdrawals or transfers can change type.
+  - *Transfer rules mirror transactions*: new ones only between active accounts, editing
+    keeps the accounts, same limits as a stake. Between two currencies both amounts are
+    entered and no rate is stored, so the total balance values each side at today's rate.
+  - *Demo data* for wallets, virtual accounts and transfers comes with 4.10b, when the
+    pages can show them.
 - **Bets list search and filters (assumed in 6.3).** The list's filters are the
   statistics page's conditions (one query class, `App\Domain\Bets\BetFilterQuery`), so a
   statistics row can link to exactly its bets (6.7). Assumed:

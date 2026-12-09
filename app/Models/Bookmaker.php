@@ -2,21 +2,31 @@
 
 namespace App\Models;
 
+use App\Domain\AccountType;
 use App\Domain\Currency;
 use App\Domain\Decimal;
 use Database\Factories\BookmakerFactory;
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
+ * One of the user's accounts: a bookmaker, a wallet or a virtual account (`$type`). The
+ * table and class keep the name "bookmaker" because the bet form, the API and the CSV
+ * export say bookmaker, and only bookmaker accounts hold bets (see "Bankroll" in
+ * docs/spec.md).
+ *
  * @property int $id
  * @property int $user_id
  * @property string $name
+ * @property AccountType $type
  * @property Currency $currency
  * @property string $exchange_rate 1 unit of the currency = this many units of the user's base currency
  * @property bool $is_active
+ * @property bool $counts_in_total whether its balance is part of the total balance
  */
 class Bookmaker extends Model
 {
@@ -30,9 +40,21 @@ class Bookmaker extends Model
      */
     protected $fillable = [
         'name',
+        'type',
         'currency',
         'exchange_rate',
         'is_active',
+        'counts_in_total',
+    ];
+
+    /**
+     * A new account is a bookmaker that counts in the total balance, as in the database.
+     *
+     * @var array<string, mixed>
+     */
+    protected $attributes = [
+        'type' => AccountType::Bookmaker->value,
+        'counts_in_total' => true,
     ];
 
     /**
@@ -43,9 +65,11 @@ class Bookmaker extends Model
     protected function casts(): array
     {
         return [
+            'type' => AccountType::class,
             'currency' => Currency::class,
             'exchange_rate' => 'decimal:8',
             'is_active' => 'boolean',
+            'counts_in_total' => 'boolean',
         ];
     }
 
@@ -82,12 +106,55 @@ class Bookmaker extends Model
     }
 
     /**
-     * The currency can only change while the bookmaker has no bets and no transactions:
-     * both are amounts in the bookmaker's currency, and its balance adds them up. Deleted
-     * bets count too, since restoring one brings its amounts back.
+     * Transfers that took money out of this account.
+     *
+     * @return HasMany<BankrollTransfer, $this>
+     */
+    public function transfersOut(): HasMany
+    {
+        return $this->hasMany(BankrollTransfer::class, 'from_bookmaker_id');
+    }
+
+    /**
+     * Transfers that put money into this account.
+     *
+     * @return HasMany<BankrollTransfer, $this>
+     */
+    public function transfersIn(): HasMany
+    {
+        return $this->hasMany(BankrollTransfer::class, 'to_bookmaker_id');
+    }
+
+    /**
+     * Only the accounts that can hold bets: bookmakers, not wallets or virtual accounts.
+     *
+     * @param  Builder<self>  $query
+     */
+    #[Scope]
+    protected function holdingBets(Builder $query): void
+    {
+        $query->where('type', AccountType::Bookmaker->value);
+    }
+
+    /**
+     * The currency can only change while the account has no bets, transactions or
+     * transfers: all are amounts in the account's currency, and its balance adds them up.
+     * Deleted bets count too, since restoring one brings its amounts back.
      */
     public function canChangeCurrency(): bool
     {
-        return $this->bets()->withTrashed()->doesntExist() && $this->bankrollTransactions()->doesntExist();
+        return $this->bets()->withTrashed()->doesntExist()
+            && $this->bankrollTransactions()->doesntExist()
+            && $this->transfersOut()->doesntExist()
+            && $this->transfersIn()->doesntExist();
+    }
+
+    /**
+     * Whether the account can become another type: a bookmaker with bets (deleted ones
+     * included) stays a bookmaker, since only bookmakers hold bets.
+     */
+    public function canChangeType(): bool
+    {
+        return $this->bets()->withTrashed()->doesntExist();
     }
 }

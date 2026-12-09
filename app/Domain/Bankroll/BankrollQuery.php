@@ -11,8 +11,8 @@ use App\Models\Selection;
 use App\Models\User;
 
 /**
- * Load a user's bankroll: their bookmakers (active first, then by name), the sums of
- * their transactions per bookmaker (aggregated in SQL) and their bets (one query, plus
+ * Load a user's bankroll: their accounts (active first, then by name), the sums of
+ * their transactions and transfers per account (aggregated in SQL) and their bets (one query, plus
  * one for the selections the bet factor needs). Only the user's own data is ever read.
  */
 final class BankrollQuery
@@ -32,21 +32,23 @@ final class BankrollQuery
      */
     private function accounts(User $user): array
     {
-        /** @var array<int, array{deposits: int, withdrawals: int, transactions: int}> $sums */
+        /** @var array<int, array{deposits: int, withdrawals: int}> $sums */
         $sums = [];
 
         $rows = $user->bankrollTransactions()->getQuery()->toBase()
-            ->selectRaw('bookmaker_id, type, sum(amount) as total, count(*) as transactions')
+            ->selectRaw('bookmaker_id, type, sum(amount) as total')
             ->groupBy('bookmaker_id', 'type')
             ->get();
 
         foreach ($rows as $row) {
             $id = (int) $row->bookmaker_id;
             $key = $row->type === TransactionType::Deposit->value ? 'deposits' : 'withdrawals';
-            $sums[$id] ??= ['deposits' => 0, 'withdrawals' => 0, 'transactions' => 0];
+            $sums[$id] ??= ['deposits' => 0, 'withdrawals' => 0];
             $sums[$id][$key] += (int) $row->total;
-            $sums[$id]['transactions'] += (int) $row->transactions;
         }
+
+        $transfersOut = $this->transferSums($user, 'from_bookmaker_id', 'amount_out');
+        $transfersIn = $this->transferSums($user, 'to_bookmaker_id', 'amount_in');
 
         $bookmakers = $user->bookmakers()->orderByDesc('is_active')->orderBy('name')->get();
 
@@ -58,8 +60,34 @@ final class BankrollQuery
             isActive: $bookmaker->is_active,
             deposits: $sums[$bookmaker->id]['deposits'] ?? 0,
             withdrawals: $sums[$bookmaker->id]['withdrawals'] ?? 0,
-            transactions: $sums[$bookmaker->id]['transactions'] ?? 0,
+            type: $bookmaker->type,
+            countsInTotal: $bookmaker->counts_in_total,
+            transfersIn: $transfersIn[$bookmaker->id] ?? 0,
+            transfersOut: $transfersOut[$bookmaker->id] ?? 0,
         ))->all());
+    }
+
+    /**
+     * The sum of one side of the user's transfers per account, aggregated in SQL.
+     *
+     * @param  'from_bookmaker_id'|'to_bookmaker_id'  $account
+     * @param  'amount_out'|'amount_in'  $amount
+     * @return array<int, int> minor units of each account's currency, by account id
+     */
+    private function transferSums(User $user, string $account, string $amount): array
+    {
+        $sums = [];
+
+        $rows = $user->bankrollTransfers()->getQuery()->toBase()
+            ->selectRaw("{$account} as bookmaker_id, sum({$amount}) as total")
+            ->groupBy($account)
+            ->get();
+
+        foreach ($rows as $row) {
+            $sums[(int) $row->bookmaker_id] = (int) $row->total;
+        }
+
+        return $sums;
     }
 
     /**

@@ -2,6 +2,7 @@
 
 namespace Tests\Unit\Domain\Bankroll;
 
+use App\Domain\AccountType;
 use App\Domain\Bankroll\Bankroll;
 use App\Domain\Bankroll\BankrollBet;
 use App\Domain\Bankroll\BankrollCalculator;
@@ -16,7 +17,7 @@ class BankrollCalculatorTest extends TestCase
 {
     public function test_deposits_and_withdrawals_only_500_minus_120_is_380(): void
     {
-        $row = $this->calculate([$this->account(1, deposits: 50000, withdrawals: 12000, transactions: 3)])->rows[0];
+        $row = $this->calculate([$this->account(1, deposits: 50000, withdrawals: 12000)])->rows[0];
 
         $this->assertSame(50000, $row->deposits);
         $this->assertSame(12000, $row->withdrawals);
@@ -35,7 +36,7 @@ class BankrollCalculatorTest extends TestCase
      */
     public function test_settled_bets_add_their_stored_profit(): void
     {
-        $row = $this->calculate([$this->account(1, deposits: 10000, transactions: 1)], [
+        $row = $this->calculate([$this->account(1, deposits: 10000)], [
             $this->settled(1, 1000, 1100, factor: '2.1'),
             $this->settled(1, 2000, -2000, factor: '0'),
             $this->settled(1, 500, 0, factor: '1'),
@@ -56,7 +57,7 @@ class BankrollCalculatorTest extends TestCase
      */
     public function test_an_open_cash_bet_reduces_the_balance_and_an_open_free_bet_does_not(): void
     {
-        $row = $this->calculate([$this->account(1, deposits: 10000, transactions: 1)], [
+        $row = $this->calculate([$this->account(1, deposits: 10000)], [
             $this->open(1, 2500),
             $this->open(1, 1000, isFreeBet: true),
         ])->rows[0];
@@ -99,7 +100,7 @@ class BankrollCalculatorTest extends TestCase
     {
         $bankroll = $this->calculate([
             $this->account(1, isActive: false),
-            $this->account(2, isActive: false, deposits: 1000, transactions: 1),
+            $this->account(2, isActive: false, deposits: 1000),
             $this->account(3, isActive: false),
         ], [$this->open(3, 500)]);
 
@@ -119,9 +120,9 @@ class BankrollCalculatorTest extends TestCase
     public function test_the_total_converts_bets_with_their_own_rate_and_balances_with_the_current_rate(): void
     {
         $bankroll = $this->calculate([
-            $this->account(1, deposits: 10000, transactions: 1),
-            $this->account(2, Currency::Gbp, '1.20', deposits: 5000, transactions: 1),
-            $this->account(3, Currency::Dkk, '0.1345', withdrawals: 1000, transactions: 1),
+            $this->account(1, deposits: 10000),
+            $this->account(2, Currency::Gbp, '1.20', deposits: 5000),
+            $this->account(3, Currency::Dkk, '0.1345', withdrawals: 1000),
         ], [
             $this->settled(1, 2000, 2200, factor: '2.1'),
             $this->settled(2, 1000, -1000, factor: '0', currency: Currency::Gbp, rate: '1.15'),
@@ -151,7 +152,7 @@ class BankrollCalculatorTest extends TestCase
      */
     public function test_a_bookmaker_with_bets_in_more_than_one_currency_is_shown_in_the_base_currency(): void
     {
-        $bankroll = $this->calculate([$this->account(2, Currency::Gbp, '1.20', deposits: 5000, transactions: 1)], [
+        $bankroll = $this->calculate([$this->account(2, Currency::Gbp, '1.20', deposits: 5000)], [
             $this->settled(2, 1000, 1000, factor: '2', currency: Currency::Gbp, rate: '1.15'),
             $this->open(2, 2000),
         ]);
@@ -169,6 +170,133 @@ class BankrollCalculatorTest extends TestCase
     }
 
     /**
+     * Deposit €500 at Unibet, then move €200 to the Skrill wallet: Unibet 300, Skrill 200,
+     * and the total stays 500.
+     */
+    public function test_a_transfer_in_one_currency_moves_money_between_accounts_and_keeps_the_total(): void
+    {
+        $bankroll = $this->calculate([
+            $this->account(1, deposits: 50000, transfersOut: 20000),
+            $this->account(2, type: AccountType::Wallet, transfersIn: 20000),
+        ]);
+
+        [$unibet, $skrill] = $bankroll->rows;
+
+        $this->assertSame([30000, 0, 20000], [$unibet->figures->balance, $unibet->transfersIn, $unibet->transfersOut]);
+        $this->assertSame([20000, 20000, 0], [$skrill->figures->balance, $skrill->transfersIn, $skrill->transfersOut]);
+        $this->assertSame(AccountType::Wallet, $skrill->type);
+        $this->assertTrue($skrill->hasActivity());
+        $this->assertSame(50000, $bankroll->total->balance);
+    }
+
+    /**
+     * Deposit €500 at Unibet, then move €100 out of it, which arrives as £85 at Bet365 (GBP,
+     * now 1.20). Unibet €400, Bet365 £85 = €102 at today's rate, so the total is €502: it
+     * values money held now at current rates, not at the transfer's rate.
+     */
+    public function test_a_transfer_between_two_currencies_uses_each_accounts_own_amount(): void
+    {
+        $bankroll = $this->calculate([
+            $this->account(1, deposits: 50000, transfersOut: 10000),
+            $this->account(2, Currency::Gbp, '1.20', transfersIn: 8500),
+        ]);
+
+        [$unibet, $bet365] = $bankroll->rows;
+
+        $this->assertSame([40000, Currency::Eur], [$unibet->figures->balance, $unibet->figures->currency]);
+        $this->assertSame([8500, Currency::Gbp, 10200], [$bet365->figures->balance, $bet365->figures->currency, $bet365->balanceInBase]);
+        $this->assertSame(50200, $bankroll->total->balance);
+    }
+
+    /**
+     * A bookmaker with bets in another currency than its own is shown in the base
+     * currency; its transfers are then converted with its current rate, like deposits:
+     * £50 in at 1.20 = €60, plus a €10 profit, is €70.
+     */
+    public function test_a_row_in_the_base_currency_converts_its_transfers_with_the_current_rate(): void
+    {
+        $row = $this->calculate([$this->account(2, Currency::Gbp, '1.20', transfersIn: 5000)], [
+            $this->settled(2, 1000, 1000, factor: '2'),
+        ])->rows[0];
+
+        $this->assertTrue($row->inBaseCurrency);
+        $this->assertSame(6000, $row->transfersIn);
+        $this->assertSame(7000, $row->figures->balance);
+    }
+
+    /**
+     * Unibet €300 and the Skrill wallet €40 count; the virtual "Strategy A" with €50 shows
+     * its own balance but is left out: the total is €340. Ticking it puts it in: €390.
+     */
+    public function test_the_total_balance_leaves_out_accounts_that_dont_count(): void
+    {
+        $accounts = fn (bool $virtualCounts): array => [
+            $this->account(1, deposits: 30000),
+            $this->account(2, deposits: 4000, type: AccountType::Wallet),
+            $this->account(3, deposits: 5000, type: AccountType::Virtual, countsInTotal: $virtualCounts),
+        ];
+
+        $without = $this->calculate($accounts(false));
+        $virtual = $without->rows[2];
+
+        $this->assertFalse($virtual->countsInTotal);
+        $this->assertSame(AccountType::Virtual, $virtual->type);
+        $this->assertSame([5000, 5000], [$virtual->figures->balance, $virtual->balanceInBase]);
+        $this->assertSame(34000, $without->total->balance);
+
+        $this->assertSame(39000, $this->calculate($accounts(true))->total->balance);
+    }
+
+    /**
+     * Deposit €500 at Unibet and move €150 to "Strategy A", which doesn't count: Unibet
+     * €350, Strategy A €150, and the total drops by the €150 to €350. Moving €40 back
+     * raises it by €40.
+     */
+    public function test_a_transfer_between_a_counted_and_an_uncounted_account_changes_the_total_by_its_amount(): void
+    {
+        $bankroll = $this->calculate([
+            $this->account(1, deposits: 50000, transfersOut: 15000),
+            $this->account(2, type: AccountType::Virtual, transfersIn: 15000),
+        ]);
+
+        $this->assertSame([35000, 15000], [$bankroll->rows[0]->figures->balance, $bankroll->rows[1]->figures->balance]);
+        $this->assertSame(35000, $bankroll->total->balance);
+
+        $back = $this->calculate([
+            $this->account(1, deposits: 50000, transfersIn: 4000, transfersOut: 15000),
+            $this->account(2, type: AccountType::Virtual, transfersIn: 15000, transfersOut: 4000),
+        ]);
+
+        $this->assertSame(39000, $back->total->balance);
+    }
+
+    /**
+     * "Counts in total" is about the balance: a bookmaker left out of it still adds its
+     * bets to the total's bet figures, which stay equal to the Statistics page.
+     */
+    public function test_an_uncounted_bookmakers_bets_still_count_in_the_total_bet_figures(): void
+    {
+        $bankroll = $this->calculate([$this->account(1, deposits: 10000, countsInTotal: false)], [
+            $this->settled(1, 1000, 1100, factor: '2.1'),
+        ]);
+
+        $this->assertSame(11100, $bankroll->rows[0]->figures->balance);
+        $this->assertSame(0, $bankroll->total->balance);
+        $this->assertSame([1, 1000, 1100], [$bankroll->total->bets, $bankroll->total->turnover, $bankroll->total->profit]);
+    }
+
+    public function test_an_inactive_account_with_only_transfers_is_listed(): void
+    {
+        $bankroll = $this->calculate([
+            $this->account(1, isActive: false, transfersOut: 2500),
+            $this->account(2, isActive: false),
+        ]);
+
+        $this->assertSame([1], array_map(fn ($row): int => $row->bookmakerId, $bankroll->rows));
+        $this->assertSame(-2500, $bankroll->rows[0]->figures->balance);
+    }
+
+    /**
      * @param  list<BookmakerAccount>  $accounts
      * @param  list<BankrollBet>  $bets
      */
@@ -177,9 +305,31 @@ class BankrollCalculatorTest extends TestCase
         return (new BankrollCalculator(new StatisticsCalculator))->calculate($accounts, $bets, Currency::Eur);
     }
 
-    private function account(int $id, Currency $currency = Currency::Eur, string $rate = '1', bool $isActive = true, int $deposits = 0, int $withdrawals = 0, int $transactions = 0): BookmakerAccount
-    {
-        return new BookmakerAccount($id, "Bookmaker {$id}", $currency, $rate, $isActive, $deposits, $withdrawals, $transactions);
+    private function account(
+        int $id,
+        Currency $currency = Currency::Eur,
+        string $rate = '1',
+        bool $isActive = true,
+        int $deposits = 0,
+        int $withdrawals = 0,
+        AccountType $type = AccountType::Bookmaker,
+        ?bool $countsInTotal = null,
+        int $transfersIn = 0,
+        int $transfersOut = 0,
+    ): BookmakerAccount {
+        return new BookmakerAccount(
+            $id,
+            "Account {$id}",
+            $currency,
+            $rate,
+            $isActive,
+            $deposits,
+            $withdrawals,
+            $type,
+            $countsInTotal ?? $type->countsInTotalByDefault(),
+            $transfersIn,
+            $transfersOut,
+        );
     }
 
     private function settled(int $bookmakerId, int $stake, int $profit, string $factor, bool $isFreeBet = false, Currency $currency = Currency::Eur, string $rate = '1'): BankrollBet

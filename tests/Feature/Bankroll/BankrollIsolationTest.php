@@ -2,12 +2,16 @@
 
 namespace Tests\Feature\Bankroll;
 
+use App\Domain\Bankroll\BankrollQuery;
+use App\Domain\Bankroll\RecordTransfer;
 use App\Domain\TransactionType;
 use App\Livewire\Bankroll\Index;
 use App\Models\BankrollTransaction;
+use App\Models\BankrollTransfer;
 use App\Models\Bet;
 use App\Models\Bookmaker;
 use App\Models\User;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
 use Tests\TestCase;
@@ -103,5 +107,47 @@ class BankrollIsolationTest extends TestCase
         ]);
         $transaction->user()->associate($this->bob);
         $transaction->save();
+    }
+
+    public function test_another_users_transfer_cannot_be_edited_or_deleted(): void
+    {
+        $alicesWallet = Bookmaker::factory()->for($this->alice)->wallet()->create();
+        $alicesTransfer = BankrollTransfer::factory()->between($this->alicesBookmaker, $alicesWallet)->create();
+
+        $this->assertFalse($this->bob->can('update', $alicesTransfer));
+        $this->assertFalse($this->bob->can('delete', $alicesTransfer));
+        $this->assertTrue($this->alice->can('update', $alicesTransfer));
+        $this->assertTrue($this->alice->can('delete', $alicesTransfer));
+    }
+
+    public function test_another_users_transfers_never_reach_the_bankroll(): void
+    {
+        $bobsBook = $this->bob->bookmakers()->sole();
+        $alicesWallet = Bookmaker::factory()->for($this->alice)->wallet()->create(['name' => 'Alices Wallet']);
+        BankrollTransfer::factory()->between($this->alicesBookmaker, $alicesWallet, 98765)->create();
+
+        $bankroll = app(BankrollQuery::class)->bankroll($this->bob);
+
+        $this->assertSame([$bobsBook->id], array_map(fn ($row): int => $row->bookmakerId, $bankroll->rows));
+        $this->assertSame([0, 0, 0], [$bankroll->rows[0]->transfersIn, $bankroll->rows[0]->transfersOut, $bankroll->total->balance]);
+
+        $this->get(route('bankroll.index'))
+            ->assertOk()
+            ->assertDontSee('Alices Wallet')
+            ->assertDontSee('987.65');
+    }
+
+    public function test_a_transfer_cannot_move_money_to_or_from_another_users_account(): void
+    {
+        $bobsBook = $this->bob->bookmakers()->sole();
+
+        foreach ([[$bobsBook->id, $this->alicesBookmaker->id], [$this->alicesBookmaker->id, $bobsBook->id]] as [$fromId, $toId]) {
+            try {
+                app(RecordTransfer::class)->create($this->bob, $fromId, $toId, 1000, null, '2026-11-01');
+                $this->fail('The transfer was recorded.');
+            } catch (ModelNotFoundException) {
+                $this->assertDatabaseEmpty('bankroll_transfers');
+            }
+        }
     }
 }

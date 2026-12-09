@@ -212,6 +212,11 @@ PR; split into schema/domain and UI PRs when it is too big for one review.
         transfer between a counted and an uncounted account; a wallet or virtual
         account can't hold a bet (form, import, API); a transfer can't use another
         user's account; isolation.
+      - **4.10a done in PR #64**: design pass ("Account types (4.10)" in the spec: a `type` column
+        on `bookmakers`, transfers in their own `bankroll_transfers` table), schema,
+        `RecordTransfer`, balances and the bookmaker-only rule. Left for 4.10b: the
+        Accounts and Bankroll pages, demo data, and the bookmaker filters on the Bets
+        and Statistics pages (only bookmakers there).
 - [x] **4.11 Searchable lists.** Asked for by the owner. After an import the Teams and
       Competitions tabs on the Lists page hold hundreds of entries, with no way to find
       one.

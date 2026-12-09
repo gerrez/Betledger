@@ -149,7 +149,7 @@ final class RecordBet
      */
     private function betAttributes(User $user, BetData $data): array
     {
-        $bookmaker = $user->bookmakers()->findOrFail($data->bookmakerId);
+        $bookmaker = $user->bookmakers()->holdingBets()->findOrFail($data->bookmakerId);
         $totalOdds = Odds::total(array_map(fn (SelectionData $selection): string => $selection->odds, $data->selections));
 
         return [

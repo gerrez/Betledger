@@ -2,8 +2,10 @@
 
 namespace App\Domain\Bankroll;
 
+use App\Domain\AccountType;
+
 /**
- * One bookmaker's row of the bankroll: its figures in its own currency, or in the base
+ * One account's row of the bankroll: its figures in its own currency, or in the base
  * currency when its bets are in another currency than its own (`$inBaseCurrency`).
  */
 final readonly class BookmakerBankroll
@@ -17,14 +19,25 @@ final readonly class BookmakerBankroll
         public int $deposits,
         /** Sum of withdrawals, in the figures' currency. */
         public int $withdrawals,
-        /** Whether the row is shown in the base currency instead of the bookmaker's own. */
+        /** Whether the row is shown in the base currency instead of the account's own. */
         public bool $inBaseCurrency,
-        /** The balance in the base currency, as it counts in the total balance. */
+        /** The balance in the base currency, as it would count in the total balance. */
         public int $balanceInBase,
+        public AccountType $type,
+        /** Whether the balance is part of the total balance ("Not in total" when not). */
+        public bool $countsInTotal,
+        /** Sum of what transfers put into the account, in the figures' currency. */
+        public int $transfersIn,
+        /** Sum of what transfers took out of the account, in the figures' currency. */
+        public int $transfersOut,
     ) {}
 
     public function hasActivity(): bool
     {
-        return $this->figures->bets > 0 || $this->deposits > 0 || $this->withdrawals > 0;
+        return $this->figures->bets > 0
+            || $this->deposits > 0
+            || $this->withdrawals > 0
+            || $this->transfersIn > 0
+            || $this->transfersOut > 0;
     }
 }

@@ -291,6 +291,29 @@ class ImportTest extends TestCase
         $this->preview($user, $inactive)->assertHasErrors(['bookmaker' => 'exists']);
     }
 
+    public function test_bets_cannot_be_imported_to_a_wallet_or_virtual_account(): void
+    {
+        $user = User::factory()->create();
+        Bookmaker::factory()->for($user)->create(['name' => 'Unibet']);
+        $wallet = Bookmaker::factory()->for($user)->wallet()->create(['name' => 'Skrill']);
+        $virtual = Bookmaker::factory()->for($user)->virtual()->create(['name' => 'Strategy A']);
+
+        $this->actingAs($user);
+
+        Livewire::test(Import::class)
+            ->assertSee('Unibet')
+            ->assertDontSee('Skrill')
+            ->assertDontSee('Strategy A');
+
+        $this->preview($user, $wallet)->assertHasErrors(['bookmaker' => 'exists']);
+        $this->preview($user, $virtual)
+            ->assertHasErrors(['bookmaker' => 'exists'])
+            ->call('import')
+            ->assertHasErrors(['bookmaker' => 'exists']);
+
+        $this->assertSame(0, Bet::query()->count());
+    }
+
     public function test_list_entries_and_imported_orders_are_per_user(): void
     {
         $other = User::factory()->create();

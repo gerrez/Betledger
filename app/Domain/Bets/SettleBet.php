@@ -15,7 +15,9 @@ use InvalidArgumentException;
  * Apply selection results to a bet by the settlement rules in docs/spec.md: status,
  * payout, profit and settlement date follow from the results, settling is reversible,
  * and a settled bet's payout can be replaced with the amount the bookmaker actually
- * paid until a result changes. Callers authorize the user first (BetPolicy::update).
+ * paid until a result changes. An open bet can be cashed out, which settles it with the
+ * cash-out amount until the cash out is undone. Callers authorize the user first
+ * (BetPolicy::update).
  */
 final class SettleBet
 {
@@ -67,6 +69,10 @@ final class SettleBet
             throw new InvalidArgumentException('Only a settled bet can have a manual payout.');
         }
 
+        if ($bet->isCashedOut()) {
+            throw new InvalidArgumentException('A cashed-out bet pays its cash-out amount; change that instead.');
+        }
+
         $bet->profit = $this->calculator->profit($bet->stake, $payout, $bet->is_free_bet);
         $bet->payout = $payout;
         $bet->payout_is_manual = true;
@@ -84,16 +90,55 @@ final class SettleBet
     }
 
     /**
-     * Status, payout, profit and settlement date from the selections' results, discarding
-     * a manual payout. A bet that becomes settled is settled now; one that was already
-     * settled keeps its settlement date; one that is no longer settled is open again.
+     * Cash out an open bet: it is settled now with the amount the bookmaker paid as its
+     * payout, and results set on its selections later don't change that. On a bet that
+     * is already cashed out, this changes the amount and keeps the settlement date.
+     *
+     * @param  int  $amount  minor units of the bet's currency, 0 or more
+     */
+    public function cashOut(Bet $bet, int $amount): Bet
+    {
+        if (! $bet->canBeCashedOut()) {
+            throw new InvalidArgumentException('Only an open bet can be cashed out.');
+        }
+
+        if ($amount < 0) {
+            throw new InvalidArgumentException('The cash-out amount cannot be negative.');
+        }
+
+        $bet->cash_out_amount = $amount;
+
+        return $this->recalculate($bet);
+    }
+
+    /**
+     * Undo a cash out: the bet is settled by its selections' results again, so it is
+     * open again unless they settle it.
+     */
+    public function undoCashOut(Bet $bet): Bet
+    {
+        if (! $bet->isCashedOut()) {
+            return $bet;
+        }
+
+        $bet->cash_out_amount = null;
+
+        return $this->recalculate($bet);
+    }
+
+    /**
+     * Status, payout, profit and settlement date from the cash out, or else from the
+     * selections' results, discarding a manual payout. A bet that becomes settled is
+     * settled now; one that was already settled keeps its settlement date; one that is
+     * no longer settled is open again.
      */
     public function recalculate(Bet $bet): Bet
     {
-        $legs = $bet->load('selections')->selections
+        // A cash out settles the bet whatever its results, so they aren't loaded for it.
+        $legs = $bet->isCashedOut() ? [] : $bet->load('selections')->selections
             ->map(fn (Selection $selection): Leg => new Leg($selection->odds, $selection->result))
             ->all();
-        $settlement = $this->calculator->settle($bet->stake, $bet->is_free_bet, array_values($legs));
+        $settlement = $this->calculator->settle($bet->stake, $bet->is_free_bet, array_values($legs), $bet->cash_out_amount);
 
         $bet->status = $settlement === null ? BetStatus::Open : BetStatus::Settled;
         $bet->settled_at = $settlement === null ? null : ($bet->settled_at ?? now());

@@ -62,6 +62,13 @@ final class RecordBets
     {
         $bet = $this->recordBet->handle($user, $imported->data);
 
+        // Directly rather than through SettleBet::cashOut(): the bet's results may have
+        // settled it since it was cashed out.
+        if ($imported->cashOutAmount !== null) {
+            $bet->cash_out_amount = $imported->cashOutAmount;
+            $this->settleBet->recalculate($bet);
+        }
+
         $bet->external_ref = $imported->externalRef;
         $bet->import_batch = $batchId;
 

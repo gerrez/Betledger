@@ -50,7 +50,7 @@ final class StatisticsQuery
     public function bets(User $user, StatisticsFilter $filter): array
     {
         $bets = $this->betFilter->filtered($user, $filter)->toBase()
-            ->select(['bets.id', 'bets.bookmaker_id', 'bets.tipster_id', 'bets.type', 'bets.stake', 'bets.exchange_rate', 'bets.is_free_bet', 'bets.total_odds', 'bets.status', 'bets.profit', 'bets.event_at'])
+            ->select(['bets.id', 'bets.bookmaker_id', 'bets.tipster_id', 'bets.type', 'bets.stake', 'bets.exchange_rate', 'bets.is_free_bet', 'bets.total_odds', 'bets.status', 'bets.profit', 'bets.cash_out_amount', 'bets.event_at'])
             ->orderBy('bets.id')
             ->get();
 
@@ -131,7 +131,7 @@ final class StatisticsQuery
         return new BetFigures(
             stake: (int) $bet->stake,
             profit: $isSettled ? (int) $bet->profit : null,
-            factor: $isSettled ? $this->calculator->factor($legs) : null,
+            factor: $isSettled ? $this->calculator->settle((int) $bet->stake, (bool) $bet->is_free_bet, $legs, $bet->cash_out_amount === null ? null : (int) $bet->cash_out_amount)?->factor : null,
             exchangeRate: $this->decimal($bet->exchange_rate, self::EXCHANGE_RATE_PLACES),
             type: BetType::from((string) $bet->type),
             isFreeBet: (bool) $bet->is_free_bet,

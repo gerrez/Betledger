@@ -132,7 +132,7 @@ final readonly class BetCard
         }
 
         return [
-            'label' => self::settledLabel($bet->selections, $undoable?->result),
+            'label' => $bet->isCashedOut() ? 'Cashed out' : self::settledLabel($bet->selections, $undoable?->result),
             'payout' => Money::format($bet->payout, $bet->currency),
             'profit' => Money::format($bet->profit, $bet->currency, signed: true),
             'tone' => match (true) {

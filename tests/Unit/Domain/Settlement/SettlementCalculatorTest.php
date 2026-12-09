@@ -281,4 +281,63 @@ class SettlementCalculatorTest extends TestCase
 
         (new SettlementCalculator)->profit(10000, -1, false);
     }
+
+    /**
+     * Stake 100.00: the cash-out amount is the payout, and the factor is the one that
+     * would pay it.
+     *
+     * @return array<string, array{bool, int, string, int}>
+     */
+    public static function cashOuts(): array
+    {
+        return [
+            'cash bet, for more than the stake' => [false, 15000, '1.5', 5000],
+            'cash bet, for less than the stake' => [false, 4250, '0.425', -5750],
+            'cash bet, for exactly the stake' => [false, 10000, '1', 0],
+            'cash bet, for nothing' => [false, 0, '0', -10000],
+            'cash bet, a third of the stake' => [false, 3333, '0.3333', -6667],
+            'free bet, for something' => [true, 4000, '1.4', 4000],
+            'free bet, for nothing' => [true, 0, '1', 0],
+        ];
+    }
+
+    #[DataProvider('cashOuts')]
+    public function test_a_cashed_out_bet_pays_the_cash_out_amount(bool $isFreeBet, int $amount, string $factor, int $profit): void
+    {
+        $settlement = (new SettlementCalculator)->cashOut(10000, $isFreeBet, $amount);
+
+        $this->assertSame($factor, $settlement->factor);
+        $this->assertSame($amount, $settlement->payout);
+        $this->assertSame($profit, $settlement->profit);
+    }
+
+    public function test_settling_a_cashed_out_bet_ignores_its_results(): void
+    {
+        $calculator = new SettlementCalculator;
+
+        $pending = $calculator->settle(10000, false, [new Leg('2.10', null)], 14250);
+        $lost = $calculator->settle(10000, false, [new Leg('2.10', SelectionResult::Lost)], 14250);
+
+        $this->assertEquals($calculator->cashOut(10000, false, 14250), $pending);
+        $this->assertEquals($pending, $lost);
+    }
+
+    public function test_the_factor_of_a_cash_out_is_not_rounded(): void
+    {
+        $this->assertSame('0.3333333333', (new SettlementCalculator)->cashOut(3, false, 1)->factor);
+    }
+
+    public function test_rejects_a_negative_cash_out_amount(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+
+        (new SettlementCalculator)->cashOut(10000, false, -1);
+    }
+
+    public function test_rejects_a_cash_out_of_a_stake_that_is_not_positive(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+
+        (new SettlementCalculator)->cashOut(0, false, 100);
+    }
 }

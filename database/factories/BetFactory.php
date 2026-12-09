@@ -125,6 +125,19 @@ class BetFactory extends Factory
     }
 
     /**
+     * A bet the user cashed out for this amount (minor units): settled with it as its
+     * payout, whatever its selections' results.
+     */
+    public function cashedOut(int $amount): static
+    {
+        return $this->afterCreating(function (Bet $bet) use ($amount): void {
+            $bet->cash_out_amount = $amount;
+
+            $this->syncWithSelections($bet);
+        });
+    }
+
+    /**
      * A settled bet: every selection gets the given result.
      */
     public function settled(SelectionResult $result = SelectionResult::Won): static
@@ -153,13 +166,13 @@ class BetFactory extends Factory
 
     /**
      * Derive the type, total odds, event date, status, payout, profit and settlement date
-     * from the bet's selections.
+     * from the bet's selections, or from its cash out.
      */
     private function syncWithSelections(Bet $bet): void
     {
         $selections = $bet->selections()->get();
         $legs = $selections->map(fn (Selection $selection) => new Leg($selection->odds, $selection->result))->all();
-        $settlement = (new SettlementCalculator)->settle($bet->stake, $bet->is_free_bet, $legs);
+        $settlement = (new SettlementCalculator)->settle($bet->stake, $bet->is_free_bet, $legs, $bet->cash_out_amount);
 
         $bet->type = BetType::forSelectionCount($selections->count());
         $bet->total_odds = Odds::total($selections->pluck('odds')->all());

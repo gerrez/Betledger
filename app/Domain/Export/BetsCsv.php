@@ -32,7 +32,10 @@ final class BetsCsv
     /** How instants are written: in UTC, to the second, e.g. "2026-11-23T14:05:00Z". */
     public const DATE_TIME_FORMAT = 'Y-m-d\TH:i:s\Z';
 
-    /** The columns, in order: the bet's fields first, then the selection's. */
+    /**
+     * The columns, in order: the bet's fields, then the selection's, then columns added
+     * later (ADDED_COLUMNS), which only ever go at the end.
+     */
     public const COLUMNS = [
         'bet_id',
         'external_ref',
@@ -66,6 +69,30 @@ final class BetsCsv
         'odds',
         'closing_odds',
         'result',
+        'cash_out_amount',
+    ];
+
+    /** The columns that belong to the selection; the others are the bet's, repeated on each of its rows. */
+    public const SELECTION_COLUMNS = [
+        'selection_position',
+        'sport',
+        'competition',
+        'market',
+        'teams',
+        'event_name',
+        'event_starts_at',
+        'pick',
+        'odds',
+        'closing_odds',
+        'result',
+    ];
+
+    /**
+     * Columns added after the 4.6 import was built, which older exports don't have: an
+     * import reads a missing one as empty.
+     */
+    public const ADDED_COLUMNS = [
+        'cash_out_amount',
     ];
 
     /**
@@ -89,10 +116,11 @@ final class BetsCsv
      */
     public function rows(Bet $bet): array
     {
-        $betFields = $this->betFields($bet);
+        // In column order once per bet; each selection's values then replace their slots.
+        $betFields = array_replace(array_fill_keys(self::COLUMNS, ''), $this->betFields($bet));
 
         return array_values($bet->selections->map(
-            fn (Selection $selection): array => array_values([...$betFields, ...$this->selectionFields($selection)]),
+            fn (Selection $selection): array => array_values(array_replace($betFields, $this->selectionFields($selection))),
         )->all());
     }
 
@@ -166,6 +194,7 @@ final class BetsCsv
             'tipster' => $bet->tipster->name ?? '',
             'tags' => self::names(array_values($bet->tags->map(fn (Tag $tag): string => $tag->name)->all())),
             'notes' => $bet->notes ?? '',
+            'cash_out_amount' => self::money($bet->cash_out_amount),
         ];
     }
 

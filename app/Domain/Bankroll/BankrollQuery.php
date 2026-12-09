@@ -97,7 +97,7 @@ final class BankrollQuery
     {
         $bets = $user->bets()
             ->with('selections:id,bet_id,odds,result')
-            ->get(['id', 'bookmaker_id', 'type', 'stake', 'currency', 'exchange_rate', 'is_free_bet', 'total_odds', 'status', 'settled_at', 'profit']);
+            ->get(['id', 'bookmaker_id', 'type', 'stake', 'currency', 'exchange_rate', 'is_free_bet', 'total_odds', 'status', 'settled_at', 'profit', 'cash_out_amount']);
 
         return array_values($bets->map(function (Bet $bet): BankrollBet {
             $settled = $bet->isSettled();
@@ -108,7 +108,7 @@ final class BankrollQuery
                 currency: $bet->currency,
                 stake: $bet->stake,
                 profit: $settled ? $bet->profit : null,
-                factor: $settled ? $this->settlement->factor($legs) : null,
+                factor: $settled ? $this->settlement->settle($bet->stake, $bet->is_free_bet, $legs, $bet->cash_out_amount)?->factor : null,
                 exchangeRate: $bet->exchange_rate,
                 type: $bet->type,
                 isFreeBet: $bet->is_free_bet,

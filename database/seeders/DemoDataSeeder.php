@@ -163,6 +163,13 @@ class DemoDataSeeder extends Seeder
             $leg('Liverpool', 'Chelsea', 'Premier League', '1X2', 'Liverpool', '1.65', SelectionResult::Won, 1),
             $leg('Jannik Sinner', 'Carlos Alcaraz', 'US Open', '1X2', 'Jannik Sinner', '2.20', null, -2),
         ]);
+        // Cashed out after the first leg won, for less than the full win would have paid
+        // (2.00 × 1.75 = €70.00); the second leg is still to be played.
+        $cashedOut = $this->placeBet($unibet, 2000, daysAgo: 2, selections: [
+            $leg('Real Madrid', 'Liverpool', 'Champions League', '1X2', 'Real Madrid', '2.00', SelectionResult::Won, 2),
+            $leg('Carlos Alcaraz', 'Jannik Sinner', 'US Open', '1X2', 'Carlos Alcaraz', '1.75', null, 0),
+        ]);
+        app(SettleBet::class)->cashOut($cashedOut, 5240);
         $this->placeBet($unibet, 2000, daysAgo: 0, tags: [$tags['value']], probability: '56.5', selections: [
             $leg('Arsenal', 'Liverpool', 'Premier League', 'Over/Under', 'Over 2.5', '1.90', null, -3),
         ]);

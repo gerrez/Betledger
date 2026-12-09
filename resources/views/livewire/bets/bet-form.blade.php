@@ -27,8 +27,13 @@
 
             @if ($settlement !== null)
                 <section class="flex flex-col gap-1 rounded-[18px] border border-line bg-surface p-4 text-sm">
-                    <p class="text-[15px] font-medium">Settled · payout {{ $settlement['payout'] }} · profit {{ $settlement['profit'] }}</p>
-                    <p class="text-muted">Changing the stake, odds, results or selections settles the bet again when you save.</p>
+                    @if ($settlement['isCashedOut'])
+                        <p class="text-[15px] font-medium">Cashed out · payout {{ $settlement['payout'] }} · profit {{ $settlement['profit'] }}</p>
+                        <p class="text-muted">Results don't change the payout of a cashed-out bet. Changing the stake or free bet changes its profit.</p>
+                    @else
+                        <p class="text-[15px] font-medium">Settled · payout {{ $settlement['payout'] }} · profit {{ $settlement['profit'] }}</p>
+                        <p class="text-muted">Changing the stake, odds, results or selections settles the bet again when you save.</p>
+                    @endif
                     @if ($settlement['isManual'])
                         <p class="mt-1 font-medium text-loss">You entered this payout yourself. Changing the stake, free bet, odds, results or selections replaces it with the calculated payout.</p>
                     @endif

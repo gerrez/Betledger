@@ -40,6 +40,7 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $settled_at
  * @property int|null $payout minor units
  * @property bool $payout_is_manual
+ * @property int|null $cash_out_amount minor units: what the bookmaker paid when the user cashed the bet out; null while it isn't cashed out
  * @property int|null $profit minor units
  * @property string|null $notes
  * @property string|null $external_ref where an imported bet came from ("sportmarket:<Order Id>"), unique per user (deleted bets included)
@@ -126,6 +127,7 @@ class Bet extends Model
             'payout' => 'integer',
             'payout_is_manual' => 'boolean',
             'profit' => 'integer',
+            'cash_out_amount' => 'integer',
         ];
     }
 
@@ -174,6 +176,24 @@ class Bet extends Model
     public function isSettled(): bool
     {
         return $this->status === BetStatus::Settled;
+    }
+
+    /**
+     * Whether the user cashed the bet out: it is settled with the cash-out amount as its
+     * payout, whatever its selections' results.
+     */
+    public function isCashedOut(): bool
+    {
+        return $this->cash_out_amount !== null;
+    }
+
+    /**
+     * Whether the bet can be cashed out, or its cash-out amount changed: it is open, or
+     * already cashed out. A bet its results settled can't be.
+     */
+    public function canBeCashedOut(): bool
+    {
+        return ! $this->isSettled() || $this->isCashedOut();
     }
 
     /**

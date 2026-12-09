@@ -86,12 +86,13 @@ class BetsCsvTest extends TestCase
         $this->assertSame('', BetsCsv::names([]));
     }
 
-    public function test_the_header_lists_bet_fields_then_selection_fields(): void
+    public function test_the_header_lists_bet_fields_then_selection_fields_then_added_columns(): void
     {
         $header = BetsCsv::header();
 
         $this->assertSame('bet_id', $header[0]);
-        $this->assertSame('result', $header[count($header) - 1]);
+        $this->assertSame('result', $header[array_search('selection_position', $header, true) + count(BetsCsv::SELECTION_COLUMNS) - 1]);
+        $this->assertSame(BetsCsv::ADDED_COLUMNS, array_slice($header, -count(BetsCsv::ADDED_COLUMNS)));
         $this->assertSame(array_values(array_unique($header)), $header);
         $this->assertLessThan(array_search('selection_position', $header, true), array_search('notes', $header, true));
     }
@@ -156,7 +157,30 @@ class BetsCsvTest extends TestCase
             'odds' => '2.1',
             'closing_odds' => '1.95',
             'result' => 'won',
+            'cash_out_amount' => '',
         ], array_combine(BetsCsv::header(), $rows[0]));
+    }
+
+    public function test_a_cashed_out_bet_has_its_cash_out_amount_and_pending_results(): void
+    {
+        $bet = $this->bet([
+            'stake' => 10000,
+            'status' => BetStatus::Settled,
+            'settled_at' => Carbon::parse('2026-11-22 20:40:00', 'UTC'),
+            'payout' => 14250,
+            'profit' => 4250,
+            'cash_out_amount' => 14250,
+        ]);
+        $bet->setRelation('selections', new Collection([$this->selection()]));
+
+        $row = array_combine(BetsCsv::header(), (new BetsCsv(Currency::Eur))->rows($bet)[0]);
+
+        $this->assertSame('settled', $row['status']);
+        $this->assertSame('142.50', $row['payout']);
+        $this->assertSame('no', $row['payout_is_manual']);
+        $this->assertSame('42.50', $row['profit']);
+        $this->assertSame('', $row['result']);
+        $this->assertSame('142.50', $row['cash_out_amount']);
     }
 
     public function test_an_open_bet_has_no_settlement_values_and_empty_optional_fields(): void

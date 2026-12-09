@@ -137,11 +137,12 @@ final class BetLedgerImport
             throw $this->invalid($first, 'bet_value must be a percentage above 0, like 104.5.');
         }
 
+        $cashOutAmount = $this->cashOutAmount($first);
         $settlement = $this->calculator->settle($stake, $isFreeBet, array_map(
             fn (SelectionData $selection): Leg => new Leg($selection->odds, $selection->result),
             $selections,
-        ));
-        $manualPayout = $this->manualPayout($first, $settlement !== null);
+        ), $cashOutAmount);
+        $manualPayout = $this->manualPayout($first, $settlement !== null, $cashOutAmount !== null);
         $externalRef = $this->limited($first, 'external_ref', self::MAX_LENGTH);
 
         $data = new BetData(
@@ -164,6 +165,7 @@ final class BetLedgerImport
             externalRef: $externalRef,
             settledAt: $settlement === null ? null : $this->dateTime($first, 'settled_at'),
             manualPayout: $manualPayout,
+            cashOutAmount: $cashOutAmount,
             profit: match (true) {
                 $settlement === null => null,
                 $manualPayout !== null => $this->calculator->profit($stake, $manualPayout, $isFreeBet),
@@ -182,7 +184,7 @@ final class BetLedgerImport
     private function assertSameBetColumns(array $rows): void
     {
         $first = $rows[0];
-        $betColumns = array_slice(BetsCsv::COLUMNS, 0, (int) array_search('selection_position', BetsCsv::COLUMNS, true));
+        $betColumns = array_diff(BetsCsv::COLUMNS, BetsCsv::SELECTION_COLUMNS);
 
         foreach (array_slice($rows, 1) as $row) {
             foreach ($betColumns as $column) {
@@ -281,14 +283,38 @@ final class BetLedgerImport
     }
 
     /**
+     * What the bookmaker paid when the bet was cashed out, or null when it wasn't.
+     *
+     * @throws InvalidBet
+     */
+    private function cashOutAmount(FileRow $row): ?int
+    {
+        $amount = $row->optional('cash_out_amount');
+
+        if ($amount === null) {
+            return null;
+        }
+
+        if (! Money::isValidPayout($amount)) {
+            throw $this->invalid($row, 'cash_out_amount must be an amount of 0 or more, like 42.50.');
+        }
+
+        return Money::toMinorUnits($amount);
+    }
+
+    /**
      * The payout the file says was entered by hand, or null when it was calculated.
      *
      * @throws InvalidBet
      */
-    private function manualPayout(FileRow $row, bool $isSettled): ?int
+    private function manualPayout(FileRow $row, bool $isSettled, bool $isCashedOut): ?int
     {
         if (! $this->boolean($row, 'payout_is_manual')) {
             return null;
+        }
+
+        if ($isCashedOut) {
+            throw $this->invalid($row, 'payout_is_manual is yes, but the bet was cashed out (its payout is cash_out_amount).');
         }
 
         if (! $isSettled) {

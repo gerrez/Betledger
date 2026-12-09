@@ -32,7 +32,10 @@ final class BetsCsv
     /** How instants are written: in UTC, to the second, e.g. "2026-11-23T14:05:00Z". */
     public const DATE_TIME_FORMAT = 'Y-m-d\TH:i:s\Z';
 
-    /** The columns, in order: the bet's fields first, then the selection's. */
+    /**
+     * The columns, in order: the bet's fields, then the selection's, then columns added
+     * later (ADDED_COLUMNS), which only ever go at the end.
+     */
     public const COLUMNS = [
         'bet_id',
         'external_ref',
@@ -113,13 +116,12 @@ final class BetsCsv
      */
     public function rows(Bet $bet): array
     {
-        $betFields = $this->betFields($bet);
+        // In column order once per bet; each selection's values then replace their slots.
+        $betFields = array_replace(array_fill_keys(self::COLUMNS, ''), $this->betFields($bet));
 
-        return array_values($bet->selections->map(function (Selection $selection) use ($betFields): array {
-            $fields = [...$betFields, ...$this->selectionFields($selection)];
-
-            return array_map(fn (string $column): string => $fields[$column], self::COLUMNS);
-        })->all());
+        return array_values($bet->selections->map(
+            fn (Selection $selection): array => array_values(array_replace($betFields, $this->selectionFields($selection))),
+        )->all());
     }
 
     /**

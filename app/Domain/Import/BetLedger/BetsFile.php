@@ -53,6 +53,8 @@ final class BetsFile
 
         $rows = [];
         $line = 2;
+        // Columns an older export doesn't have read as empty.
+        $addedColumns = array_fill_keys(BetsCsv::ADDED_COLUMNS, '');
 
         while (($record = self::readRecord($stream)) !== null) {
             $startLine = $line;
@@ -67,7 +69,7 @@ final class BetsFile
             }
 
             $values = [
-                ...array_fill_keys(BetsCsv::ADDED_COLUMNS, ''),
+                ...$addedColumns,
                 ...array_map(fn (int $position): string => trim((string) $record[$position]), $positions),
             ];
             // Notes are kept exactly as exported, line breaks and spaces at the ends included.
@@ -99,10 +101,10 @@ final class BetsFile
         foreach (BetsCsv::COLUMNS as $name) {
             $position = array_search($name, $header, true);
 
-            if ($position === false && ! in_array($name, BetsCsv::ADDED_COLUMNS, true)) {
-                $missing[] = $name;
-            } elseif ($position !== false) {
+            if ($position !== false) {
                 $positions[$name] = $position;
+            } elseif (! in_array($name, BetsCsv::ADDED_COLUMNS, true)) {
+                $missing[] = $name;
             }
         }
 

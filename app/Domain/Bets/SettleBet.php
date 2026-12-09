@@ -98,7 +98,7 @@ final class SettleBet
      */
     public function cashOut(Bet $bet, int $amount): Bet
     {
-        if ($bet->isSettled() && ! $bet->isCashedOut()) {
+        if (! $bet->canBeCashedOut()) {
             throw new InvalidArgumentException('Only an open bet can be cashed out.');
         }
 
@@ -134,12 +134,11 @@ final class SettleBet
      */
     public function recalculate(Bet $bet): Bet
     {
-        $legs = $bet->load('selections')->selections
+        // A cash out settles the bet whatever its results, so they aren't loaded for it.
+        $legs = $bet->isCashedOut() ? [] : $bet->load('selections')->selections
             ->map(fn (Selection $selection): Leg => new Leg($selection->odds, $selection->result))
             ->all();
-        $settlement = $bet->cash_out_amount === null
-            ? $this->calculator->settle($bet->stake, $bet->is_free_bet, array_values($legs))
-            : $this->calculator->cashOut($bet->stake, $bet->is_free_bet, $bet->cash_out_amount);
+        $settlement = $this->calculator->settle($bet->stake, $bet->is_free_bet, array_values($legs), $bet->cash_out_amount);
 
         $bet->status = $settlement === null ? BetStatus::Open : BetStatus::Settled;
         $bet->settled_at = $settlement === null ? null : ($bet->settled_at ?? now());

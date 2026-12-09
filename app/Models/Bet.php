@@ -188,6 +188,15 @@ class Bet extends Model
     }
 
     /**
+     * Whether the bet can be cashed out, or its cash-out amount changed: it is open, or
+     * already cashed out. A bet its results settled can't be.
+     */
+    public function canBeCashedOut(): bool
+    {
+        return ! $this->isSettled() || $this->isCashedOut();
+    }
+
+    /**
      * The day a deleted bet is pruned: DAYS_KEPT_DELETED days after it was deleted.
      */
     public function prunedAt(): ?Carbon

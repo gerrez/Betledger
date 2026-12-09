@@ -311,6 +311,17 @@ class SettlementCalculatorTest extends TestCase
         $this->assertSame($profit, $settlement->profit);
     }
 
+    public function test_settling_a_cashed_out_bet_ignores_its_results(): void
+    {
+        $calculator = new SettlementCalculator;
+
+        $pending = $calculator->settle(10000, false, [new Leg('2.10', null)], 14250);
+        $lost = $calculator->settle(10000, false, [new Leg('2.10', SelectionResult::Lost)], 14250);
+
+        $this->assertEquals($calculator->cashOut(10000, false, 14250), $pending);
+        $this->assertEquals($pending, $lost);
+    }
+
     public function test_the_factor_of_a_cash_out_is_not_rounded(): void
     {
         $this->assertSame('0.3333333333', (new SettlementCalculator)->cashOut(3, false, 1)->factor);

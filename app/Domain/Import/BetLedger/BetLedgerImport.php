@@ -138,12 +138,10 @@ final class BetLedgerImport
         }
 
         $cashOutAmount = $this->cashOutAmount($first);
-        $settlement = $cashOutAmount === null
-            ? $this->calculator->settle($stake, $isFreeBet, array_map(
-                fn (SelectionData $selection): Leg => new Leg($selection->odds, $selection->result),
-                $selections,
-            ))
-            : $this->calculator->cashOut($stake, $isFreeBet, $cashOutAmount);
+        $settlement = $this->calculator->settle($stake, $isFreeBet, array_map(
+            fn (SelectionData $selection): Leg => new Leg($selection->odds, $selection->result),
+            $selections,
+        ), $cashOutAmount);
         $manualPayout = $this->manualPayout($first, $settlement !== null, $cashOutAmount !== null);
         $externalRef = $this->limited($first, 'external_ref', self::MAX_LENGTH);
 

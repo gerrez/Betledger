@@ -108,7 +108,7 @@ final class BankrollQuery
                 currency: $bet->currency,
                 stake: $bet->stake,
                 profit: $settled ? $bet->profit : null,
-                factor: $settled ? $this->settlement->settledFactor($bet->stake, $bet->is_free_bet, $bet->cash_out_amount, $legs) : null,
+                factor: $settled ? $this->settlement->settle($bet->stake, $bet->is_free_bet, $legs, $bet->cash_out_amount)?->factor : null,
                 exchangeRate: $bet->exchange_rate,
                 type: $bet->type,
                 isFreeBet: $bet->is_free_bet,

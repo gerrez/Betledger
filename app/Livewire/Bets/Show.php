@@ -136,15 +136,7 @@ class Show extends Component
         $this->payout = Decimal::fromInput($this->payout);
 
         $this->validate([
-            'payout' => [
-                'required',
-                'string',
-                function (string $attribute, mixed $value, Closure $fail): void {
-                    if (! is_string($value) || ! Money::isValidPayout($value)) {
-                        $fail('Enter the amount paid, like 389.50 (0 or more).');
-                    }
-                },
-            ],
+            'payout' => ['required', 'string', self::amountPaidRule('389.50')],
         ], [
             'payout.required' => 'Enter the amount the bookmaker paid.',
         ]);
@@ -177,7 +169,7 @@ class Show extends Component
     {
         Gate::authorize('update', $this->bet);
 
-        if ($this->bet->isSettled() && ! $this->bet->isCashedOut()) {
+        if (! $this->bet->canBeCashedOut()) {
             return;
         }
 
@@ -202,22 +194,14 @@ class Show extends Component
         $this->cashOutAmount = Decimal::fromInput($this->cashOutAmount);
 
         $this->validate([
-            'cashOutAmount' => [
-                'required',
-                'string',
-                function (string $attribute, mixed $value, Closure $fail): void {
-                    if (! is_string($value) || ! Money::isValidPayout($value)) {
-                        $fail('Enter the amount paid, like 42.50 (0 or more).');
-                    }
-                },
-            ],
+            'cashOutAmount' => ['required', 'string', self::amountPaidRule('42.50')],
         ], [
             'cashOutAmount.required' => 'Enter the amount the bookmaker paid for the cash out.',
         ]);
 
         $this->editingCashOut = false;
 
-        if ($this->bet->isSettled() && ! $this->bet->isCashedOut()) {
+        if (! $this->bet->canBeCashedOut()) {
             return;
         }
 
@@ -302,6 +286,21 @@ class Show extends Component
         return view('livewire.bets.show', [
             'detail' => BetDetail::fromBet($this->bet, $this->user()->base_currency, $calculator, $this->user()->localTime()),
         ]);
+    }
+
+    /**
+     * An amount the bookmaker paid (a manual payout or a cash out): 0 or more, two
+     * decimals at most.
+     *
+     * @param  string  $example  shown in the message, like "42.50"
+     */
+    private static function amountPaidRule(string $example): Closure
+    {
+        return function (string $attribute, mixed $value, Closure $fail) use ($example): void {
+            if (! is_string($value) || ! Money::isValidPayout($value)) {
+                $fail("Enter the amount paid, like {$example} (0 or more).");
+            }
+        };
     }
 
     /**

@@ -172,9 +172,7 @@ class BetFactory extends Factory
     {
         $selections = $bet->selections()->get();
         $legs = $selections->map(fn (Selection $selection) => new Leg($selection->odds, $selection->result))->all();
-        $settlement = $bet->cash_out_amount === null
-            ? (new SettlementCalculator)->settle($bet->stake, $bet->is_free_bet, $legs)
-            : (new SettlementCalculator)->cashOut($bet->stake, $bet->is_free_bet, $bet->cash_out_amount);
+        $settlement = (new SettlementCalculator)->settle($bet->stake, $bet->is_free_bet, $legs, $bet->cash_out_amount);
 
         $bet->type = BetType::forSelectionCount($selections->count());
         $bet->total_odds = Odds::total($selections->pluck('odds')->all());

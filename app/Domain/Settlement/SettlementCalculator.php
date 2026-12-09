@@ -61,13 +61,19 @@ final class SettlementCalculator
     }
 
     /**
-     * Settle a bet, or return null when it is not settled yet.
+     * Settle a bet, or return null when it is not settled yet. A bet the user cashed out
+     * is settled by its cash out, whatever its selections' results.
      *
      * @param  int  $stake  minor units
      * @param  list<Leg>  $legs
+     * @param  int|null  $cashOutAmount  minor units, null when the bet isn't cashed out
      */
-    public function settle(int $stake, bool $isFreeBet, array $legs): ?Settlement
+    public function settle(int $stake, bool $isFreeBet, array $legs, ?int $cashOutAmount = null): ?Settlement
     {
+        if ($cashOutAmount !== null) {
+            return $this->cashOut($stake, $isFreeBet, $cashOutAmount);
+        }
+
         $this->assertValidStake($stake);
         $factor = $this->factor($legs);
 
@@ -96,19 +102,6 @@ final class SettlementCalculator
         $ratio = Decimal::divide((string) $amount, (string) $stake);
 
         return new Settlement(Decimal::normalize($isFreeBet ? Decimal::add('1', $ratio) : $ratio), $amount, $profit);
-    }
-
-    /**
-     * A bet's factor as settled: the cash out's when it was cashed out, else the one its
-     * selections' results give (null while they don't settle it).
-     *
-     * @param  int  $stake  minor units
-     * @param  int|null  $cashOutAmount  minor units, null when the bet isn't cashed out
-     * @param  list<Leg>  $legs
-     */
-    public function settledFactor(int $stake, bool $isFreeBet, ?int $cashOutAmount, array $legs): ?string
-    {
-        return $cashOutAmount === null ? $this->factor($legs) : $this->cashOut($stake, $isFreeBet, $cashOutAmount)->factor;
     }
 
     /**

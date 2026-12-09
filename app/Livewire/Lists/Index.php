@@ -26,10 +26,22 @@ use Livewire\Component;
 class Index extends Component
 {
     /**
+     * The longest search term that is used; the rest is ignored.
+     */
+    public const MAX_SEARCH_LENGTH = 100;
+
+    /**
      * The open tab, a ListType value.
      */
     #[Url]
     public string $list = 'sports';
+
+    /**
+     * Narrows the open list to the entries whose name contains this, ignoring case. Kept
+     * in the URL and, like the open tab, when switching tabs.
+     */
+    #[Url]
+    public string $search = '';
 
     public bool $showRename = false;
 
@@ -143,7 +155,11 @@ class Index extends Component
         $query = $type->entries($this->user());
         $deletedBetIds = $type->deletedBetIds($this->user());
 
+        $term = $this->searchTerm();
+        $total = $query->count();
+
         $entries = $query
+            ->when($term !== '', fn ($query) => $query->whereRaw("LOWER(name) LIKE ? ESCAPE '!'", [self::containsPattern($term)]))
             ->withExists($query->getRelated()::usageRelations())
             ->when($type->isPerSport(), fn ($query) => $query->with('sport'))
             ->orderBy('name')
@@ -153,12 +169,35 @@ class Index extends Component
             'types' => ListType::cases(),
             'type' => $type,
             'groups' => $this->groupBySport($type, $entries),
+            'term' => $term,
+            'total' => $total,
+            'shown' => $entries->count(),
             'mergeHint' => $this->mergeHint($type, $entries->firstWhere('id', $this->renamingId)),
             'merge' => $this->mergeSummary($deletedBetIds),
             'deleteWarnings' => array_map(fn (array $betIds): string => count($betIds) === 1
                 ? 'A recently deleted bet uses it and is deleted for good too.'
                 : count($betIds).' recently deleted bets use it and are deleted for good too.', $deletedBetIds),
         ]);
+    }
+
+    /**
+     * The search, trimmed and cut to MAX_SEARCH_LENGTH.
+     */
+    private function searchTerm(): string
+    {
+        return trim(mb_substr($this->search, 0, self::MAX_SEARCH_LENGTH));
+    }
+
+    /**
+     * A `LIKE` pattern (escape character `!`) for names that contain the term, ignoring
+     * case. `%`, `_` and `!` in the term match themselves. The comparison is
+     * `LOWER(name) LIKE ?` with a lower-cased term on every database, so SQLite and
+     * Postgres agree (no `ILIKE`); the escape is `!` because PDO's Postgres driver reads
+     * a backslash in quotes as an escaped quote (as in the bets list search, 6.3).
+     */
+    private static function containsPattern(string $term): string
+    {
+        return '%'.str_replace(['!', '%', '_'], ['!!', '!%', '!_'], mb_strtolower($term)).'%';
     }
 
     /**

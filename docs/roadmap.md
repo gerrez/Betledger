@@ -212,7 +212,7 @@ PR; split into schema/domain and UI PRs when it is too big for one review.
         transfer between a counted and an uncounted account; a wallet or virtual
         account can't hold a bet (form, import, API); a transfer can't use another
         user's account; isolation.
-- [ ] **4.11 Searchable lists.** Asked for by the owner. After an import the Teams and
+- [x] **4.11 Searchable lists.** Asked for by the owner. After an import the Teams and
       Competitions tabs on the Lists page hold hundreds of entries, with no way to find
       one.
       - A search field above the open list. It filters by name as you type, ignoring

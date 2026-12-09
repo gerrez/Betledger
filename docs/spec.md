@@ -763,6 +763,22 @@ BetLedger", and labels are in sentence case ("Reset account", "Log out").
     bet typed with the old spelling creates it again. If that happens often, a merge
     could keep the old name as an alias the bet form and the import map to the kept
     entry (owner to decide).
+- **Searching the Lists page (assumed in 4.11).** A search field sits above the open
+  list (not shown while the list is empty). It filters the list as you type (after a
+  short pause) to the names that contain the text anywhere, ignoring case, with `%`,
+  `_` and `!` matching themselves; at most 100 characters are used, and surrounding
+  spaces are ignored. The comparison is `LOWER(name) LIKE ? ESCAPE '!'` with a
+  lower-cased term, as in the bets list search (6.3), so SQLite and Postgres agree
+  (SQLite only folds ASCII letters, so "ø" and "Ø" only match each other on Postgres).
+  Assumed:
+  - *In the URL.* The text is the `search` query parameter beside `list`, and it stays
+    when another tab is opened: a tab shows the entries of its own list that match it.
+  - *"n of m".* Shown under the field only while a search is in use: n entries match,
+    out of the m in the open list. When none match, the list is replaced by "No teams
+    match ‘…’" (the field stays so the text can be changed). Competitions and teams stay
+    under a heading per sport, and a sport without a match is left out.
+  - *Rename, merge and delete* work on the entries found, as before. An entry that no
+    longer matches the search (renamed, merged or deleted) just leaves the list.
 - **Case in list names (assumed in 2.4, revised in 2.6).** The Lists page keeps names
   unique as typed, but the bet form matches a typed name to an existing entry ignoring
   case ("arsenal" uses "Arsenal"), so it never creates near-duplicates. Competitions and

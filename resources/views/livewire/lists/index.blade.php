@@ -22,10 +22,38 @@
         <flux:callout variant="danger" icon="exclamation-triangle" class="mb-4" :heading="$message" />
     @enderror
 
-    @if ($groups->flatten()->isEmpty())
+    @if ($total > 0)
+        <div class="mb-4">
+            <div role="search">
+                <flux:input
+                    type="text"
+                    enterkeyhint="search"
+                    wire:model.live.debounce.300ms="search"
+                    icon="magnifying-glass"
+                    placeholder="Search {{ $type->value }}"
+                    aria-label="Search {{ $type->value }}"
+                    maxlength="{{ $this::MAX_SEARCH_LENGTH }}"
+                    autocomplete="off"
+                    clearable
+                    class="max-lg:*:h-11"
+                />
+            </div>
+
+            @if ($term !== '')
+                <p class="mt-2 px-1 text-sm text-muted" aria-live="polite">{{ $shown }} of {{ $total }}</p>
+            @endif
+        </div>
+    @endif
+
+    @if ($total === 0)
         <section class="rounded-[20px] border border-line bg-surface p-5">
             <p class="text-[15px] font-medium">No {{ $type->value }} yet</p>
             <p class="mt-1 text-sm text-muted">They are added as you record bets: type a new name in the bet form and it is saved here.</p>
+        </section>
+    @elseif ($shown === 0)
+        <section class="rounded-[20px] border border-line bg-surface p-5">
+            <p class="text-[15px] font-medium">No {{ $type->value }} match ‘{{ $term }}’</p>
+            <p class="mt-1 text-sm text-muted">Check the spelling, or search for a shorter part of the name.</p>
         </section>
     @else
         <div class="space-y-5">

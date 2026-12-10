@@ -120,6 +120,47 @@ class BankrollIsolationTest extends TestCase
         $this->assertTrue($this->alice->can('delete', $alicesTransfer));
     }
 
+    public function test_another_users_transfer_cannot_be_opened_saved_or_deleted_on_the_page(): void
+    {
+        $alicesWallet = Bookmaker::factory()->for($this->alice)->wallet()->create();
+        $alicesTransfer = BankrollTransfer::factory()->between($this->alicesBookmaker, $alicesWallet, 5000)->create();
+
+        Livewire::test(Index::class)
+            ->call('editTransfer', $alicesTransfer->id)
+            ->assertNotFound();
+
+        Livewire::test(Index::class)
+            ->set('editingTransferId', $alicesTransfer->id)
+            ->set('transfer.amount_out', '1')
+            ->set('transfer.occurred_on', now()->toDateString())
+            ->call('saveTransfer')
+            ->assertNotFound();
+
+        Livewire::test(Index::class)
+            ->call('deleteTransfer', $alicesTransfer->id)
+            ->assertNotFound();
+
+        $this->assertSame(5000, $alicesTransfer->refresh()->amount_out);
+    }
+
+    public function test_a_transfer_cannot_be_added_to_or_from_another_users_account_on_the_page(): void
+    {
+        $bobsBook = $this->bob->bookmakers()->sole();
+
+        Livewire::test(Index::class)
+            ->call('addTransfer', $bobsBook->id)
+            ->set('transfer.to_id', (string) $this->alicesBookmaker->id)
+            ->set('transfer.amount_out', '10')
+            ->call('saveTransfer')
+            ->assertHasErrors('transfer.to_id')
+            ->set('transfer.from_id', (string) $this->alicesBookmaker->id)
+            ->set('transfer.to_id', (string) $bobsBook->id)
+            ->call('saveTransfer')
+            ->assertHasErrors('transfer.from_id');
+
+        $this->assertDatabaseEmpty('bankroll_transfers');
+    }
+
     public function test_another_users_transfers_never_reach_the_bankroll(): void
     {
         $bobsBook = $this->bob->bookmakers()->sole();

@@ -14,7 +14,7 @@
                     <x-nav.sidebar-item :href="route('dashboard')" :current="request()->routeIs('dashboard')">Overview</x-nav.sidebar-item>
                     <x-nav.sidebar-item :href="route('bets.index')" :current="request()->routeIs('bets.index', 'bets.show', 'bets.edit')">Bets</x-nav.sidebar-item>
                     <x-nav.sidebar-item :href="route('statistics')" :current="request()->routeIs('statistics')">Statistics</x-nav.sidebar-item>
-                    <x-nav.sidebar-item :href="route('bookmakers.index')" :current="request()->routeIs('bookmakers.*')">Bookmakers</x-nav.sidebar-item>
+                    <x-nav.sidebar-item :href="route('accounts.index')" :current="request()->routeIs('accounts.*')">Accounts</x-nav.sidebar-item>
                     <x-nav.sidebar-item :href="route('bankroll.index')" :current="request()->routeIs('bankroll.*')">Bankroll</x-nav.sidebar-item>
                     <x-nav.sidebar-item :href="route('lists.index')" :current="request()->routeIs('lists.*')">Lists</x-nav.sidebar-item>
                     <x-nav.sidebar-item :href="route('settings.account')" :current="request()->routeIs('settings.*')">Settings</x-nav.sidebar-item>
@@ -79,7 +79,7 @@
             <main @class(['min-w-0 flex-1 px-5 pt-5 lg:px-10 lg:pt-6 lg:pb-12', 'pb-32' => $tabBar ?? true])>
                 <div class="max-w-[1120px]">
                     {{-- Below 1024 px these pages open from the Settings list, so they lead back to it. --}}
-                    @if (request()->routeIs('settings.*', 'bookmakers.*', 'bankroll.*', 'lists.*') && ! request()->routeIs('settings.index'))
+                    @if (request()->routeIs('settings.*', 'accounts.*', 'bankroll.*', 'lists.*') && ! request()->routeIs('settings.index'))
                         <a
                             href="{{ route('settings.index') }}"
                             wire:navigate
@@ -114,7 +114,7 @@
             </a>
 
             <x-nav.tab-item :href="route('statistics')" icon="chart-bar" :current="request()->routeIs('statistics')">Stats</x-nav.tab-item>
-            <x-nav.tab-item :href="route('settings.index')" icon="cog-6-tooth" :current="request()->routeIs('settings.*', 'bookmakers.*', 'bankroll.*', 'lists.*')">Settings</x-nav.tab-item>
+            <x-nav.tab-item :href="route('settings.index')" icon="cog-6-tooth" :current="request()->routeIs('settings.*', 'accounts.*', 'bankroll.*', 'lists.*')">Settings</x-nav.tab-item>
         </nav>
         @endif
 

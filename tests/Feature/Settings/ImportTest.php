@@ -57,7 +57,7 @@ class ImportTest extends TestCase
         Livewire::test(Import::class)
             ->assertSet('bookmaker', '')
             ->assertSee('Add the bookmaker to import the bets to')
-            ->assertSee(route('bookmakers.index'));
+            ->assertSee(route('accounts.index'));
     }
 
     public function test_the_preview_shows_every_order_and_saves_nothing(): void

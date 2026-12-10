@@ -4,7 +4,7 @@
 
 {{--
     The settings pages, grouped. As a list (the /settings page, which phones and tablets
-    use) it also has Bookmakers, Bankroll, Lists and Log out, which the sidebar has on
+    use) it also has Accounts, Bankroll, Lists and Log out, which the sidebar has on
     desktop. As the side menu (beside each settings page on desktop) it has only the
     settings pages.
 --}}
@@ -26,7 +26,7 @@
 
     @unless ($side)
         <x-settings.menu-group heading="Money and lists" class="lg:hidden">
-            <x-settings.menu-item :href="route('bookmakers.index')">Bookmakers</x-settings.menu-item>
+            <x-settings.menu-item :href="route('accounts.index')">Accounts</x-settings.menu-item>
             <x-settings.menu-item :href="route('bankroll.index')">Bankroll</x-settings.menu-item>
             <x-settings.menu-item :href="route('lists.index')">Lists</x-settings.menu-item>
         </x-settings.menu-group>

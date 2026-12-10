@@ -121,6 +121,16 @@ class StatisticsPageTest extends TestCase
             ->assertSet('to', '2025-12-31');
     }
 
+    public function test_the_bookmaker_filter_offers_only_accounts_that_hold_bets(): void
+    {
+        $this->seedBets();
+        Bookmaker::factory()->for($this->user)->wallet()->create(['name' => 'Skrill']);
+        Bookmaker::factory()->for($this->user)->virtual()->create(['name' => 'Strategy A']);
+        $this->actingAs($this->user);
+
+        $this->assertSame(['Bet365', 'Unibet'], Livewire::test(Index::class)->viewData('bookmakers')->pluck('name')->all());
+    }
+
     public function test_filters_and_the_free_bets_toggle(): void
     {
         $this->seedBets();

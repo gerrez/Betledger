@@ -285,6 +285,25 @@ class BankrollCalculatorTest extends TestCase
         $this->assertSame([1, 1000, 1100], [$bankroll->total->bets, $bankroll->total->turnover, $bankroll->total->profit]);
     }
 
+    public function test_rows_are_grouped_by_type_in_their_own_order_and_empty_types_are_left_out(): void
+    {
+        $bankroll = $this->calculate([
+            $this->account(1, type: AccountType::Virtual),
+            $this->account(2),
+            $this->account(3, type: AccountType::Virtual),
+            $this->account(4),
+        ]);
+
+        $groups = array_map(fn (array $group): array => [
+            $group['type'],
+            array_map(fn ($row): int => $row->bookmakerId, $group['rows']),
+        ], $bankroll->byType());
+
+        $this->assertSame([[AccountType::Bookmaker, [2, 4]], [AccountType::Virtual, [1, 3]]], $groups);
+        $this->assertTrue($bankroll->leavesAccountsOut());
+        $this->assertFalse($this->calculate([$this->account(1), $this->account(2, type: AccountType::Wallet)])->leavesAccountsOut());
+    }
+
     public function test_an_inactive_account_with_only_transfers_is_listed(): void
     {
         $bankroll = $this->calculate([

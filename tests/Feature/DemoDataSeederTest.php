@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Domain\AccountType;
 use App\Domain\Bankroll\BankrollQuery;
 use App\Domain\BetStatus;
 use App\Domain\BetType;
@@ -28,7 +29,8 @@ class DemoDataSeederTest extends TestCase
         $demo = User::query()->where('email', DemoDataSeeder::DEMO_EMAIL)->sole();
         $this->assertNotNull($demo->email_verified_at);
         $this->assertSame('Europe/Copenhagen', $demo->timezone);
-        $this->assertSame(5, $demo->bookmakers()->count());
+        $this->assertSame(7, $demo->bookmakers()->count());
+        $this->assertSame(5, $demo->bookmakers()->holdingBets()->count());
         $this->assertSame(1, $demo->bookmakers()->where('is_active', false)->count());
         $this->assertSame(4, $demo->sports()->count());
         $this->assertSame(6, $demo->competitions()->count());
@@ -51,13 +53,20 @@ class DemoDataSeederTest extends TestCase
         $this->assertSame(3, $demo->bets()->whereNotNull('probability')->count());
         $this->assertSame(4, $demo->bets()->whereNotNull('bet_value')->count());
         $this->assertFalse($demo->canChangeBaseCurrency());
-        $this->assertSame(6, $demo->bankrollTransactions()->count());
+        $this->assertSame(7, $demo->bankrollTransactions()->count());
+        $this->assertSame(3, $demo->bankrollTransfers()->count());
 
-        $rows = collect(app(BankrollQuery::class)->bankroll($demo)->rows)->keyBy('name');
-        $this->assertSame(['Bet365', 'Danske Spil', 'Sportmarket', 'Unibet', 'Old Bookie'], $rows->keys()->all());
+        $bankroll = app(BankrollQuery::class)->bankroll($demo);
+        $rows = collect($bankroll->rows)->keyBy('name');
+        $this->assertSame(['Bet365', 'Danske Spil', 'Skrill', 'Sportmarket', 'Unibet', 'Value strategy', 'Old Bookie'], $rows->keys()->all());
+        $this->assertSame([AccountType::Bookmaker, AccountType::Wallet, AccountType::Virtual], array_column($bankroll->byType(), 'type'));
         $this->assertSame(-5000, $rows['Old Bookie']->figures->balance);
         $this->assertSame(Currency::Gbp, $rows['Bet365']->figures->currency);
         $this->assertGreaterThan(0, $rows['Bet365']->figures->balance);
+        $this->assertSame(5100, $rows['Bet365']->transfersIn);
+        $this->assertSame(25000 - 10000 - 6000, $rows['Skrill']->figures->balance);
+        $this->assertFalse($rows['Value strategy']->countsInTotal);
+        $this->assertSame(5000, $rows['Value strategy']->figures->balance);
         $this->assertFalse($rows['Sportmarket']->hasActivity());
 
         $other = User::query()->where('email', DemoDataSeeder::OTHER_EMAIL)->sole();
@@ -66,6 +75,7 @@ class DemoDataSeederTest extends TestCase
         $this->assertSame(1, $other->tags()->count());
         $this->assertSame(1, $other->bets()->count());
         $this->assertSame(2, $other->bankrollTransactions()->count());
+        $this->assertSame(1, $other->bankrollTransfers()->count());
     }
 
     public function test_running_it_again_starts_the_demo_accounts_over(): void

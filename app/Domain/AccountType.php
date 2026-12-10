@@ -23,6 +23,30 @@ enum AccountType: string
         };
     }
 
+    /**
+     * The heading of a group of accounts of this type.
+     */
+    public function pluralLabel(): string
+    {
+        return match ($this) {
+            self::Bookmaker => 'Bookmakers',
+            self::Wallet => 'Wallets',
+            self::Virtual => 'Virtual accounts',
+        };
+    }
+
+    /**
+     * What the type is for, as the account form explains it.
+     */
+    public function description(): string
+    {
+        return match ($this) {
+            self::Bookmaker => 'Where you place bets.',
+            self::Wallet => 'Real money outside a bookmaker, like an e-wallet or a bank account. No bets.',
+            self::Virtual => 'A made-up account to split money between, like one bankroll per strategy. No bets.',
+        };
+    }
+
     public function holdsBets(): bool
     {
         return $this === self::Bookmaker;

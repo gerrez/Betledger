@@ -287,7 +287,7 @@ class BetLedgerImportTest extends TestCase
     public static function invalidBets(): array
     {
         return [
-            'unknown bookmaker' => [['bookmaker' => 'Pinnacle'], 'you have no bookmaker named Pinnacle. Add it on the Bookmakers page, then preview the file again.'],
+            'unknown bookmaker' => [['bookmaker' => 'Pinnacle'], 'you have no bookmaker named Pinnacle. Add it on the Accounts page, then preview the file again.'],
             'no bookmaker' => [['bookmaker' => ''], 'bookmaker is empty.'],
             'another currency than the bookmaker' => [['currency' => 'DKK'], 'the bet is in DKK, but Bet365 is a EUR bookmaker.'],
             'unknown currency' => [['currency' => 'XYZ'], 'currency must be a currency BetLedger supports, like EUR.'],

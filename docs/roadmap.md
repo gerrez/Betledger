@@ -456,7 +456,7 @@ test for anything that reads or changes user data.
         import and importing it again needs them). Deleting a list entry deletes the
         deleted bets that use it for good, with a warning; deleted bets keep the
         currencies locked. See "Deleted bets" in the spec.
-- [ ] **6.12 Email verification: decide and make it true.** `User` has
+- [x] **6.12 Email verification: decide and make it true.** `User` has
       `implements MustVerifyEmail` commented out, so the `verified` middleware on the
       app routes does nothing, while registration is open to anyone.
       - Default (if the owner hasn't answered): turn verification on. Implement

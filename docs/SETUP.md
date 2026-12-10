@@ -87,7 +87,17 @@ Then commit the changes to `CLAUDE.md` and `.claude/skills/`. Boost only targets
 composer run dev
 ```
 
-Then open <http://localhost:8000> and register an account, or load the demo accounts:
+Then open <http://localhost:8000> and sign in. The app has no registration page;
+create an account with (it asks for the password)
+
+```bash
+php artisan user:create you@example.com "Your Name" --timezone=Europe/Copenhagen
+```
+
+(without a terminal, e.g. in a host's command runner, it generates a password and
+prints it once)
+
+or load the demo accounts:
 
 ```bash
 php artisan db:seed

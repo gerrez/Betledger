@@ -137,6 +137,25 @@ class Bookmaker extends Model
     }
 
     /**
+     * Only active accounts: the ones offered for new bets, transactions and transfers.
+     *
+     * @param  Builder<self>  $query
+     */
+    #[Scope]
+    protected function active(Builder $query): void
+    {
+        $query->where('is_active', true);
+    }
+
+    /**
+     * The name and currency, as account choices show them: "Bet365 (GBP)".
+     */
+    public function nameWithCurrency(): string
+    {
+        return "{$this->name} ({$this->currency->value})";
+    }
+
+    /**
      * The currency can only change while the account has no bets, transactions or
      * transfers: all are amounts in the account's currency, and its balance adds them up.
      * Deleted bets count too, since restoring one brings its amounts back.

@@ -17,7 +17,7 @@
                     <h2 id="group-{{ $group['type']->value }}" class="mb-2 text-sm font-medium text-muted">{{ $group['type']->pluralLabel() }}</h2>
 
                     <ul class="divide-y divide-line overflow-hidden rounded-[20px] border border-line bg-surface">
-                        @foreach ($group['accounts'] as $account)
+                        @foreach ($group['items'] as $account)
                             <li wire:key="account-{{ $account->id }}" class="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-4">
                                 <div class="min-w-0 flex-1">
                                     <div class="flex flex-wrap items-center gap-2 text-[15px] font-medium">

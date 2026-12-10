@@ -18,24 +18,13 @@ final readonly class Bankroll
     ) {}
 
     /**
-     * The rows grouped by account type, bookmakers first, then wallets, then virtual
-     * accounts; each group keeps the rows' order and a type without rows is left out.
+     * The rows grouped by account type (AccountType::group()).
      *
-     * @return list<array{type: AccountType, rows: list<BookmakerBankroll>}>
+     * @return list<array{type: AccountType, items: list<BookmakerBankroll>}>
      */
     public function byType(): array
     {
-        $groups = [];
-
-        foreach (AccountType::cases() as $type) {
-            $rows = array_values(array_filter($this->rows, fn (BookmakerBankroll $row): bool => $row->type === $type));
-
-            if ($rows !== []) {
-                $groups[] = ['type' => $type, 'rows' => $rows];
-            }
-        }
-
-        return $groups;
+        return AccountType::group($this->rows, fn (BookmakerBankroll $row): AccountType => $row->type);
     }
 
     /**

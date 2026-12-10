@@ -37,6 +37,12 @@ class Index extends Component
 
     public bool $counts_in_total = true;
 
+    /** Whether the edited account must stay a bookmaker (shown read-only; save() checks again). */
+    public bool $typeLocked = false;
+
+    /** Whether the edited account's currency is fixed (shown read-only; save() checks again). */
+    public bool $currencyLocked = false;
+
     /**
      * Open an empty form for a new account, a bookmaker unless the user picks another type.
      */
@@ -49,6 +55,8 @@ class Index extends Component
         $this->currency = $this->user()->base_currency->value;
         $this->exchange_rate = ExchangeRate::SAME_CURRENCY;
         $this->counts_in_total = AccountType::Bookmaker->countsInTotalByDefault();
+        $this->typeLocked = false;
+        $this->currencyLocked = false;
         $this->showForm = true;
     }
 
@@ -66,6 +74,8 @@ class Index extends Component
         $this->currency = $account->currency->value;
         $this->exchange_rate = $account->formattedExchangeRate();
         $this->counts_in_total = $account->counts_in_total;
+        $this->typeLocked = ! $account->canChangeType();
+        $this->currencyLocked = ! $account->canChangeCurrency();
         $this->showForm = true;
     }
 
@@ -175,19 +185,13 @@ class Index extends Component
     {
         $user = $this->user();
         $accounts = $user->bookmakers()->orderByDesc('is_active')->orderBy('name')->get();
-        $editing = $this->editingId === null ? null : $accounts->find($this->editingId);
 
         return view('livewire.accounts.index', [
-            'groups' => array_values(array_filter(array_map(fn (AccountType $type): array => [
-                'type' => $type,
-                'accounts' => $accounts->where('type', $type)->values(),
-            ], AccountType::cases()), fn (array $group): bool => $group['accounts']->isNotEmpty())),
+            'groups' => AccountType::group($accounts, fn (Bookmaker $account): AccountType => $account->type),
             'baseCurrency' => $user->base_currency,
             'types' => AccountType::cases(),
             'currencies' => Currency::cases(),
             'currencyLabel' => Currency::tryFrom($this->currency)?->label() ?? $this->currency,
-            'currencyLocked' => $editing?->canChangeCurrency() === false,
-            'typeLocked' => $editing?->canChangeType() === false,
         ]);
     }
 

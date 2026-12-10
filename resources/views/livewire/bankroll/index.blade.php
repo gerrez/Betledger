@@ -99,7 +99,7 @@
                                 >Transactions</flux:button>
                             </div>
 
-                            @if ($entry['isExpanded'] && $entries !== null)
+                            @if ($entry['isExpanded'])
                                 <div id="transactions-{{ $entry['row']->bookmakerId }}">
                                     @if ($entries === [])
                                         <p class="text-sm text-muted">No deposits, withdrawals or transfers yet.</p>
@@ -117,31 +117,17 @@
                                                     </div>
 
                                                     <div class="-ms-3 flex gap-1">
-                                                        @if ($item['isTransfer'])
-                                                            <flux:button size="sm" variant="ghost" class="max-lg:h-11" wire:click="editTransfer({{ $item['id'] }})">Edit</flux:button>
-                                                            <flux:button
-                                                                size="sm"
-                                                                variant="ghost"
-                                                                class="max-lg:h-11"
-                                                                wire:click="deleteTransfer({{ $item['id'] }})"
-                                                                data-confirm="Both accounts’ balances are recalculated without it. This can’t be undone."
-                                                                data-confirm-title="Delete this transfer?"
-                                                                data-confirm-button="Delete"
-                                                                data-confirm-danger
-                                                            >Delete</flux:button>
-                                                        @else
-                                                            <flux:button size="sm" variant="ghost" class="max-lg:h-11" wire:click="editTransaction({{ $item['id'] }})">Edit</flux:button>
-                                                            <flux:button
-                                                                size="sm"
-                                                                variant="ghost"
-                                                                class="max-lg:h-11"
-                                                                wire:click="deleteTransaction({{ $item['id'] }})"
-                                                                data-confirm="The balance is recalculated without it. This can’t be undone."
-                                                                data-confirm-title="Delete this {{ mb_strtolower($item['label']) }}?"
-                                                                data-confirm-button="Delete"
-                                                                data-confirm-danger
-                                                            >Delete</flux:button>
-                                                        @endif
+                                                        <flux:button size="sm" variant="ghost" class="max-lg:h-11" wire:click="{{ $item['edit'] }}">Edit</flux:button>
+                                                        <flux:button
+                                                            size="sm"
+                                                            variant="ghost"
+                                                            class="max-lg:h-11"
+                                                            wire:click="{{ $item['delete'] }}"
+                                                            data-confirm="{{ $item['confirmBody'] }}"
+                                                            data-confirm-title="{{ $item['confirmTitle'] }}"
+                                                            data-confirm-button="Delete"
+                                                            data-confirm-danger
+                                                        >Delete</flux:button>
                                                     </div>
                                                 </li>
                                             @endforeach
@@ -163,12 +149,12 @@
             @if ($editingId === null)
                 <x-select wire:model="bookmaker_id" label="Account">
                     @foreach ($activeAccounts as $option)
-                        <x-select.option :value="(string) $option->id" wire:key="bookmaker-option-{{ $option->id }}">{{ $option->name }} ({{ $option->currency->value }})</x-select.option>
+                        <x-select.option :value="(string) $option->id" wire:key="bookmaker-option-{{ $option->id }}">{{ $option->nameWithCurrency() }}</x-select.option>
                     @endforeach
                 </x-select>
                 <flux:error name="bookmaker_id" />
             @else
-                <flux:input label="Account" :value="$editingBookmaker === null ? '' : $editingBookmaker->name.' ('.$editingBookmaker->currency->value.')'" disabled />
+                <flux:input label="Account" :value="$editingBookmaker?->nameWithCurrency()" disabled />
             @endif
 
             <flux:radio.group wire:model="type" label="Type">
@@ -201,30 +187,21 @@
             </div>
 
             @if ($editingTransferId === null)
-                <x-select wire:model.live="transfer.from_id" label="From">
-                    @foreach ($activeAccountsByType as $accountGroup)
-                        <x-select.group :heading="$accountGroup['type']->pluralLabel()" wire:key="from-group-{{ $accountGroup['type']->value }}">
-                            @foreach ($accountGroup['accounts'] as $option)
-                                <x-select.option :value="(string) $option->id" wire:key="from-option-{{ $option->id }}">{{ $option->name }} ({{ $option->currency->value }})</x-select.option>
-                            @endforeach
-                        </x-select.group>
-                    @endforeach
-                </x-select>
-                <flux:error name="transfer.from_id" />
-
-                <x-select wire:model.live="transfer.to_id" label="To">
-                    @foreach ($activeAccountsByType as $accountGroup)
-                        <x-select.group :heading="$accountGroup['type']->pluralLabel()" wire:key="to-group-{{ $accountGroup['type']->value }}">
-                            @foreach ($accountGroup['accounts'] as $option)
-                                <x-select.option :value="(string) $option->id" wire:key="to-option-{{ $option->id }}">{{ $option->name }} ({{ $option->currency->value }})</x-select.option>
-                            @endforeach
-                        </x-select.group>
-                    @endforeach
-                </x-select>
-                <flux:error name="transfer.to_id" />
+                @foreach (['from_id' => 'From', 'to_id' => 'To'] as $field => $label)
+                    <x-select wire:model.live="transfer.{{ $field }}" :label="$label">
+                        @foreach ($activeAccountsByType as $accountGroup)
+                            <x-select.group :heading="$accountGroup['type']->pluralLabel()" wire:key="{{ $field }}-group-{{ $accountGroup['type']->value }}">
+                                @foreach ($accountGroup['items'] as $option)
+                                    <x-select.option :value="(string) $option->id" wire:key="{{ $field }}-option-{{ $option->id }}">{{ $option->nameWithCurrency() }}</x-select.option>
+                                @endforeach
+                            </x-select.group>
+                        @endforeach
+                    </x-select>
+                    <flux:error name="transfer.{{ $field }}" />
+                @endforeach
             @else
-                <flux:input label="From" :value="$transferFrom === null ? '' : $transferFrom->name.' ('.$transferFrom->currency->value.')'" disabled />
-                <flux:input label="To" :value="$transferTo === null ? '' : $transferTo->name.' ('.$transferTo->currency->value.')'" disabled />
+                <flux:input label="From" :value="$transferFrom?->nameWithCurrency()" disabled />
+                <flux:input label="To" :value="$transferTo?->nameWithCurrency()" disabled />
             @endif
 
             @if ($transferFrom !== null && $transferTo !== null && $transferFrom->currency !== $transferTo->currency)

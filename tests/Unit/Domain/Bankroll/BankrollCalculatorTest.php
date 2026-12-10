@@ -296,7 +296,7 @@ class BankrollCalculatorTest extends TestCase
 
         $groups = array_map(fn (array $group): array => [
             $group['type'],
-            array_map(fn ($row): int => $row->bookmakerId, $group['rows']),
+            array_map(fn ($row): int => $row->bookmakerId, $group['items']),
         ], $bankroll->byType());
 
         $this->assertSame([[AccountType::Bookmaker, [2, 4]], [AccountType::Virtual, [1, 3]]], $groups);

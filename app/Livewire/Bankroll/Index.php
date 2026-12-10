@@ -26,6 +26,8 @@ use Livewire\Component;
  * The bankroll: per account (grouped by type) and in total, the bets, open stake,
  * turnover, ROI, profit and balance, plus the deposits, withdrawals and transfers the
  * balances start from.
+ *
+ * @phpstan-type Entry array{key: string, label: string, meta: string, amount: string, edit: string, delete: string, confirmTitle: string, confirmBody: string}
  */
 #[Title('Bankroll')]
 class Index extends Component
@@ -108,29 +110,18 @@ class Index extends Component
             'bookmaker_id' => $editing !== null ? [] : [
                 'required',
                 function (string $attribute, mixed $value, Closure $fail) use ($user): void {
-                    if (! is_string($value) || ! ctype_digit($value) || $this->activeAccount($user, (int) $value) === null) {
+                    if (! is_string($value) || ! ctype_digit($value) || ! $user->bookmakers()->active()->whereKey((int) $value)->exists()) {
                         $fail('Choose one of your active accounts.');
                     }
                 },
             ],
             'type' => ['required', Rule::enum(TransactionType::class)],
-            'amount' => [
-                'required',
-                'string',
-                function (string $attribute, mixed $value, Closure $fail): void {
-                    if (! is_string($value) || ! Money::isValidStake($value)) {
-                        $fail('Enter the amount as a number above 0, like 100 or 100.50.');
-                    }
-                },
-            ],
-            'occurred_on' => ['required', 'date_format:Y-m-d', 'before_or_equal:'.$user->localTime()->today()->toDateString()],
-            'note' => ['nullable', 'string', 'max:255'],
+            'amount' => EntryRules::amount(),
+            'occurred_on' => EntryRules::occurredOn($user),
+            'note' => EntryRules::note(),
         ], [
             'type.required' => 'Choose deposit or withdrawal.',
-            'occurred_on.required' => 'Enter the date.',
-            'occurred_on.date_format' => 'Enter the date as a calendar date.',
-            'occurred_on.before_or_equal' => 'The date can’t be in the future.',
-            'note.max' => 'Keep the note to 255 characters.',
+            ...EntryRules::messages(),
         ]);
 
         $type = TransactionType::from($validated['type']);
@@ -232,11 +223,11 @@ class Index extends Component
         $user = $this->user();
         $bankroll = $query->bankroll($user);
         $expanded = $this->expandedRow($bankroll->rows);
-        $activeAccounts = $user->bookmakers()->where('is_active', true)->orderBy('name')->get();
-        // The transfer form's accounts, inactive ones included when an old transfer is edited.
-        $transferAccounts = $this->showTransferForm
-            ? $user->bookmakers()->whereKey([(int) $this->transfer->from_id, (int) $this->transfer->to_id])->get()
-            : $activeAccounts->take(0);
+        $activeAccounts = $user->bookmakers()->active()->orderBy('name')->get();
+        // A new transfer is between active accounts; an edited one may have an inactive one.
+        $transferAccounts = $this->editingTransferId === null
+            ? $activeAccounts
+            : $user->bookmakers()->whereKey([(int) $this->transfer->from_id, (int) $this->transfer->to_id])->get();
 
         return view('livewire.bankroll.index', [
             'bankroll' => $bankroll,
@@ -250,15 +241,12 @@ class Index extends Component
                     'withdrawn' => Money::format($row->withdrawals, $row->figures->currency),
                     'transfers' => $row->transfersIn === 0 && $row->transfersOut === 0 ? null : 'Transferred in '.Money::format($row->transfersIn, $row->figures->currency).' · out '.Money::format($row->transfersOut, $row->figures->currency),
                     'isExpanded' => $row === $expanded,
-                ], $group['rows']),
+                ], $group['items']),
             ], $bankroll->byType()),
             'baseCurrency' => $user->base_currency,
             'entries' => $expanded === null ? null : $this->entriesOf($user, $expanded->bookmakerId),
             'activeAccounts' => $activeAccounts,
-            'activeAccountsByType' => array_values(array_filter(array_map(fn (AccountType $type): array => [
-                'type' => $type,
-                'accounts' => $activeAccounts->where('type', $type)->values(),
-            ], AccountType::cases()), fn (array $group): bool => $group['accounts']->isNotEmpty())),
+            'activeAccountsByType' => AccountType::group($activeAccounts, fn (Bookmaker $account): AccountType => $account->type),
             'editingBookmaker' => $this->editingId === null ? null : $user->bookmakers()->find((int) $this->bookmaker_id),
             'transferFrom' => $transferAccounts->find((int) $this->transfer->from_id),
             'transferTo' => $transferAccounts->find((int) $this->transfer->to_id),
@@ -285,14 +273,15 @@ class Index extends Component
 
     /**
      * An account's deposits, withdrawals and transfers as shown, newest first: money in
-     * with "+", money out with "−", each in the currency it was recorded in.
+     * with "+", money out with "−", each in the currency it was recorded in, with the
+     * component methods that edit and delete it and the delete confirmation.
      *
-     * @return list<array{key: string, id: int, isTransfer: bool, label: string, meta: string, amount: string}> `meta` is the date and the note, if any
+     * @return list<Entry> `meta` is the date and the note, if any
      */
     private function entriesOf(User $user, int $bookmakerId): array
     {
         $meta = fn (BankrollTransaction|BankrollTransfer $entry): string => $entry->occurred_on->format('j M Y').($entry->note === null ? '' : ' · '.$entry->note);
-        /** @var list<array{sort: array{string, int, int}, entry: array{key: string, id: int, isTransfer: bool, label: string, meta: string, amount: string}}> $entries */
+        /** @var list<array{sort: array{string, int, int}, entry: Entry}> $entries */
         $entries = [];
 
         foreach ($user->bankrollTransactions()->where('bookmaker_id', $bookmakerId)->get() as $transaction) {
@@ -300,11 +289,13 @@ class Index extends Component
                 'sort' => [$transaction->occurred_on->toDateString(), $transaction->created_at?->getTimestamp() ?? 0, $transaction->id],
                 'entry' => [
                     'key' => "transaction-{$transaction->id}",
-                    'id' => $transaction->id,
-                    'isTransfer' => false,
                     'label' => $transaction->type->label(),
                     'meta' => $meta($transaction),
-                    'amount' => ($transaction->type === TransactionType::Deposit ? '+' : Money::MINUS).Money::format($transaction->amount, $transaction->currency),
+                    'amount' => Money::format($transaction->type === TransactionType::Deposit ? $transaction->amount : -$transaction->amount, $transaction->currency, signed: true),
+                    'edit' => "editTransaction({$transaction->id})",
+                    'delete' => "deleteTransaction({$transaction->id})",
+                    'confirmTitle' => 'Delete this '.mb_strtolower($transaction->type->label()).'?',
+                    'confirmBody' => 'The balance is recalculated without it. This can’t be undone.',
                 ],
             ];
         }
@@ -320,13 +311,15 @@ class Index extends Component
                 'sort' => [$transfer->occurred_on->toDateString(), $transfer->created_at?->getTimestamp() ?? 0, $transfer->id],
                 'entry' => [
                     'key' => "transfer-{$transfer->id}",
-                    'id' => $transfer->id,
-                    'isTransfer' => true,
                     'label' => $isOut ? "Transfer to {$transfer->toBookmaker->name}" : "Transfer from {$transfer->fromBookmaker->name}",
                     'meta' => $meta($transfer),
                     'amount' => $isOut
-                        ? Money::MINUS.Money::format($transfer->amount_out, $transfer->currency_out)
-                        : '+'.Money::format($transfer->amount_in, $transfer->currency_in),
+                        ? Money::format(-$transfer->amount_out, $transfer->currency_out, signed: true)
+                        : Money::format($transfer->amount_in, $transfer->currency_in, signed: true),
+                    'edit' => "editTransfer({$transfer->id})",
+                    'delete' => "deleteTransfer({$transfer->id})",
+                    'confirmTitle' => 'Delete this transfer?',
+                    'confirmBody' => 'Both accounts’ balances are recalculated without it. This can’t be undone.',
                 ],
             ];
         }
@@ -334,11 +327,6 @@ class Index extends Component
         usort($entries, fn (array $a, array $b): int => $b['sort'] <=> $a['sort']);
 
         return array_map(fn (array $item): array => $item['entry'], $entries);
-    }
-
-    private function activeAccount(User $user, int $id): ?Bookmaker
-    {
-        return $user->bookmakers()->whereKey($id)->where('is_active', true)->first();
     }
 
     /**

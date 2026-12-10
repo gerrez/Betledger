@@ -62,8 +62,9 @@ class TransferForm extends Form
      */
     public function store(User $user, RecordTransfer $record): BankrollTransfer
     {
-        $from = $this->activeAccount($user, $this->from_id);
-        $to = $this->activeAccount($user, $this->to_id);
+        $accounts = $user->bookmakers()->active()->whereKey(array_filter([$this->from_id, $this->to_id], ctype_digit(...)))->get();
+        $from = $accounts->find((int) $this->from_id);
+        $to = $accounts->find((int) $this->to_id);
         $twoCurrencies = $from !== null && $to !== null && $from->currency !== $to->currency;
 
         $this->validateInput($user, $twoCurrencies, [
@@ -90,7 +91,7 @@ class TransferForm extends Form
         // Both are set: validation refused the transfer otherwise.
         assert($from instanceof Bookmaker && $to instanceof Bookmaker);
 
-        return $record->create(
+        $transfer = $record->create(
             $user,
             $from->id,
             $to->id,
@@ -99,6 +100,8 @@ class TransferForm extends Form
             $this->occurred_on,
             $this->noteOrNull(),
         );
+
+        return $transfer->setRelation('fromBookmaker', $from)->setRelation('toBookmaker', $to);
     }
 
     /**
@@ -131,32 +134,18 @@ class TransferForm extends Form
         $this->amount_in = $twoCurrencies ? Decimal::fromInput($this->amount_in) : '';
         $this->note = trim($this->note);
 
-        $amount = function (string $attribute, mixed $value, Closure $fail): void {
-            if (! is_string($value) || ! Money::isValidStake($value)) {
-                $fail('Enter the amount as a number above 0, like 100 or 100.50.');
-            }
-        };
-
         $this->validate([
             ...$accountRules,
-            'amount_out' => ['required', 'string', $amount],
-            'amount_in' => $twoCurrencies ? ['required', 'string', $amount] : [],
-            'occurred_on' => ['required', 'date_format:Y-m-d', 'before_or_equal:'.$user->localTime()->today()->toDateString()],
-            'note' => ['nullable', 'string', 'max:255'],
+            'amount_out' => EntryRules::amount(),
+            'amount_in' => $twoCurrencies ? EntryRules::amount() : [],
+            'occurred_on' => EntryRules::occurredOn($user),
+            'note' => EntryRules::note(),
         ], [
             'from_id.required' => 'Choose the account the money comes from.',
             'to_id.required' => 'Choose the account the money goes to.',
             'amount_in.required' => 'Enter the amount the account receives, in its currency.',
-            'occurred_on.required' => 'Enter the date.',
-            'occurred_on.date_format' => 'Enter the date as a calendar date.',
-            'occurred_on.before_or_equal' => 'The date can’t be in the future.',
-            'note.max' => 'Keep the note to 255 characters.',
+            ...EntryRules::messages(),
         ]);
-    }
-
-    private function activeAccount(User $user, string $id): ?Bookmaker
-    {
-        return ctype_digit($id) ? $user->bookmakers()->whereKey((int) $id)->where('is_active', true)->first() : null;
     }
 
     private function noteOrNull(): ?string

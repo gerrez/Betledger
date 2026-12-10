@@ -17,29 +17,18 @@ class DeleteAccountWithDataTest extends TestCase
 {
     use RefreshDatabase;
 
-    /**
-     * Tables with a `user_id` column that the demo account has no rows in: sessions are
-     * kept by the session driver, which is not the database in tests.
-     */
-    private const TABLES_WITHOUT_DEMO_ROWS = ['sessions'];
-
     public function test_deleting_an_account_removes_all_of_its_data_and_none_of_another_users(): void
     {
         $this->seed(DemoDataSeeder::class);
         $demo = User::query()->where('email', DemoDataSeeder::DEMO_EMAIL)->sole();
         $other = User::query()->where('email', DemoDataSeeder::OTHER_EMAIL)->sole();
-        foreach ([$demo, $other] as $user) {
-            $this->giveTransferAndApiToken($user);
-        }
+        $this->giveTransferAndApiToken($demo);
+        $this->giveTransferAndApiToken($other);
 
         $tables = $this->userOwnedTables();
-        $demoRows = $this->rowCounts($tables, $demo);
         $otherRowsBefore = $this->rowCounts($tables, $other);
-        foreach ($demoRows as $table => $count) {
-            if (! in_array($table, self::TABLES_WITHOUT_DEMO_ROWS, true)) {
-                $this->assertGreaterThan(0, $count, "The demo account has no rows in {$table}.");
-            }
-        }
+        // Sessions are kept by the session driver, which is not the database in tests.
+        $this->assertSame(['sessions' => 0], array_filter($this->rowCounts($tables, $demo), fn (int $count): bool => $count === 0));
 
         $this->actingAs($demo);
         Livewire::test(DeleteUserForm::class)
@@ -51,8 +40,10 @@ class DeleteAccountWithDataTest extends TestCase
         $this->assertNull($demo->fresh());
         $this->assertFalse(auth()->check());
         $this->assertSame(array_fill_keys($tables, 0), $this->rowCounts($tables, $demo));
-        $this->assertSame($otherRowsBefore, $this->rowCounts($tables, $other));
+        $this->assertSame(0, $demo->tokens()->count());
         $this->assertNotNull($other->fresh());
+        $this->assertSame($otherRowsBefore, $this->rowCounts($tables, $other));
+        $this->assertSame(1, $other->tokens()->count());
     }
 
     /**
@@ -67,8 +58,8 @@ class DeleteAccountWithDataTest extends TestCase
     }
 
     /**
-     * Every table that holds rows owned by a user: those with a `user_id` column, and
-     * Sanctum's API tokens, which point at their user through `tokenable_id`.
+     * Every table with a `user_id` column. Rows owned through a polymorphic relation (only
+     * Sanctum's API tokens so far) have no such column and are checked on their own.
      *
      * @return list<string>
      */
@@ -76,7 +67,6 @@ class DeleteAccountWithDataTest extends TestCase
     {
         $tables = collect(Schema::getTableListing(schemaQualified: false))
             ->filter(fn (string $table): bool => Schema::hasColumn($table, 'user_id'))
-            ->push('personal_access_tokens')
             ->sort()
             ->values()
             ->all();
@@ -93,14 +83,8 @@ class DeleteAccountWithDataTest extends TestCase
      */
     private function rowCounts(array $tables, User $user): array
     {
-        $counts = [];
-        foreach ($tables as $table) {
-            $query = DB::table($table);
-            $counts[$table] = $table === 'personal_access_tokens'
-                ? $query->where('tokenable_type', $user->getMorphClass())->where('tokenable_id', $user->id)->count()
-                : $query->where('user_id', $user->id)->count();
-        }
-
-        return $counts;
+        return collect($tables)
+            ->mapWithKeys(fn (string $table): array => [$table => DB::table($table)->where('user_id', $user->id)->count()])
+            ->all();
     }
 }

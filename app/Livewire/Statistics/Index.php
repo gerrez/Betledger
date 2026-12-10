@@ -225,7 +225,7 @@ class Index extends Component
                 default => null,
             },
             'oddsBands' => array_map($display, $calculator->oddsBands($bets)),
-            'bookmakers' => $user->bookmakers()->orderBy('name')->get(['id', 'name']),
+            'bookmakers' => $user->bookmakers()->holdingBets()->orderBy('name')->get(['id', 'name']),
             'sports' => $user->sports()->orderBy('name')->get(['id', 'name']),
             'competitions' => $this->bySport($user->competitions()->with('sport')->get()),
             'teams' => $this->bySport($user->teams()->with('sport')->get()),

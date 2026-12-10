@@ -35,6 +35,24 @@ class BetsListFiltersTest extends TestCase
         $this->bookmaker = Bookmaker::factory()->for($this->user)->create();
     }
 
+    public function test_the_bookmaker_filter_offers_only_accounts_that_hold_bets(): void
+    {
+        $this->bookmaker->update(['name' => 'Unibet']);
+        Bookmaker::factory()->for($this->user)->wallet()->create(['name' => 'Skrill']);
+        $strategy = Bookmaker::factory()->for($this->user)->virtual()->create(['name' => 'Strategy A']);
+        $this->bet('Arsenal v Chelsea');
+        $this->actingAs($this->user);
+
+        $component = Livewire::test(Index::class);
+
+        $this->assertSame(['Unibet'], $component->viewData('bookmakers')->pluck('name')->all());
+
+        // A link naming a virtual account matches nothing and doesn't name it.
+        $component->set('bookmaker', (string) $strategy->id)
+            ->assertSee('Bookmaker: unknown')
+            ->assertDontSee('Bookmaker: Strategy A');
+    }
+
     public function test_the_search_finds_bets_and_says_how_many_match(): void
     {
         $this->bet('Arsenal v Chelsea');

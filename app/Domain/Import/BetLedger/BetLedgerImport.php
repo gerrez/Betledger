@@ -250,7 +250,7 @@ final class BetLedgerImport
         if ($match === null) {
             throw $this->invalid($row, $name === ''
                 ? 'bookmaker is empty.'
-                : "you have no bookmaker named {$name}. Add it on the Bookmakers page, then preview the file again.");
+                : "you have no bookmaker named {$name}. Add it on the Accounts page, then preview the file again.");
         }
 
         if (! $match->type->holdsBets()) {

@@ -1,12 +1,12 @@
 <?php
 
 use App\Http\Controllers\Settings\ExportBetsController;
+use App\Livewire\Accounts\Index as AccountsIndex;
 use App\Livewire\Bankroll\Index as BankrollIndex;
 use App\Livewire\Bets\Create as CreateBet;
 use App\Livewire\Bets\Edit as EditBet;
 use App\Livewire\Bets\Index as BetsIndex;
 use App\Livewire\Bets\Show as ShowBet;
-use App\Livewire\Bookmakers\Index as BookmakersIndex;
 use App\Livewire\Lists\Index as ListsIndex;
 use App\Livewire\Overview\Index as Overview;
 use App\Livewire\Settings\Account;
@@ -35,7 +35,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     Route::get('statistics', StatisticsIndex::class)->name('statistics');
 
-    Route::get('bookmakers', BookmakersIndex::class)->name('bookmakers.index');
+    Route::get('accounts', AccountsIndex::class)->name('accounts.index');
+    // Bookmakers became Accounts (4.10b); old links and bookmarks still work.
+    Route::redirect('bookmakers', '/accounts');
 
     Route::get('bankroll', BankrollIndex::class)->name('bankroll.index');
 

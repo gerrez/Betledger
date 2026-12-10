@@ -83,7 +83,7 @@ accounts. The table keeps its name; see "Account types" under "Bankroll".
 | timestamps | | |
 
 The **currency** can't be changed once the account has bets, bankroll transactions or
-transfers (all are amounts in its currency): the Bookmakers page shows it read-only with
+transfers (all are amounts in its currency): the Accounts page shows it read-only with
 the reason, and saving another currency is refused with a validation error. The rate stays
 editable. The **type** can't be changed once the account has bets, deleted ones included
 (`Bookmaker::canChangeType()`).
@@ -385,9 +385,11 @@ the list's `from`/`to`; weekdays are not linked (the list has no weekday filter)
 ## Bankroll
 
 The Bankroll page (`/bankroll`) shows, per bookmaker and in total: **number of bets**,
-**in open bets**, **turnover**, **ROI**, **profit** and **balance**. Per bookmaker it also
-shows the sums deposited and withdrawn, and lists its transactions (newest first by date,
-then by id), which can be added, edited and deleted.
+**in open bets**, **turnover**, **ROI**, **profit** and **balance**. Wallets and virtual
+accounts hold no bets, so their cards show only the balance (4.10b). Per account it also
+shows the sums deposited and withdrawn (and transferred in and out, when there are
+transfers), and lists its deposits, withdrawals and transfers together (newest first by
+date, then by when they were recorded), which can be added, edited and deleted.
 
 **Definitions.** All figures are all-time (no date filter) and free bets are always
 included. The bet figures are the ones Statistics uses (`StatisticsCalculator::totals()`,
@@ -429,9 +431,10 @@ calculated (e.g. cash out, 4.4) carry over.
 - Transactions store **no exchange rate**, and the base currency lock (bets only) is
   unchanged.
 
-**Which bookmakers are listed:** active ones always (so the user can deposit), inactive
-ones only when they have bets or transactions, marked "(inactive)"; active first, then by
-name. New transactions can only be added at active bookmakers; existing ones stay
+**Which accounts are listed:** active ones always (so the user can deposit), inactive
+ones only when they have bets, transactions or transfers, marked "(inactive)"; grouped
+by type (Bookmakers, Wallets, Virtual accounts, a type without accounts left out), and
+within a group active first, then by name. New transactions can only be added at active bookmakers; existing ones stay
 editable after a bookmaker is deactivated.
 
 **Transactions:** type deposit or withdrawal; amount above 0 with the same limits as a
@@ -466,8 +469,21 @@ schema and domain, 4.10b builds the pages.
   transfer between a counted and an uncounted account changes the total by that amount
   (owner, December 2026). It only affects the **balance**: the total's bets, turnover,
   profit and ROI still include every bookmaker's bets, so they keep matching Statistics.
-- Bankroll shows every account, grouped by type, with the balance rules above; accounts
-  that don't count are marked "Not in total" (4.10b).
+- **Pages (4.10b).** The Bookmakers page became the **Accounts** page (`/accounts`;
+  `/bookmakers` redirects there): accounts grouped by type, a Type choice and a "Counts
+  in total balance" checkbox in the form (for a new account, choosing a type sets the
+  checkbox to that type's default; editing keeps it), and the type shown read-only with the
+  reason once a bookmaker has bets. Bankroll shows every account grouped by type with the
+  balance rules above; accounts that don't count are marked "Not in total" there and on
+  the Accounts page, and the total says it leaves them out. The bookmaker filters on the
+  Bets and Statistics pages list only bookmakers.
+- **Transfer form (4.10b).** "Transfer" on an active account's card (shown when another
+  active account exists) opens a form with From (that account) and To, both choosing
+  among active accounts grouped by type; one amount in the From account's currency, or
+  "Amount sent" and "Amount received" when the currencies differ; date and note as for a
+  deposit. Transfers appear in both accounts' lists, as "Transfer to Skrill" (−) and
+  "Transfer from Unibet" (+), and are edited (amounts, date, note; From and To shown
+  read-only) and deleted from there.
 
 **Transfers** (`bankroll_transfers`, `App\Domain\Bankroll\RecordTransfer`):
 
@@ -681,7 +697,7 @@ results by the settlement rules, so it can't disagree with them.
 included) is skipped as "Imported before (sportmarket:2384015187).". Everything the bet
 form, the API or the export would not accept is an error for that bet only, naming the
 line and column (for example "Line 12: you have no bookmaker named Pinnacle. Add it on
-the Bookmakers page, then preview the file again."): an unknown bookmaker, another
+the Accounts page, then preview the file again."): an unknown bookmaker, another
 currency than the bookmaker's, amounts, odds, dates, results or `yes`/`no` values that
 can't be read, names with `|`, texts that are too long, more than 20 selections, total
 odds above the limit, `payout_is_manual` on an open or cashed-out bet, or an `external_ref` that
@@ -863,7 +879,7 @@ BetLedger", and labels are in sentence case ("Reset account", "Log out").
   bookmaker has a Reactivate button. Bookmakers can't be deleted (they will hold bets).
 - **Decimal comma (assumed in 2.3, revised in 2.6).** Phone keyboards in many locales
   only offer a comma on the decimal keypad, so odds, closing odds, stake and exchange
-  rates (bet form and Bookmakers page) accept one decimal comma (`1,95` = `1.95`).
+  rates (bet form and Accounts page) accept one decimal comma (`1,95` = `1.95`).
   Thousands separators are not accepted (`1,000.50` is rejected), so amounts are never
   ambiguous.
 - **Deleting list entries (assumed in 2.4).** The Lists page deletes an entry only while
@@ -1177,7 +1193,7 @@ BetLedger", and labels are in sentence case ("Reset account", "Log out").
   team as the event; no teams, Sport or Bet Type is an error.
 - **Sportmarket import page (assumed in 4.1b).** Settings → Import (`/settings/import`)
   offers the user's active bookmakers (the one named "Sportmarket", ignoring case, is
-  pre-selected, else the first by name); without one it points to the Bookmakers page.
+  pre-selected, else the first by name); without one it points to the Accounts page.
   The upload must be a `.csv` file of at most 10 MB. "Preview" lists errors first, then
   the bets to import (event, pick @ odds, placed, stake, result and profit, "payout as
   reported" when it is kept as a manual payout), then skipped orders, each with its
@@ -1434,7 +1450,7 @@ BetLedger", and labels are in sentence case ("Reset account", "Log out").
   scope were decided by the owner. Assumed while building it:
   - *Navigation.* Desktop sidebar after Bookmakers; on phones it is linked from the
     Settings page next to Bookmakers and Lists (as in 2.1), with the Settings tab
-    highlighted. The Bookmakers page links to it.
+    highlighted. The Accounts page links to it.
   - *Cards on desktop too.* Bookmakers are cards in a two-column grid at ≥ 1024 px rather
     than a table, at the full content width (as in 3.5), so one layout serves both.
   - *A transaction keeps its bookmaker.* Editing changes type, amount, date and note; the
@@ -1469,6 +1485,28 @@ BetLedger", and labels are in sentence case ("Reset account", "Log out").
     entered and no rate is stored, so the total balance values each side at today's rate.
   - *Demo data* for wallets, virtual accounts and transfers comes with 4.10b, when the
     pages can show them.
+- **Accounts and Bankroll pages (assumed in 4.10b).** See "Account types (4.10)" under
+  "Bankroll". Assumed:
+  - *Only the page is renamed.* The nav, Settings list, page title and route say
+    Accounts (`/bookmakers` redirects); the bet form, the imports, the API and the export
+    keep "bookmaker", since only bookmakers appear there.
+  - *Counts in total when the type changes.* Choosing a type for a new account sets the
+    checkbox to that type's default (so tick or untick it after choosing the type);
+    changing an existing account's type keeps what the user chose.
+  - *No bet figures for wallets and virtual accounts.* Their Bankroll cards show the
+    balance and the sums, not the bets, turnover, ROI and profit tiles, which would
+    always be zero.
+  - *Transfers sit in the account's "Transactions" list* rather than a list of their
+    own, mixed with deposits and withdrawals by date (then by when they were recorded),
+    so each list adds up to the card's balance. Its empty state says "No deposits,
+    withdrawals or transfers yet."
+  - *Transfer is offered* on an active account's card when another active account
+    exists; the received amount is asked for only when the two currencies differ.
+  - *A bets-list link to a wallet or virtual account* (it can't hold bets) matches
+    nothing and its chip says "Bookmaker: unknown", as for an id that isn't the user's.
+  - *Demo data*: a Skrill wallet funding Unibet and Bet365 (one transfer between two
+    currencies) and a "Value strategy" virtual account left out of the total; the other
+    demo user has a wallet and a transfer that must never show up.
 - **Bets list search and filters (assumed in 6.3).** The list's filters are the
   statistics page's conditions (one query class, `App\Domain\Bets\BetFilterQuery`), so a
   statistics row can link to exactly its bets (6.7). Assumed:

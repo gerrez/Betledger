@@ -3,7 +3,6 @@
 namespace Tests\Feature\Settings;
 
 use App\Domain\LocalTime;
-use App\Livewire\Auth\Register;
 use App\Livewire\Settings\BaseCurrency;
 use App\Models\Bet;
 use App\Models\Bookmaker;
@@ -15,8 +14,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 /**
- * The user's time zone: chosen on Settings → Preferences, and taken from the browser when
- * registering.
+ * The user's time zone, chosen on Settings → Preferences.
  */
 class TimeZoneTest extends TestCase
 {
@@ -112,52 +110,5 @@ class TimeZoneTest extends TestCase
         $this->assertNotContains('Europe/Kiev', $identifiers);
         $this->assertTrue(Validator::make(['zones' => $identifiers], ['zones.*' => 'timezone:all'])->passes());
         $this->assertTrue(Validator::make(['zone' => 'Europe/Kiev'], ['zone' => 'timezone:all'])->fails());
-    }
-
-    public function test_registration_stores_the_browsers_time_zone(): void
-    {
-        $this->register('Europe/Copenhagen');
-
-        $this->assertSame('Europe/Copenhagen', User::sole()->timezone);
-    }
-
-    /**
-     * @return array<string, array{string}>
-     */
-    public static function unusableBrowserZones(): array
-    {
-        return [
-            'missing' => [''],
-            'unknown' => ['Mars/Olympus_Mons'],
-            'legacy name from an older browser' => ['Europe/Kiev'],
-        ];
-    }
-
-    #[DataProvider('unusableBrowserZones')]
-    public function test_registration_falls_back_to_utc_without_an_error(string $timezone): void
-    {
-        $this->register($timezone);
-
-        $this->assertSame('UTC', User::sole()->timezone);
-    }
-
-    public function test_registration_reads_the_zone_from_the_browser(): void
-    {
-        $this->get(route('register'))
-            ->assertOk()
-            ->assertSee('$wire.timezone = Intl.DateTimeFormat().resolvedOptions().timeZone', escape: false);
-    }
-
-    private function register(string $timezone): void
-    {
-        Livewire::test(Register::class)
-            ->set('name', 'Test User')
-            ->set('email', 'test@example.com')
-            ->set('password', 'password')
-            ->set('password_confirmation', 'password')
-            ->set('timezone', $timezone)
-            ->call('register')
-            ->assertHasNoErrors()
-            ->assertRedirect(route('dashboard', absolute: false));
     }
 }

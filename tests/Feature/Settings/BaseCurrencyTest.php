@@ -3,7 +3,6 @@
 namespace Tests\Feature\Settings;
 
 use App\Domain\Currency;
-use App\Livewire\Auth\Register;
 use App\Livewire\Settings\BaseCurrency;
 use App\Models\Bet;
 use App\Models\Bookmaker;
@@ -16,19 +15,6 @@ use Tests\TestCase;
 class BaseCurrencyTest extends TestCase
 {
     use RefreshDatabase;
-
-    public function test_new_users_start_with_euro(): void
-    {
-        Livewire::test(Register::class)
-            ->set('name', 'Test User')
-            ->set('email', 'test@example.com')
-            ->set('password', 'password')
-            ->set('password_confirmation', 'password')
-            ->call('register')
-            ->assertHasNoErrors();
-
-        $this->assertSame(Currency::Eur, User::sole()->base_currency);
-    }
 
     public function test_the_page_shows_the_current_base_currency(): void
     {

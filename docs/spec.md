@@ -13,8 +13,10 @@ how they are actually performing.
 
 ### v1
 
-- Accounts: registration, login, password reset, profile (from the starter kit), plus a
-  **base currency** setting.
+- Accounts: login, password reset, profile (from the starter kit), plus a **base
+  currency** setting. The app is private: there is no registration page, and the owner
+  creates each account with `php artisan user:create <email> <name> [--timezone=…]`,
+  which asks for the password (6.12).
 - **Bookmakers** with their own currency and a fixed exchange rate to the base currency.
 - **Bets**: singles and accumulators (parlays), entered manually, optionally flagged as
   **free bets**.
@@ -1216,13 +1218,12 @@ BetLedger", and labels are in sentence case ("Reset account", "Log out").
       Save button; it stays editable after the base currency is locked by bets. The
       dropdown lists every zone PHP knows (~420), shown with spaces for underscores.
       Since 8.2 it is a section of Settings → Preferences (`settings.preferences`).
-    - *Registration.* The zone comes from the browser
-      (`Intl.DateTimeFormat().resolvedOptions().timeZone`) without a visible field. A
-      missing or unknown zone becomes UTC without an error.
+    - *New accounts.* Registration took the zone from the browser until it was removed
+      in 6.12; `user:create` takes it as `--timezone` (default UTC) and refuses an
+      unknown one.
     - *Legacy zone names.* Validation uses `timezone:all`, not `all_with_bc`, so the list
-      and the rule agree exactly and only current names are stored. A browser reporting a
-      legacy name (e.g. `Europe/Kiev` for `Europe/Kyiv`) registers with UTC and the user
-      picks the zone in Settings.
+      and the rule agree exactly and only current names are stored. A legacy name (e.g.
+      `Europe/Kiev` for `Europe/Kyiv`) is refused; the user picks the current one.
     - *Daylight saving.* A typed time that doesn't exist (the spring-forward gap, e.g.
       02:30 on 29 March in Copenhagen) moves forward by the gap (03:30). A typed time that
       happens twice (the autumn fold, 02:30 on 25 October) is the first of the two, still
@@ -1232,9 +1233,14 @@ BetLedger", and labels are in sentence case ("Reset account", "Log out").
       periods are calendar dates and are not moved; they mean a day in the user's zone.
       The CSV export and its file name stay UTC; `settled_at` is still stamped as an
       instant when a result is set.
-  - *Registration (6.12).* Is registration meant to be open to anyone? Email
-    verification is currently off (`User` doesn't implement `MustVerifyEmail`).
-    Default: turn verification on and keep registration open.
+  - *Registration (6.12).* **Answered by the owner:** keep the app private. The
+    registration page and the login page's "Sign up" link are gone; accounts are
+    created with `php artisan user:create`.
+  - *Email verification in a private app (assumed in 6.12).* It stays off (`User`
+    doesn't implement `MustVerifyEmail`): the owner vouches for each address, and
+    `user:create` marks it verified so turning verification on later locks nobody out.
+    The `verified` middleware stays on the app and API routes; it does nothing while
+    verification is off.
   - *Open Sportmarket orders (6.10).* Do you enter open Sportmarket bets by hand before
     they are settled and imported? If not, 6.10 can be dropped.
   - *Deleted bets (6.11).* Built with the default: a deleted bet can be restored for 30

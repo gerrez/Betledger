@@ -5,6 +5,7 @@ namespace App\Livewire\Statistics;
 use App\Domain\BetStatus;
 use App\Domain\BetType;
 use App\Domain\Currency;
+use App\Domain\Navigation\ReturnTo;
 use App\Domain\Statistics\BreakdownRow;
 use App\Domain\Statistics\BreakdownSort;
 use App\Domain\Statistics\Dimension;
@@ -179,7 +180,7 @@ class Index extends Component
         $currency = $user->base_currency;
         $dimension = $this->breakdownDimension();
         $bets = $query->bets($user, $this->filter());
-        $settledBetsQuery = BetsIndex::queryFor($this->filter(BetStatus::Settled));
+        $settledBetsQuery = [...BetsIndex::queryFor($this->filter(BetStatus::Settled)), ReturnTo::PARAM => $this->pageUrl()];
         $display = function (BreakdownRow|OddsBandRow $row) use ($dimension, $currency, $settledBetsQuery): array {
             $totals = TotalsDisplay::fromTotals($row->totals, $currency);
 
@@ -198,6 +199,7 @@ class Index extends Component
         $moreDimensions = array_values(array_filter(Dimension::cases(), fn (Dimension $option): bool => ! in_array($option, self::MAIN_DIMENSIONS, true)));
 
         return view('livewire.statistics.index', [
+            'pageUrl' => $this->pageUrl(),
             'currency' => $currency,
             'hasBets' => $bets !== [] || $user->bets()->exists(),
             'hasMatchingBets' => $bets !== [],
@@ -329,6 +331,31 @@ class Index extends Component
     }
 
     /**
+     * This page as it is now (range, filters, breakdown and order), for the bets opened
+     * from it to return to.
+     */
+    private function pageUrl(): string
+    {
+        return route('statistics', array_filter([
+            'range' => $this->range === '90d' ? '' : $this->range,
+            'from' => $this->from,
+            'to' => $this->to,
+            'bookmaker' => $this->bookmaker,
+            'sport' => $this->sport,
+            'competition' => $this->competition,
+            'team' => $this->team,
+            'market' => $this->market,
+            'tipster' => $this->tipster,
+            'tag' => $this->tag,
+            'type' => $this->type,
+            'free' => $this->freeBets === 'include' ? '' : $this->freeBets,
+            'by' => $this->dimension === 'sport' ? '' : $this->dimension,
+            'sort' => $this->sort,
+            'dir' => $this->direction === 'desc' ? '' : $this->direction,
+        ], fn (string $value): bool => $value !== ''), absolute: false);
+    }
+
+    /**
      * The bets list's Settled tab with the page's filters and, as its date range, the days
      * of the month ("2026-11") that are in the page's range.
      */
@@ -338,10 +365,10 @@ class Index extends Component
         $first = CarbonImmutable::parse("{$month}-01");
         $last = $first->endOfMonth()->startOfDay();
 
-        return route('bets.index', BetsIndex::queryFor($this->filter(BetStatus::Settled, [
+        return route('bets.index', [...BetsIndex::queryFor($this->filter(BetStatus::Settled, [
             $from === null || $first->greaterThan($from) ? $first : $from,
             $to === null || $last->lessThan($to) ? $last : $to,
-        ])));
+        ])), ReturnTo::PARAM => $this->pageUrl()]);
     }
 
     /**

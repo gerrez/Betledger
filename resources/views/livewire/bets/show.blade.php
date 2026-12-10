@@ -1,9 +1,9 @@
 <div class="mx-auto flex max-w-xl flex-col gap-4">
     <header class="flex items-center gap-2">
         <a
-            href="{{ route('bets.index') }}"
+            href="{{ $backUrl }}"
             wire:navigate
-            aria-label="Back to bets"
+            aria-label="{{ $backLabel }}"
             class="flex size-11 shrink-0 items-center justify-center rounded-[14px] border border-line bg-surface text-ink hover:bg-canvas"
         >
             <flux:icon.chevron-left variant="mini" />
@@ -12,7 +12,7 @@
         <h1 class="flex-1 text-center text-xl font-semibold">{{ $detail->title }}</h1>
 
         <a
-            href="{{ route('bets.edit', $bet) }}"
+            href="{{ $editUrl }}"
             wire:navigate
             class="flex h-11 shrink-0 items-center rounded-[14px] border border-line bg-surface px-3.5 text-[15px] font-medium text-accent-content hover:bg-canvas"
         >Edit</a>

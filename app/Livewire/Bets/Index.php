@@ -423,7 +423,8 @@ class Index extends Component
 
         $importBatches = app(BetFilterQuery::class)->importBatches($user);
         $chips = $this->chips($user, $importBatches);
-        $tickedCount = count($this->tickedIds());
+        $tickedIds = $this->tickedIds();
+        $tickedCount = count($tickedIds);
         $isSearching = $this->searchTerm() !== '';
         $isFiltered = $chips !== [];
         $openCount = $this->matchingBets($user, BetStatus::Open)->count();
@@ -473,7 +474,7 @@ class Index extends Component
                 'id' => $batch->id,
                 'label' => $localTime->toLocal($batch->importedAt)->format('j M Y H:i').' · '.self::betCount($batch->betCount),
             ], $importBatches),
-            'tickedIds' => $this->tickedIds(),
+            'tickedIds' => $tickedIds,
             'hasSelection' => $this->selectsAllMatching || $tickedCount > 0,
             'selectedCount' => self::betCount($this->selectsAllMatching ? $bets->total() : $tickedCount),
             'matchingTotal' => $bets->total(),

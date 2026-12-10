@@ -94,6 +94,9 @@ create an account with (it asks for the password)
 php artisan user:create you@example.com "Your Name" --timezone=Europe/Copenhagen
 ```
 
+(without a terminal, e.g. in a host's command runner, it generates a password and
+prints it once)
+
 or load the demo accounts:
 
 ```bash

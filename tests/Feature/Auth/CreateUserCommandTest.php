@@ -44,6 +44,15 @@ class CreateUserCommandTest extends TestCase
         $this->assertSame('UTC', User::sole()->timezone);
     }
 
+    public function test_without_a_terminal_it_generates_a_password_and_shows_it_once(): void
+    {
+        $this->artisan('user:create', ['email' => 'new@example.com', 'name' => 'New User', '--no-interaction' => true])
+            ->expectsOutputToContain('Password: ')
+            ->assertSuccessful();
+
+        $this->assertDatabaseCount('users', 1);
+    }
+
     public function test_an_address_that_is_taken_is_refused(): void
     {
         User::factory()->create(['email' => 'new@example.com']);
@@ -52,18 +61,16 @@ class CreateUserCommandTest extends TestCase
             ->expectsOutput('The email has already been taken.')
             ->assertFailed();
 
-        $this->assertSame(1, User::query()->count());
+        $this->assertDatabaseCount('users', 1);
     }
 
     public function test_passwords_that_differ_are_refused(): void
     {
-        $this->artisan('user:create', ['email' => 'new@example.com', 'name' => 'New User'])
-            ->expectsQuestion('Password', 'a-long-password')
-            ->expectsQuestion('Password again', 'another-password')
+        $this->createUser(confirmation: 'another-password')
             ->expectsOutput('The password field confirmation does not match.')
             ->assertFailed();
 
-        $this->assertSame(0, User::query()->count());
+        $this->assertDatabaseCount('users', 0);
     }
 
     public function test_an_unknown_time_zone_is_refused(): void
@@ -72,21 +79,21 @@ class CreateUserCommandTest extends TestCase
             ->expectsOutput('The selected timezone is invalid.')
             ->assertFailed();
 
-        $this->assertSame(0, User::query()->count());
+        $this->assertDatabaseCount('users', 0);
     }
 
     /**
-     * Runs the command with a matching password typed twice.
+     * Runs the command, typing the password and then the confirmation.
      *
      * @param  array<string, string>  $arguments
      */
-    private function createUser(array $arguments = []): PendingCommand
+    private function createUser(array $arguments = [], string $confirmation = 'a-long-password'): PendingCommand
     {
-        $command = $this->artisan('user:create', [...['email' => 'new@example.com', 'name' => 'New User'], ...$arguments]);
+        $command = $this->artisan('user:create', $arguments + ['email' => 'new@example.com', 'name' => 'New User']);
         $this->assertInstanceOf(PendingCommand::class, $command);
 
         return $command
             ->expectsQuestion('Password', 'a-long-password')
-            ->expectsQuestion('Password again', 'a-long-password');
+            ->expectsQuestion('Password again', $confirmation);
     }
 }

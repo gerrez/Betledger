@@ -6,12 +6,14 @@ use App\Domain\LocalTime;
 use App\Models\User;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
 
 /**
  * BetLedger is private (6.12): there is no registration page, so the owner creates each
- * account here. The password is asked for, not passed, so it stays out of the shell history.
+ * account here. The password is typed at a prompt (or generated and shown when there is no
+ * terminal), never passed as an argument, so it stays out of the shell history.
  */
 class CreateUser extends Command
 {
@@ -30,12 +32,17 @@ class CreateUser extends Command
 
     public function handle(): int
     {
+        // Without a terminal (a host's command runner, --no-interaction) nothing can be
+        // typed, so a password is generated and shown once; the user changes it in Settings.
+        $generatedPassword = $this->input->isInteractive() ? null : Str::password(20);
+        $password = $generatedPassword ?? $this->secret('Password');
+
         $input = [
             'email' => $this->argument('email'),
             'name' => $this->argument('name'),
             'timezone' => $this->option('timezone'),
-            'password' => $this->secret('Password'),
-            'password_confirmation' => $this->secret('Password again'),
+            'password' => $password,
+            'password_confirmation' => $generatedPassword ?? $this->secret('Password again'),
         ];
 
         $validator = Validator::make($input, [
@@ -61,6 +68,10 @@ class CreateUser extends Command
         ])->save();
 
         $this->info("Created {$user->email}. They can sign in now.");
+
+        if ($generatedPassword !== null) {
+            $this->line("Password: {$generatedPassword}");
+        }
 
         return self::SUCCESS;
     }

@@ -468,7 +468,7 @@ test for anything that reads or changes user data.
         command.
       - Tests: an unverified user is redirected from every app route; the starter
         kit's verification tests are enabled.
-- [ ] **6.13 Test deleting an account that has data.** `ProfileUpdateTest` deletes a user
+- [x] **6.13 Test deleting an account that has data.** `ProfileUpdateTest` deletes a user
       with no data. Bets reference bookmakers, tipsters and lists through composite
       foreign keys without cascade, so whether the delete succeeds depends on the
       order the database cascades in, and SQLite and Postgres may differ.

@@ -739,6 +739,16 @@ button is disabled while the user has no bets. Built by
 `App\Livewire\Settings\ResetAccountForm`, which deletes through the user's own `bets()`
 relation in one transaction; the cascading foreign keys remove the rest.
 
+## Delete account
+
+Below Reset account, "Delete account" (from the starter kit) asks for the password and
+deletes the user with everything they own: bets (deleted ones included), lists,
+bookmakers, bankroll deposits, withdrawals and transfers, and API tokens. Done by
+`App\Domain\Account\DeleteAccount` in one transaction: it deletes the API tokens (they
+point at the user without a foreign key) and the user; the `user_id` foreign keys cascade
+to the rest. `DeleteAccountWithDataTest` deletes the full demo data set and checks every
+user-owned table, on SQLite and Postgres (6.13).
+
 ## API
 
 A JSON API under `/api/v1` for scripts and apps that record bets on the user's account.

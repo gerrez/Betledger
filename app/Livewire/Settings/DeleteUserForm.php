@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Settings;
 
+use App\Domain\Account\DeleteAccount;
 use App\Livewire\Actions\Logout;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Auth;
@@ -14,13 +15,13 @@ class DeleteUserForm extends Component
     /**
      * Delete the currently authenticated user.
      */
-    public function deleteUser(Logout $logout): void
+    public function deleteUser(Logout $logout, DeleteAccount $deleteAccount): void
     {
         $this->validate([
             'password' => ['required', 'string', 'current_password'],
         ]);
 
-        tap(Auth::user(), $logout(...))->delete();
+        $deleteAccount->handle(tap(Auth::user(), $logout(...)));
 
         $this->redirect('/', navigate: true);
     }

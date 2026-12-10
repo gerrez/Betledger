@@ -814,6 +814,24 @@ BetLedger", and labels are in sentence case ("Reset account", "Log out").
 - Implement with Flux (free) components + Tailwind 4 theme tokens; map the tokens above
   into the Tailwind theme rather than hard-coding hex values in views.
 
+### Keeping the user's place (8.4)
+
+A bet opened from the bets list or from Statistics remembers where it was opened from,
+in its `back` URL parameter (`App\Domain\Navigation\ReturnTo`: only a relative URL of
+`/bets` or `/statistics`, with its query, is accepted; anything else is ignored).
+
+- **Back** on the bet page, the close button on its edit form, and the redirects after
+  deleting or saving it lead to that exact URL (tab, search, filters, order, page). Without
+  one they lead to the bets list, as before.
+- Each card in the bets list links to its bet with the list as it is at that moment, so
+  a change made on the page (a new search, a filter) is in the link. A page past the end
+  of the list (its last bet was deleted) shows the last page.
+- Statistics rows, month rows and "View bet" tiles carry the page's own URL, so a list
+  opened from Statistics shows a **← Back to statistics** chip above the search, and a
+  bet opened from there goes back to the list, which still has the chip.
+- In **Select mode** a tap anywhere on a card ticks or unticks its bet. The card is not a
+  link while selecting, and a ticked card has an accent border.
+
 ## Open questions
 
 <!-- Owner decisions still pending, plus assumptions Claude sessions had to make. -->
@@ -1630,3 +1648,13 @@ BetLedger", and labels are in sentence case ("Reset account", "Log out").
     date), or only their totals?
   - *Input.* Should the user enter the amount taken and the remaining stake (what the
     bookmaker shows), or the amount and the share of the stake cashed out?
+- **Keeping the user's place (assumed in 8.4).** See "Keeping the user's place" under
+  Screens and visual design. Assumed:
+  - *In the URL, not remembered.* The place is a `back` parameter instead of the last list
+    URL kept in the session or the referrer, so it works in several tabs, survives a
+    reload, and can be tested. The cost is a longer bet URL (it carries the list's
+    query).
+  - *Only some pages.* Home's upcoming bets still open a bet without a `back`, so Back
+    there leads to the bets list.
+  - *The chip names the page, not its filters.* "Back to statistics" returns to the
+    Statistics page with its range, filters, breakdown and order as they were.

@@ -6,6 +6,7 @@ use App\Domain\Bets\RecordBet;
 use App\Domain\Bets\SettleBet;
 use App\Domain\Decimal;
 use App\Domain\Money;
+use App\Domain\Navigation\ReturnTo;
 use App\Domain\Odds;
 use App\Domain\Settlement\SelectionResult;
 use App\Domain\Settlement\SettlementCalculator;
@@ -27,6 +28,8 @@ use Livewire\Component;
 #[Title('Bet')]
 class Show extends Component
 {
+    use ReturnsToList;
+
     #[Locked]
     public Bet $bet;
 
@@ -276,7 +279,7 @@ class Show extends Component
 
         session()->flash('status', 'Bet deleted. You can restore it from Settings → Deleted bets for '.Bet::DAYS_KEPT_DELETED.' days.');
 
-        $this->redirectRoute('bets.index', navigate: true);
+        $this->redirect($this->listUrl(), navigate: true);
     }
 
     public function render(SettlementCalculator $calculator): View
@@ -285,6 +288,9 @@ class Show extends Component
 
         return view('livewire.bets.show', [
             'detail' => BetDetail::fromBet($this->bet, $this->user()->base_currency, $calculator, $this->user()->localTime()),
+            'backUrl' => $this->listUrl(),
+            'backLabel' => ReturnTo::isStatistics($this->back) ? 'Back to statistics' : 'Back to bets',
+            'editUrl' => route('bets.edit', ['bet' => $this->bet, ...$this->backQuery()]),
         ]);
     }
 

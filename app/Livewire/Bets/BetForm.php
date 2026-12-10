@@ -96,6 +96,14 @@ abstract class BetForm extends Component
     abstract protected function editedBet(): ?Bet;
 
     /**
+     * Where the close button goes: Home for a new bet, the bet for an edit.
+     */
+    protected function closeUrl(): string
+    {
+        return route('dashboard');
+    }
+
+    /**
      * When the bet was placed, as a UTC instant. Called once the form has validated.
      */
     abstract protected function placedAt(): CarbonInterface;
@@ -294,6 +302,7 @@ abstract class BetForm extends Component
 
         return view('livewire.bets.bet-form', [
             'bet' => $this->editedBet(),
+            'closeUrl' => $this->closeUrl(),
             'bookmakers' => $this->availableBookmakers(),
             'bookmaker' => $bookmaker,
             'baseCurrency' => $user->base_currency,

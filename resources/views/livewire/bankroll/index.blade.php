@@ -83,7 +83,7 @@
                                     <flux:button size="sm" icon="plus" class="max-lg:h-11" wire:click="addTransaction({{ $entry['row']->bookmakerId }}, 'deposit')">Add deposit</flux:button>
                                     <flux:button size="sm" icon="minus" class="max-lg:h-11" wire:click="addTransaction({{ $entry['row']->bookmakerId }}, 'withdrawal')">Add withdrawal</flux:button>
 
-                                    @if ($activeAccounts->count() > 1)
+                                    @if ($canTransfer)
                                         <flux:button size="sm" icon="arrows-right-left" class="max-lg:h-11" wire:click="addTransfer({{ $entry['row']->bookmakerId }})">Transfer</flux:button>
                                     @endif
                                 @endif
@@ -204,7 +204,7 @@
                 <flux:input label="To" :value="$transferTo?->nameWithCurrency()" disabled />
             @endif
 
-            @if ($transferFrom !== null && $transferTo !== null && $transferFrom->currency !== $transferTo->currency)
+            @if ($transferInTwoCurrencies)
                 <flux:input wire:model="transfer.amount_out" :label="'Amount sent ('.$transferFrom->currency->value.')'" inputmode="decimal" autocomplete="off" required />
                 <flux:input wire:model="transfer.amount_in" :label="'Amount received ('.$transferTo->currency->value.')'" description="As the receiving account shows it, after any exchange and fees." inputmode="decimal" autocomplete="off" required />
             @else

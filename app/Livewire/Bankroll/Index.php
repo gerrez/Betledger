@@ -228,6 +228,8 @@ class Index extends Component
         $transferAccounts = $this->editingTransferId === null
             ? $activeAccounts
             : $user->bookmakers()->whereKey([(int) $this->transfer->from_id, (int) $this->transfer->to_id])->get();
+        $from = $transferAccounts->find((int) $this->transfer->from_id);
+        $to = $transferAccounts->find((int) $this->transfer->to_id);
 
         return view('livewire.bankroll.index', [
             'bankroll' => $bankroll,
@@ -248,8 +250,11 @@ class Index extends Component
             'activeAccounts' => $activeAccounts,
             'activeAccountsByType' => AccountType::group($activeAccounts, fn (Bookmaker $account): AccountType => $account->type),
             'editingBookmaker' => $this->editingId === null ? null : $user->bookmakers()->find((int) $this->bookmaker_id),
-            'transferFrom' => $transferAccounts->find((int) $this->transfer->from_id),
-            'transferTo' => $transferAccounts->find((int) $this->transfer->to_id),
+            // A transfer needs a second active account to go to.
+            'canTransfer' => $activeAccounts->count() > 1,
+            'transferFrom' => $from,
+            'transferTo' => $to,
+            'transferInTwoCurrencies' => $from !== null && $to !== null && $from->currency !== $to->currency,
             'types' => TransactionType::cases(),
             'today' => $user->localTime()->today()->toDateString(),
         ]);

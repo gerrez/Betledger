@@ -471,8 +471,8 @@ schema and domain, 4.10b builds the pages.
   profit and ROI still include every bookmaker's bets, so they keep matching Statistics.
 - **Pages (4.10b).** The Bookmakers page became the **Accounts** page (`/accounts`;
   `/bookmakers` redirects there): accounts grouped by type, a Type choice and a "Counts
-  in total balance" checkbox in the form (for a new account the checkbox follows the type
-  until the user changes it; editing keeps it), and the type shown read-only with the
+  in total balance" checkbox in the form (for a new account, choosing a type sets the
+  checkbox to that type's default; editing keeps it), and the type shown read-only with the
   reason once a bookmaker has bets. Bankroll shows every account grouped by type with the
   balance rules above; accounts that don't count are marked "Not in total" there and on
   the Accounts page, and the total says it leaves them out. The bookmaker filters on the
@@ -1490,9 +1490,9 @@ BetLedger", and labels are in sentence case ("Reset account", "Log out").
   - *Only the page is renamed.* The nav, Settings list, page title and route say
     Accounts (`/bookmakers` redirects); the bet form, the imports, the API and the export
     keep "bookmaker", since only bookmakers appear there.
-  - *Counts in total when the type changes.* A new account's checkbox follows the type
-    chosen until the user ticks or unticks it; changing an existing account's type keeps
-    what the user chose.
+  - *Counts in total when the type changes.* Choosing a type for a new account sets the
+    checkbox to that type's default (so tick or untick it after choosing the type);
+    changing an existing account's type keeps what the user chose.
   - *No bet figures for wallets and virtual accounts.* Their Bankroll cards show the
     balance and the sums, not the bets, turnover, ROI and profit tiles, which would
     always be zero.

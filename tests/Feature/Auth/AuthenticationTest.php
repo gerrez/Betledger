@@ -19,6 +19,13 @@ class AuthenticationTest extends TestCase
         $response->assertStatus(200);
     }
 
+    public function test_there_is_no_registration_because_the_app_is_private(): void
+    {
+        $this->get('/register')->assertNotFound();
+
+        $this->get(route('login'))->assertDontSee('Sign up');
+    }
+
     public function test_users_can_authenticate_using_the_login_screen(): void
     {
         $user = User::factory()->create();

@@ -27,7 +27,7 @@ user data belongs to a user, and no user may ever see or change another user's d
   sets `DB_CONNECTION=pgsql`). Write queries and test assertions that hold on both,
   e.g. `$this->expectConstraintViolation()` rather than matching a driver's error text
 - PHPUnit (class-based tests, not Pest), Laravel Pint, Larastan (PHPStan level 6)
-- Auth comes from the Livewire starter kit (login, register, password reset, email
+- Auth comes from the Livewire starter kit (login, password reset, email
   verification, profile settings). Build on it; don't replace it.
 
 Non-obvious: Livewire 4 defaults to a `layouts::app` page layout, but the starter kit's

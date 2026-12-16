@@ -152,7 +152,6 @@
                         <x-select.option :value="(string) $option->id" wire:key="bookmaker-option-{{ $option->id }}">{{ $option->nameWithCurrency() }}</x-select.option>
                     @endforeach
                 </x-select>
-                <flux:error name="bookmaker_id" />
             @else
                 <flux:input label="Account" :value="$editingBookmaker?->nameWithCurrency()" disabled />
             @endif
@@ -197,7 +196,6 @@
                             </x-select.group>
                         @endforeach
                     </x-select>
-                    <flux:error name="transfer.{{ $field }}" />
                 @endforeach
             @else
                 <flux:input label="From" :value="$transferFrom?->nameWithCurrency()" disabled />

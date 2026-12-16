@@ -20,11 +20,6 @@ final class RememberedFilters
     private const KEY = 'remembered_filters';
 
     /**
-     * The URL parameters that hold the id of one of the user's list entries, or "none".
-     */
-    private const ENTRY_PARAMETERS = ['bookmaker', 'sport', 'competition', 'team', 'market', 'tipster', 'tag'];
-
-    /**
      * The URL parameter that holds the id of an import (`bets.import_batch`).
      */
     private const IMPORT_PARAMETER = 'batch';
@@ -63,9 +58,7 @@ final class RememberedFilters
             return [];
         }
 
-        $query = array_filter($remembered, fn (mixed $value, mixed $parameter): bool => is_string($parameter) && is_string($value), ARRAY_FILTER_USE_BOTH);
-
-        return array_filter($query, fn (string $value, string $parameter): bool => $this->stillExists($user, $parameter, $value), ARRAY_FILTER_USE_BOTH);
+        return array_filter($remembered, fn (mixed $value, mixed $parameter): bool => is_string($parameter) && is_string($value) && $this->stillExists($user, $parameter, $value), ARRAY_FILTER_USE_BOTH);
     }
 
     /**
@@ -78,14 +71,6 @@ final class RememberedFilters
             return $user->bets()->where('import_batch', $value)->exists();
         }
 
-        if (! in_array($parameter, self::ENTRY_PARAMETERS, true)) {
-            return true;
-        }
-
-        if ($value === self::NONE) {
-            return true;
-        }
-
         $entries = match ($parameter) {
             'bookmaker' => $user->bookmakers(),
             'sport' => $user->sports(),
@@ -93,10 +78,11 @@ final class RememberedFilters
             'team' => $user->teams(),
             'market' => $user->markets(),
             'tipster' => $user->tipsters(),
-            default => $user->tags(),
+            'tag' => $user->tags(),
+            default => null,
         };
 
-        return ctype_digit($value) && $entries->whereKey((int) $value)->exists();
+        return $entries === null || $value === self::NONE || (ctype_digit($value) && $entries->whereKey((int) $value)->exists());
     }
 
     private function key(User $user, string $page): string

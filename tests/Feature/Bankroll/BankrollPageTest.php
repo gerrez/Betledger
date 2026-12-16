@@ -129,10 +129,10 @@ class BankrollPageTest extends TestCase
         $this->assertInstanceOf(TotalsDisplay::class, $statistics);
         $this->assertInstanceOf(Bankroll::class, $bankroll);
         $this->assertNotNull($bankroll->total->roi);
-        $this->assertSame($statistics->turnover, Money::formatWithoutSymbol($bankroll->total->turnover));
-        $this->assertSame($statistics->profit, Money::formatWithoutSymbol($bankroll->total->profit, signed: true));
+        $this->assertSame($statistics->turnover->text, Money::format($bankroll->total->turnover, Currency::Eur));
+        $this->assertSame($statistics->profit->text, Money::format($bankroll->total->profit, Currency::Eur, signed: true));
         $this->assertSame($statistics->roi, Percent::format($bankroll->total->roi, signed: true));
-        $this->assertSame($statistics->openStake, Money::format($bankroll->total->openStake, Currency::Eur));
+        $this->assertSame($statistics->openStake->text, Money::format($bankroll->total->openStake, Currency::Eur));
     }
 
     public function test_without_accounts_it_links_to_the_accounts_page(): void

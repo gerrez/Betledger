@@ -41,14 +41,7 @@
                     @endif
                 </div>
 
-                <div class="flex items-baseline gap-1.5">
-                    <span @class([
-                        'text-[38px] leading-tight font-semibold tracking-tight',
-                        'text-profit' => $totals->profitTone === 'profit',
-                        'text-loss' => $totals->profitTone === 'loss',
-                    ])>{{ $totals->profit }}</span>
-                    <span class="text-base font-medium text-muted">{{ $symbol }}</span>
-                </div>
+                <x-money :amount="$totals->profit" class="text-[38px] leading-tight font-semibold tracking-tight" />
 
                 @if ($sparkline !== null)
                     <svg width="100%" height="64" viewBox="0 0 {{ $sparkline::WIDTH }} {{ $sparkline::HEIGHT }}" preserveAspectRatio="none" role="img" aria-label="{{ $sparkline->description }}">
@@ -100,7 +93,7 @@
                         </div>
 
                         <div class="flex shrink-0 flex-col items-end gap-0.5">
-                            <span class="text-[15px] font-semibold">{{ $preview->stake }}</span>
+                            <x-money :amount="$preview->stake" class="text-[15px] font-semibold" />
                             <span class="text-[13px] text-muted">@ {{ $preview->totalOdds }}</span>
                         </div>
                     </a>

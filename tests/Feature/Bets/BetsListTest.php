@@ -85,6 +85,7 @@ class BetsListTest extends TestCase
                 'Arsenal v Chelsea',
                 'Premier League · Danske Spil · today 18:30',
                 '1,500.00 kr',
+                '≈ €201.15',
                 '@ 1.95',
                 'FREE BET',
                 'Arsenal −0.25',
@@ -111,6 +112,7 @@ class BetsListTest extends TestCase
                 '3-fold accumulator',
                 'Bet365 · placed Sat 11:05',
                 '£50.00',
+                '≈ €58.50',
                 '@ 5.4054',
                 'Brentford (draw no bet)', 'Brentford v Fulham', '1.80', 'Won',
                 'Both teams to score', 'Celtic v Rangers', '1.65', '½ Won',
@@ -134,10 +136,24 @@ class BetsListTest extends TestCase
         Livewire::withQueryParams(['status' => 'settled'])
             ->test(Index::class)
             ->assertSeeInOrder([
-                'Half won', 'Settled: ½ Won', 'Payout €147.50 · profit +€47.50',
-                'Lost one', 'Settled: Lost', 'Payout €0.00 · profit −€200.00',
-                '2-fold accumulator', 'Void', 'Void', 'Settled', 'Payout €50.00 · profit €0.00',
+                'Half won', 'Settled: ½ Won', 'Payout €147.50 · profit', '+€47.50',
+                'Lost one', 'Settled: Lost', 'Payout €0.00 · profit', '−€200.00',
+                '2-fold accumulator', 'Void', 'Void', 'Settled', 'Payout €50.00 · profit', '€0.00',
             ]);
+    }
+
+    public function test_a_settled_bet_in_another_currency_also_shows_its_profit_in_the_base_currency(): void
+    {
+        $user = User::factory()->create();
+        $bookmaker = Bookmaker::factory()->for($user)->inCurrency(Currency::Dkk, '0.1341')->create();
+        Bet::factory()->forBookmaker($bookmaker)->has($this->selection(['event_name' => 'Won in kroner', 'odds' => '2.00']), 'selections')
+            ->settled(SelectionResult::Won)->create(['stake' => 10000]);
+        $this->actingAs($user);
+
+        // 100.00 kr at 0.1341 = €13.41.
+        Livewire::withQueryParams(['status' => 'settled'])
+            ->test(Index::class)
+            ->assertSeeInOrder(['Won in kroner', '100.00 kr', '≈ €13.41', 'Payout 200.00 kr · profit', '+100.00 kr', '≈ +€13.41']);
     }
 
     public function test_bets_can_be_filtered_by_bookmaker_and_sport(): void

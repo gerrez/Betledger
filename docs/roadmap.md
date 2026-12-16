@@ -667,13 +667,20 @@ screenshots at 375, 768 and 1280 px in the PR.
 
 ### Clarity of money and numbers
 
-- [ ] **8.6 One money format.** Amounts are written four different ways, and the
-      Statistics risk figures have no currency (cross-cutting 1, F5, G4).
+- [x] **8.6a One money format: formatter, component, Home, Bets list and Statistics.**
+      Amounts are written four different ways, and the Statistics risk figures have no
+      currency (cross-cutting 1, F5, G4).
       - One formatter in `app/Domain/` and one Blade component for signed amounts: the
         sign, the currency's own symbol position, an optional "≈ base" amount and the
-        profit/loss colour. Use it on every page. The bankroll transaction's Amount
-        field gets a currency suffix.
+        profit/loss colour. Use it on Home, the Bets list and Statistics.
       - Unit tests for the sign, rounding and the symbol of each supported currency.
+      - Split from 8.6: the formatter (`App\Domain\Amount`), `<x-money>`, Home, the Bets
+        list and Statistics in this part; the other pages in 8.6b.
+- [ ] **8.6b One money format: the remaining pages.** Use `Amount` and `<x-money>` on
+      the bet page (with 4.4b's partial cash-out amounts), the bet form's settle
+      preview, Bankroll and Accounts, Deleted bets and the import preview. The bankroll
+      transaction's Amount field gets the account's currency as a suffix, updated when
+      the account changes (G4).
 - [ ] **8.7 Settled bets lead with profit, and lists have totals.** On a settled card the
       profit is a small line inside a large coloured block, and a filtered list has no
       total (D3, D4).

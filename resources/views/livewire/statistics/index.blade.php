@@ -384,11 +384,7 @@
                                 <summary class="flex min-h-11 cursor-pointer list-none items-center gap-2 py-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [&::-webkit-details-marker]:hidden">
                                     <span class="grid min-w-0 grow grid-cols-[minmax(0,1fr)_auto_auto] items-baseline gap-x-3 gap-y-0.5">
                                         <span @class(['truncate font-semibold', 'text-muted' => $row['isNone']])>{{ $row['label'] }}</span>
-                                        <span @class([
-                                            'text-right font-semibold',
-                                            'text-profit' => $row['totals']->profitTone === 'profit',
-                                            'text-loss' => $row['totals']->profitTone === 'loss',
-                                        ])>{{ $row['totals']->profit }}</span>
+                                        <x-money :amount="$row['totals']->profit" class="text-right font-semibold" />
                                         <span class="text-right text-[13px] whitespace-nowrap">
                                             <span @class([
                                                 'font-semibold',
@@ -399,7 +395,7 @@
                                         </span>
                                         <span class="col-span-3 truncate text-xs text-muted">
                                             {{ $row['totals']->settledBets }} {{ Str::plural('bet', $row['totals']->settledBets) }}@if ($row['totals']->openBets > 0) (+{{ $row['totals']->openBets }} open)@endif
-                                            · {{ $row['totals']->turnover }} turnover · {{ $row['totals']->strikeRate }} strike
+                                            · {{ $row['totals']->turnover->text }} turnover · {{ $row['totals']->strikeRate }} strike
                                         </span>
                                     </span>
                                     <flux:icon.chevron-down variant="micro" class="shrink-0 text-muted group-open:rotate-180" />

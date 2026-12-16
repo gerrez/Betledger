@@ -2,6 +2,8 @@
 
 namespace App\Livewire\Bets;
 
+use App\Domain\Amount;
+use App\Domain\Currency;
 use App\Domain\LocalTime;
 use App\Domain\Money;
 use App\Domain\Odds;
@@ -19,7 +21,7 @@ final readonly class BetCard
 {
     /**
      * @param  list<array{pick: string, event: string, odds: string, status: string, tone: 'won'|'lost'|'void'|'pending'}>  $legs
-     * @param  array{label: string, payout: string, profit: string, tone: 'profit'|'loss'|'even'}|null  $result  null while the bet is open
+     * @param  array{label: string, payout: string, profit: Amount}|null  $result  null while the bet is open
      * @param  array{selection: int, prompt: string}|null  $settle  the pending selection an open bet offers result buttons for
      * @param  string|null  $lastResult  the undoable result of a selection that left the bet open
      * @param  bool  $canUndo  whether the card offers to undo the latest result set from the bets list
@@ -28,7 +30,7 @@ final readonly class BetCard
         public int $id,
         public string $title,
         public string $meta,
-        public string $stake,
+        public Amount $stake,
         public string $totalOdds,
         public bool $isFreeBet,
         public bool $isAccumulator,
@@ -40,11 +42,13 @@ final readonly class BetCard
     ) {}
 
     /**
-     * Times are shown in the user's zone, and "today" is the user's today.
+     * Times are shown in the user's zone, and "today" is the user's today. The stake and
+     * profit of a bet in another currency than the base currency also show in the base
+     * currency.
      *
      * @param  Selection|null  $undoable  the bet's selection whose result the card offers to undo
      */
-    public static function fromBet(Bet $bet, LocalTime $localTime, ?Selection $undoable = null): self
+    public static function fromBet(Bet $bet, LocalTime $localTime, Currency $baseCurrency, ?Selection $undoable = null): self
     {
         $now = $localTime->now();
         $selections = $bet->selections;
@@ -65,12 +69,12 @@ final readonly class BetCard
             id: $bet->id,
             title: $isAccumulator ? $selections->count().'-fold accumulator' : $first->event_name,
             meta: implode(' · ', array_filter($meta)),
-            stake: Money::format($bet->stake, $bet->currency),
+            stake: Amount::of($bet->stake, $bet->currency)->inBase($bet->exchange_rate, $baseCurrency),
             totalOdds: Odds::format($bet->total_odds),
             isFreeBet: $bet->is_free_bet,
             isAccumulator: $isAccumulator,
             legs: array_values($selections->map(fn (Selection $selection): array => self::leg($selection, $localTime, $now))->all()),
-            result: self::result($bet, $undoable),
+            result: self::result($bet, $baseCurrency, $undoable),
             settle: self::settle($bet),
             lastResult: $undoable !== null && ! $bet->isSettled() ? $undoable->pick.': '.$undoable->result?->label() : null,
             canUndo: $undoable !== null,
@@ -123,9 +127,9 @@ final readonly class BetCard
     }
 
     /**
-     * @return array{label: string, payout: string, profit: string, tone: 'profit'|'loss'|'even'}|null
+     * @return array{label: string, payout: string, profit: Amount}|null
      */
-    private static function result(Bet $bet, ?Selection $undoable): ?array
+    private static function result(Bet $bet, Currency $baseCurrency, ?Selection $undoable): ?array
     {
         if (! $bet->isSettled() || $bet->payout === null || $bet->profit === null) {
             return null;
@@ -134,12 +138,7 @@ final readonly class BetCard
         return [
             'label' => $bet->isCashedOut() ? 'Cashed out' : self::settledLabel($bet->selections, $undoable?->result),
             'payout' => Money::format($bet->payout, $bet->currency),
-            'profit' => Money::format($bet->profit, $bet->currency, signed: true),
-            'tone' => match (true) {
-                $bet->profit > 0 => 'profit',
-                $bet->profit < 0 => 'loss',
-                default => 'even',
-            },
+            'profit' => Amount::of($bet->profit, $bet->currency, signed: true)->inBase($bet->exchange_rate, $baseCurrency),
         ];
     }
 

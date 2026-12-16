@@ -3,6 +3,7 @@
 namespace Tests\Unit\Livewire;
 
 use App\Domain\BetType;
+use App\Domain\Currency;
 use App\Domain\Statistics\BetFigures;
 use App\Domain\Statistics\Drawdown;
 use App\Domain\Statistics\RiskFigures;
@@ -24,17 +25,17 @@ class RiskDisplayTest extends TestCase
             biggestWin: $this->bet(25000, '2026-10-21 18:00', 7),
             biggestLoss: $this->bet(-1341, '2026-10-08 15:00', 9),
             averageStake: 206157,
-        ));
+        ), Currency::Eur);
 
         $this->assertSame([
-            ['Max drawdown', '−1,341.00', 'loss', '5 Oct – 8 Oct 2026', null],
-            ['Current drawdown', '−400.00', 'loss', 'Since the peak on 30 Dec 2025', null],
+            ['Max drawdown', '−€1,341.00', 'loss', '5 Oct – 8 Oct 2026', null],
+            ['Current drawdown', '−€400.00', 'loss', 'Since the peak on 30 Dec 2025', null],
             ['Longest winning streak', '5', 'even', 'wins in a row', null],
             ['Longest losing streak', '3', 'even', 'losses in a row', null],
             ['Current streak', '2 losses', 'even', 'pushes skipped', null],
-            ['Biggest win', '+250.00', 'profit', '21 Oct 2026', 7],
-            ['Biggest loss', '−13.41', 'loss', '8 Oct 2026', 9],
-            ['Average stake', '2,061.57', 'even', 'settled cash bets', null],
+            ['Biggest win', '+€250.00', 'profit', '21 Oct 2026', 7],
+            ['Biggest loss', '−€13.41', 'loss', '8 Oct 2026', 9],
+            ['Average stake', '€2,061.57', 'even', 'settled cash bets', null],
         ], array_map(fn (array $tile): array => array_values($tile), $tiles));
     }
 
@@ -44,7 +45,7 @@ class RiskDisplayTest extends TestCase
             maxDrawdown: new Drawdown(500, CarbonImmutable::parse('2025-12-30'), CarbonImmutable::parse('2026-01-02')),
             currentDrawdown: new Drawdown(300, null, CarbonImmutable::parse('2026-01-03')),
             currentStreak: new Streak(true, 1),
-        ));
+        ), Currency::Eur);
 
         $this->assertSame('30 Dec 2025 – 2 Jan 2026', $tiles[0]['sub']);
         $this->assertSame('Below the start', $tiles[1]['sub']);
@@ -53,10 +54,10 @@ class RiskDisplayTest extends TestCase
 
     public function test_figures_with_nothing_to_show(): void
     {
-        $tiles = RiskDisplay::tiles($this->risk());
+        $tiles = RiskDisplay::tiles($this->risk(), Currency::Eur);
 
-        $this->assertSame(['0.00', 'even', 'Never below an earlier peak'], [$tiles[0]['value'], $tiles[0]['tone'], $tiles[0]['sub']]);
-        $this->assertSame(['0.00', 'At the peak'], [$tiles[1]['value'], $tiles[1]['sub']]);
+        $this->assertSame(['€0.00', 'even', 'Never below an earlier peak'], [$tiles[0]['value'], $tiles[0]['tone'], $tiles[0]['sub']]);
+        $this->assertSame(['€0.00', 'At the peak'], [$tiles[1]['value'], $tiles[1]['sub']]);
         $this->assertSame(['0', '0', '—'], [$tiles[2]['value'], $tiles[3]['value'], $tiles[4]['value']]);
         $this->assertSame(['—', 'No winning bets', null], [$tiles[5]['value'], $tiles[5]['sub'], $tiles[5]['betId']]);
         $this->assertSame(['—', 'No losing bets'], [$tiles[6]['value'], $tiles[6]['sub']]);

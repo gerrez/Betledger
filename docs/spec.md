@@ -1142,8 +1142,9 @@ the user's id, so it lasts until logout and one user's state never reaches anoth
   entered the wrong way round are read the right way round. The range, filters, free
   bets toggle and breakdown dimension are kept in the URL. Each filter is a dropdown with
   one value (as in the service); competitions and teams are grouped by sport, since
-  names repeat across sports. Amounts are shown without the currency symbol (the
-  heading names the base currency; KPI tiles show the symbol), ratios with one decimal,
+  names repeat across sports. Breakdown amounts are shown without the currency symbol
+  (the heading names the base currency); KPI tiles and the Risk panel show it (8.6a).
+  Ratios with one decimal,
   "Beat the close" as a whole percentage, and "—" where there is nothing to divide by.
   The breakdown has tabs for sport, bookmaker, tipster and bet type, and "More" for
   competition, team, market, tag, month and weekday (6.8). Its "Bets" column counts
@@ -1412,6 +1413,15 @@ the user's id, so it lasts until logout and one user's state never reaches anoth
   - *Remembered filters: Home's open-bets links (assumed in 8.14).* "Settle →" and "All N
     open bets" open the plain Open tab (and so replace the remembered list), since they
     promise every open bet.
+  - *One money format (assumed in 8.6a).* Every amount is written by `Money::format()`
+    (the sign, the symbol where the currency puts it, "−" not "-"); `App\Domain\Amount`
+    and the `<x-money>` component add the colour of a signed amount and "≈ base". Only profit and
+    loss are signed and coloured; stakes, payouts and balances are not. "≈ base" follows
+    an amount in another currency than the base currency, converted with the bet's own
+    rate (as statistics do): on Home's open bets and the bets list (stake, and the profit
+    of a settled bet). The Statistics breakdown table and the chart's axis keep amounts
+    without the symbol, since the page names the base currency once and the columns are
+    narrow; the KPI and Risk tiles show it, and the KPI tiles no longer repeat "€" below.
   - *Date format (8.15).* Default: dd/mm/yyyy for every user, changeable in Settings.
     Should new users get a default from their browser's language instead?
   - *Picks (9.1).* **Answered by the owner:** the breakdown goes by the pick exactly as

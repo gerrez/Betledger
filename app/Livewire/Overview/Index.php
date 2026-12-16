@@ -63,7 +63,6 @@ class Index extends Component
             'months' => $this->months($user, $today),
             'monthName' => $monthName,
             'profitLabel' => $isCurrentMonth ? 'Profit this month' : "Profit in {$monthName}",
-            'symbol' => $currency->symbol(),
             'totals' => $totals,
             'sparkline' => ProfitChart::fromSeries($calculator->profitOverTime($settled, $month, $lastDay, Period::Day), $currency),
             'summary' => $monthTotals->settledBets === 0
@@ -75,7 +74,7 @@ class Index extends Component
                 ->with(['bookmaker', 'selections'])
                 ->limit(self::PREVIEW_SIZE)
                 ->get()
-                ->map(fn (Bet $bet): OpenBetRow => OpenBetRow::fromBet($bet, $localTime)),
+                ->map(fn (Bet $bet): OpenBetRow => OpenBetRow::fromBet($bet, $localTime, $currency)),
         ]);
     }
 

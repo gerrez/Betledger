@@ -48,7 +48,7 @@ class InlineSettleTest extends TestCase
         $this->single('Later match', '2.00', startsAt: '2026-10-22 20:00:00');
 
         $list = $this->bets()->call('settle', $this->selection($bet)->id, 'half_won');
-        $this->assertSeeInOrder($list, ['Open · 1', 'Arsenal v Chelsea', 'Settled: ½ Won', 'Payout €295.00 · profit +€95.00', 'Undo', 'Later match', 'How did it go?']);
+        $this->assertSeeInOrder($list, ['Open · 1', 'Arsenal v Chelsea', 'Settled: ½ Won', 'Payout €295.00 · profit', '+€95.00', 'Undo', 'Later match', 'How did it go?']);
 
         $bet->refresh();
         $this->assertSame(BetStatus::Settled, $bet->status);
@@ -79,7 +79,7 @@ class InlineSettleTest extends TestCase
 
         $this->assertSeeInOrder($list->call('settle', $this->selection($bet, 1)->id, 'won'), ['Brentford (draw no bet): Won', 'Undo', 'Settle the last selection, Over 2.5 goals:']);
 
-        $this->assertSeeInOrder($list->call('settle', $this->selection($bet, 2)->id, 'won'), ['3-fold accumulator', 'Final leg won · bet settled', 'Payout €270.27 · profit +€220.27', 'Undo'])
+        $this->assertSeeInOrder($list->call('settle', $this->selection($bet, 2)->id, 'won'), ['3-fold accumulator', 'Final leg won · bet settled', 'Payout €270.27 · profit', '+€220.27', 'Undo'])
             ->assertDontSee('Settle the');
         $this->assertSame(BetStatus::Settled, $bet->refresh()->status);
 
@@ -94,7 +94,7 @@ class InlineSettleTest extends TestCase
     {
         $bet = Bet::factory()->forBookmaker($this->bookmaker)->accumulator(['1.50', '2.00'])->create(['stake' => 5000]);
 
-        $this->assertSeeInOrder($this->bets()->call('settle', $this->selection($bet, 1)->id, 'lost'), ['Leg lost · bet settled', 'Payout €0.00 · profit −€50.00', 'Undo'])
+        $this->assertSeeInOrder($this->bets()->call('settle', $this->selection($bet, 1)->id, 'lost'), ['Leg lost · bet settled', 'Payout €0.00 · profit', '−€50.00', 'Undo'])
             ->assertDontSee('Settle the');
 
         $this->assertSame(BetStatus::Settled, $bet->refresh()->status);

@@ -51,11 +51,11 @@ class StatisticsByEventDateTest extends TestCase
             ->call('useRange', 'custom')
             ->set('from', '2026-10-01')
             ->set('to', '2026-10-31')
-            ->assertSee(['1 settled bet', '+10.00'])
+            ->assertSee(['1 settled bet', '+€10.00'])
             ->set('from', '2026-11-01')
             ->set('to', '2026-11-05')
             ->assertSee(['1 settled bet', '−5.00'])
-            ->assertDontSee('+10.00');
+            ->assertDontSee('+€10.00');
     }
 
     public function test_a_bet_settled_after_its_event_counts_in_the_events_month_on_home(): void
@@ -66,9 +66,9 @@ class StatisticsByEventDateTest extends TestCase
         Livewire::test(Overview::class)
             ->assertSeeInOrder(['November 2026', 'October 2026'])
             ->assertSee(['Profit this month', '1 bet settled · turnover €5.00'])
-            ->assertDontSee('+10.00')
+            ->assertDontSee('+€10.00')
             ->set('month', '2026-10')
-            ->assertSee(['Profit in October 2026', '+10.00', '1 bet settled · turnover €10.00']);
+            ->assertSee(['Profit in October 2026', '+€10.00', '1 bet settled · turnover €10.00']);
     }
 
     public function test_profit_over_time_puts_a_bet_on_its_event_day(): void
@@ -115,14 +115,14 @@ class StatisticsByEventDateTest extends TestCase
 
         Livewire::test(Overview::class)
             ->set('month', '2026-10')
-            ->assertSee(['+10.00', '1 bet settled · turnover €10.00'])
+            ->assertSee(['+€10.00', '1 bet settled · turnover €10.00'])
             ->assertDontSee(['999.00', '3,996.00', 'Someone Elses Bookie']);
 
         Livewire::test(Statistics::class)
             ->call('useRange', 'custom')
             ->set('from', '2026-10-01')
             ->set('to', '2026-10-31')
-            ->assertSee(['1 settled bet', '+10.00'])
+            ->assertSee(['1 settled bet', '+€10.00'])
             ->assertDontSee(['999.00', '3,996.00', 'Someone Elses Bookie']);
     }
 

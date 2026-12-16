@@ -55,13 +55,14 @@ class OverviewPageTest extends TestCase
             ->assertOk()
             ->assertSeeInOrder(['October 2026', 'September 2026'])
             ->assertDontSee('August 2026')
-            ->assertSeeInOrder(['Profit this month', 'ROI +32.5%', '+51.50', '€'])
+            ->assertSeeInOrder(['Profit this month', 'ROI +32.5%', '+€51.50'])
             ->assertSee('Cumulative profit over 21 days, ending at +€51.50')
             ->assertSee('2 bets settled · turnover €158.50')
             ->assertSeeInOrder(['Strike rate', '50.0%', '1 of 2 decided'])
             ->assertSeeInOrder(['Average odds', '2.05', 'settled bets'])
             ->assertSeeInOrder(['Closing line', '+5.0%', 'CLV on 1 bet'])
-            ->assertSeeInOrder(['Open stake', '€61.70', '4 bets pending']);
+            ->assertSeeInOrder(['Open stake', '€61.70', '4 bets pending'])
+            ->assertSeeInOrder(['3-fold accumulator', '£10.00', '≈ €11.70']);
     }
 
     public function test_another_month_can_be_chosen_while_open_bets_stay_the_ones_open_now(): void
@@ -71,16 +72,16 @@ class OverviewPageTest extends TestCase
 
         Livewire::test(Index::class)
             ->set('month', '2026-09')
-            ->assertSeeInOrder(['Profit in September 2026', 'ROI +200.0%', '+20.00'])
+            ->assertSeeHtmlInOrder(['Profit in September 2026', 'ROI +200.0%', '+€20.00'])
             ->assertSee(['Cumulative profit over 30 days, ending at +€20.00', '1 bet settled · turnover €10.00', '1 of 1 decided', 'CLV on 0 bets'])
             ->assertSeeInOrder(['Open stake', '61.70', '4 bets pending', 'Open bets', '4'])
             ->set('month', '2026-08')
-            ->assertSee(['Profit in August 2026', '0.00', 'No bets settled in August 2026', '0 of 0 decided'])
+            ->assertSee(['Profit in August 2026', '€0.00', 'No bets settled in August 2026', '0 of 0 decided'])
             ->assertDontSee('ROI')
             ->set('month', '2026-11')
-            ->assertSee(['Profit this month', '+51.50'])
+            ->assertSee(['Profit this month', '+€51.50'])
             ->set('month', 'nonsense')
-            ->assertSee(['Profit this month', '+51.50']);
+            ->assertSee(['Profit this month', '+€51.50']);
     }
 
     public function test_the_month_without_settled_bets_says_so(): void
@@ -136,13 +137,13 @@ class OverviewPageTest extends TestCase
         $this->actingAs($this->user);
 
         Livewire::test(Index::class)
-            ->assertSee(['+51.50', '2 bets settled', '€61.70', '4 bets pending'])
+            ->assertSee(['+€51.50', '2 bets settled', '€61.70', '4 bets pending'])
             ->assertDontSee(['Someone Elses Bookie', 'Someone Elses Match', '777.00', '3,996.00']);
 
         $this->actingAs($other);
 
         Livewire::test(Index::class)
-            ->assertSee(['+3,996.00', '1 bet settled', 'Someone Elses Match', '1 bet pending'])
+            ->assertSee(['+€3,996.00', '1 bet settled', 'Someone Elses Match', '1 bet pending'])
             ->assertDontSee(['Unibet', 'Arsenal v Chelsea', 'September 2026']);
     }
 

@@ -1,6 +1,8 @@
 <?php
 
+use App\Domain\Navigation\RememberedFilters;
 use App\Http\Controllers\Settings\ExportBetsController;
+use App\Http\Middleware\RestoreRememberedFilters;
 use App\Livewire\Bankroll\Index as BankrollIndex;
 use App\Livewire\Bets\Create as CreateBet;
 use App\Livewire\Bets\Edit as EditBet;
@@ -27,13 +29,13 @@ Route::get('/', function () {
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('dashboard', Overview::class)->name('dashboard');
 
-    Route::get('bets', BetsIndex::class)->name('bets.index');
+    Route::get('bets', BetsIndex::class)->middleware(RestoreRememberedFilters::class.':'.RememberedFilters::BETS)->name('bets.index');
 
     Route::get('bets/create', CreateBet::class)->name('bets.create');
     Route::get('bets/{bet}', ShowBet::class)->name('bets.show');
     Route::get('bets/{bet}/edit', EditBet::class)->name('bets.edit');
 
-    Route::get('statistics', StatisticsIndex::class)->name('statistics');
+    Route::get('statistics', StatisticsIndex::class)->middleware(RestoreRememberedFilters::class.':'.RememberedFilters::STATISTICS)->name('statistics');
 
     Route::get('bookmakers', BookmakersIndex::class)->name('bookmakers.index');
 

@@ -734,7 +734,7 @@ screenshots at 375, 768 and 1280 px in the PR.
 
 ### Owner requests (December 2026)
 
-- [ ] **8.14 Remember filters.** Asked for by the owner. Leaving Statistics and coming
+- [x] **8.14 Remember filters.** Asked for by the owner. Leaving Statistics and coming
       back resets the range, filters and breakdown to the defaults.
       - When Statistics or the bets list is opened without query parameters (from the
         menu, say), it opens with the state the user last had there: range and custom

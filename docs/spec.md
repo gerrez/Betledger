@@ -844,6 +844,27 @@ in its `back` URL parameter (`App\Domain\Navigation\ReturnTo`: only a relative U
 - In **Select mode** a tap anywhere on a card ticks or unticks its bet. The card is not a
   link while selecting, and a ticked card has an accent border.
 
+### Remembered filters (8.14)
+
+The bets list and Statistics remember the state they were last left in
+(`App\Domain\Navigation\RememberedFilters`), per device: it is kept in the session, under
+the user's id, so it lasts until logout and one user's state never reaches another.
+
+- **Bets list:** tab (unless Open), order, search and filters. Not the page, and not the
+  page it was opened from (the "Back to statistics" chip).
+- **Statistics:** range and custom dates, filters, free bets, breakdown dimension and order.
+- Opening either page **without URL parameters** (the menu, Back from a bet opened without
+  a `back`) redirects to the page with the remembered state in its URL
+  (`RestoreRememberedFilters` middleware), so the URL always shows what the page shows.
+  A URL **with parameters** (a statistics row, a `back` link, a shared URL) is shown as it
+  is and becomes the remembered state. A page in its default state remembers nothing.
+- Restored list entries (bookmaker, sport, competition, team, market, tipster, tag) and
+  imports that no longer exist, or aren't the user's, are dropped quietly.
+- **Clear filters** clears what it always cleared, and the remembered state follows the
+  page, so the cleared filters are forgotten.
+- Home's "Settle →" and "All N open bets" link to the Open tab explicitly
+  (`?status=open`), so they show every open bet rather than a remembered list.
+
 ## Open questions
 
 <!-- Owner decisions still pending, plus assumptions Claude sessions had to make. -->
@@ -1368,6 +1389,13 @@ in its `back` URL parameter (`App\Domain\Navigation\ReturnTo`: only a relative U
     px instead of 2,135 without teams (−31 %).
   - *Remembered filters (8.14).* **Answered by the owner:** per device, not per user.
     Kept in the session, so until logout on that device.
+  - *Remembered filters: what Clear clears (assumed in 8.14).* "Clear filters" keeps its
+    old scope: on Statistics it clears the filters but keeps the range, free bets and
+    breakdown; on the bets list it keeps the search (Clear search and filters clears
+    both), and the tab and order stay. What is left on the page is what stays remembered.
+  - *Remembered filters: Home's open-bets links (assumed in 8.14).* "Settle →" and "All N
+    open bets" open the plain Open tab (and so replace the remembered list), since they
+    promise every open bet.
   - *Date format (8.15).* Default: dd/mm/yyyy for every user, changeable in Settings.
     Should new users get a default from their browser's language instead?
   - *Picks (9.1).* **Answered by the owner:** the breakdown goes by the pick exactly as

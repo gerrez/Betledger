@@ -8,6 +8,7 @@ use App\Domain\Bets\ImportBatch;
 use App\Domain\Bets\SettleBet;
 use App\Domain\BetStatus;
 use App\Domain\BetType;
+use App\Domain\Navigation\RememberedFilters;
 use App\Domain\Navigation\ReturnTo;
 use App\Domain\Settlement\SelectionResult;
 use App\Domain\Statistics\Dimension;
@@ -413,9 +414,10 @@ class Index extends Component
         $this->finishBulkAction("Tag {$tag->name} removed from ".self::betCount($changed).'.');
     }
 
-    public function render(): View
+    public function render(RememberedFilters $remembered): View
     {
         $user = $this->user();
+        $remembered->remember($user, RememberedFilters::BETS, $this->stateQuery());
         $tab = $this->tab();
         $localTime = $user->localTime();
         $bets = $this->bets();
@@ -493,6 +495,22 @@ class Index extends Component
 
         return array_filter([
             'status' => $this->tab()->value,
+            ...$this->stateQuery(),
+            'page' => $page > 1 ? $page : '',
+            ReturnTo::PARAM => $back ?? '',
+        ], fn (string|int $value): bool => $value !== '');
+    }
+
+    /**
+     * The URL parameters of the list's tab (unless Open), order, search and filters: what
+     * the list remembers (see RememberedFilters).
+     *
+     * @return array<string, string>
+     */
+    private function stateQuery(): array
+    {
+        return array_filter([
+            'status' => $this->tab() === BetListTab::Open ? '' : $this->tab()->value,
             'sort' => $this->sort,
             'search' => $this->searchTerm(),
             'bookmaker' => $this->bookmaker,
@@ -509,9 +527,7 @@ class Index extends Component
             'to' => $this->to,
             'batch' => $this->importBatch,
             'closing' => $this->closingOdds,
-            'page' => $page > 1 ? $page : '',
-            ReturnTo::PARAM => $back ?? '',
-        ], fn (string|int $value): bool => $value !== '');
+        ], fn (string $value): bool => $value !== '');
     }
 
     /**

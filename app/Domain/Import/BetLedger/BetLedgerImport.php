@@ -143,7 +143,7 @@ final class BetLedgerImport
         $settlement = $this->calculator->settle($stake, $isFreeBet, array_map(
             fn (SelectionData $selection): Leg => new Leg($selection->odds, $selection->result),
             $selections,
-        ), $cashOutAmount, CashedOut::of(array_map(fn (ImportedPartialCashOut $part): CashedOut => new CashedOut($part->stake, $part->amount), $partialCashOuts)));
+        ), $cashOutAmount, new CashedOut(array_sum(array_column($partialCashOuts, 'stake')), array_sum(array_column($partialCashOuts, 'amount'))));
         $manualPayout = $this->manualPayout($first, $settlement !== null, $cashOutAmount !== null);
         $externalRef = $this->limited($first, 'external_ref', self::MAX_LENGTH);
 
@@ -527,7 +527,7 @@ final class BetLedgerImport
             $parts[] = new ImportedPartialCashOut(Money::toMinorUnits($match[1]), Money::toMinorUnits($match[2]), $cashedOutAt);
         }
 
-        if (array_sum(array_map(fn (ImportedPartialCashOut $part): int => $part->stake, $parts)) >= $stake) {
+        if (array_sum(array_column($parts, 'stake')) >= $stake) {
             throw $this->invalid($row, 'partial_cash_outs cash out the whole stake; part of it must stay on (a cash out of the rest is cash_out_amount).');
         }
 

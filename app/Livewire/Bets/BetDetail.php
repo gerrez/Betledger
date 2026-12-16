@@ -63,6 +63,7 @@ final readonly class BetDetail
         $legs = array_values($selections->map(fn (Selection $selection): Leg => new Leg($selection->odds, $selection->result))->all());
         $clv = ClosingLineValue::forBet($bet->total_odds, array_values($selections->map(fn (Selection $selection): ?string => $selection->closing_odds)->all()));
         $cashedOut = $bet->cashedOut();
+        $stakeOn = $cashedOut->isNothing() ? null : Money::format($cashedOut->stakeOn($bet->stake), $bet->currency);
 
         return new self(
             title: $isAccumulator ? $selections->count().'-fold accumulator' : 'Single bet',
@@ -73,7 +74,7 @@ final readonly class BetDetail
             potential: self::potential($bet, $calculator, $legs, $cashedOut),
             selections: array_values($selections->map(fn (Selection $selection): array => self::selection($selection, $localTime))->all()),
             clv: $isAccumulator && $clv !== null ? ['percent' => ClosingLineValue::formatPercent($clv), 'tone' => self::clvTone($clv)] : null,
-            facts: self::facts($bet, $baseCurrency, $localTime),
+            facts: self::facts($bet, $baseCurrency, $localTime, $stakeOn),
             notes: $bet->notes,
             currency: $bet->currency->value,
             confirmResultChange: $bet->payout_is_manual && $bet->payout !== null
@@ -84,7 +85,7 @@ final readonly class BetDetail
                 'amount' => Money::format($part->amount, $bet->currency),
                 'stake' => Money::format($part->stake, $bet->currency),
             ])->all()),
-            stakeOn: $cashedOut->isNothing() ? null : Money::format($bet->stake - $cashedOut->stake, $bet->currency),
+            stakeOn: $stakeOn,
             cashOutAmount: $bet->cash_out_amount === null ? null : Money::format($bet->cash_out_amount, $bet->currency),
         );
     }
@@ -208,14 +209,14 @@ final readonly class BetDetail
     /**
      * @return list<array{label: string, value: string}>
      */
-    private static function facts(Bet $bet, Currency $baseCurrency, LocalTime $localTime): array
+    private static function facts(Bet $bet, Currency $baseCurrency, LocalTime $localTime, ?string $stakeOn): array
     {
         $inBaseCurrency = $bet->currency !== $baseCurrency;
         $rate = $inBaseCurrency ? ', rate '.Decimal::normalize($bet->exchange_rate) : '';
         $stake = Money::format($bet->stake, $bet->currency)
             .($inBaseCurrency ? ' ≈ '.Money::format(Money::convert($bet->stake, $bet->exchange_rate), $baseCurrency) : '')
             .($bet->is_free_bet ? ' · free bet' : '')
-            .($bet->partialCashOuts->isEmpty() ? '' : ' · '.Money::format($bet->remainingStake(), $bet->currency).' still on');
+            .($stakeOn === null ? '' : " · {$stakeOn} still on");
         $sports = $bet->selections->map(fn (Selection $selection): string => $selection->sport->name)->unique()->implode(', ');
 
         $facts = [

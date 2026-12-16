@@ -49,7 +49,7 @@ final readonly class BankrollBet
     ) {
         // A settled bet's profit already has the cashed-out part in it.
         $isOpen = $profit === null;
-        $stake = $isOpen ? $stake - $cashedOut->stake : $stake;
+        $stake = $isOpen ? $cashedOut->stakeOn($stake) : $stake;
         $this->cashedOutProfitInOwnCurrency = $isOpen ? $cashedOut->profit($isFreeBet) : 0;
         $this->cashedOutProfitInBaseCurrency = Money::convert($this->cashedOutProfitInOwnCurrency, $exchangeRate);
         $this->inOwnCurrency = new BetFigures($stake, $profit, $factor, ExchangeRate::SAME_CURRENCY, $type, $isFreeBet, $totalOdds);

@@ -144,7 +144,7 @@ final class SettleBet
             throw new InvalidArgumentException('The cash-out amount cannot be negative.');
         }
 
-        $stakeOn = $this->calculator->remainingStake($bet->stake, $bet->load('partialCashOuts')->cashedOut());
+        $stakeOn = $bet->load('partialCashOuts')->remainingStake();
 
         if ($remainingStake <= 0 || $remainingStake >= $stakeOn) {
             throw new InvalidArgumentException('The stake left on must be above 0 and below the stake on now.');

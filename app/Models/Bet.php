@@ -190,7 +190,7 @@ class Bet extends Model
      */
     public function cashedOut(): CashedOut
     {
-        return CashedOut::of(array_values($this->partialCashOuts->map(fn (PartialCashOut $part): CashedOut => new CashedOut($part->stake, $part->amount))->all()));
+        return new CashedOut((int) $this->partialCashOuts->sum('stake'), (int) $this->partialCashOuts->sum('amount'));
     }
 
     /**
@@ -198,7 +198,7 @@ class Bet extends Model
      */
     public function remainingStake(): int
     {
-        return $this->stake - $this->cashedOut()->stake;
+        return $this->cashedOut()->stakeOn($this->stake);
     }
 
     /**

@@ -24,22 +24,25 @@ final readonly class CashedOut
         }
     }
 
-    /**
-     * The sum of several partial cash outs.
-     *
-     * @param  list<self>  $parts
-     */
-    public static function of(array $parts): self
-    {
-        return new self(
-            array_sum(array_map(fn (self $part): int => $part->stake, $parts)),
-            array_sum(array_map(fn (self $part): int => $part->amount, $parts)),
-        );
-    }
-
     public function isNothing(): bool
     {
         return $this->stake === 0 && $this->amount === 0;
+    }
+
+    /**
+     * The stake still on of a bet with this stake. Something must stay on: cashing out
+     * all of it is a cash out.
+     *
+     * @param  int  $stake  minor units
+     * @return int minor units
+     */
+    public function stakeOn(int $stake): int
+    {
+        if ($this->stake >= $stake) {
+            throw new InvalidArgumentException('Partial cash outs must leave part of the stake on.');
+        }
+
+        return $stake - $this->stake;
     }
 
     /**

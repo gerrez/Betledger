@@ -76,7 +76,8 @@ final class SettlementCalculator
      */
     public function settle(int $stake, bool $isFreeBet, array $legs, ?int $cashOutAmount = null, CashedOut $cashedOut = new CashedOut): ?Settlement
     {
-        $remainingStake = $this->remainingStake($stake, $cashedOut);
+        $this->assertValidStake($stake);
+        $remainingStake = $cashedOut->stakeOn($stake);
 
         if ($cashOutAmount !== null) {
             return $this->cashOut($stake, $isFreeBet, $cashedOut->amount + $cashOutAmount);
@@ -91,24 +92,6 @@ final class SettlementCalculator
         $payout = $cashedOut->amount + $this->payout($remainingStake, $factor, $isFreeBet);
 
         return new Settlement($factor, $payout, $this->profit($stake, $payout, $isFreeBet));
-    }
-
-    /**
-     * The stake still on after partial cash outs. Something must stay on: cashing out
-     * all of it is a cash out.
-     *
-     * @param  int  $stake  minor units
-     * @return int minor units
-     */
-    public function remainingStake(int $stake, CashedOut $cashedOut): int
-    {
-        $this->assertValidStake($stake);
-
-        if ($cashedOut->stake >= $stake) {
-            throw new InvalidArgumentException('Partial cash outs must leave part of the stake on.');
-        }
-
-        return $stake - $cashedOut->stake;
     }
 
     /**

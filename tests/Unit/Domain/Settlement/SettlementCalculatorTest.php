@@ -401,14 +401,14 @@ class SettlementCalculatorTest extends TestCase
         $this->assertEquals($calculator->cashOut(10000, false, 9500), $settlement);
     }
 
-    public function test_several_partial_cash_outs_add_up(): void
+    public function test_what_the_cashed_out_part_made_and_the_stake_still_on(): void
     {
-        $cashedOut = CashedOut::of([new CashedOut(2500, 2000), new CashedOut(2500, 3000)]);
+        $cashedOut = new CashedOut(5000, 4000);
 
-        $this->assertEquals(new CashedOut(5000, 5000), $cashedOut);
-        $this->assertSame(0, $cashedOut->profit(false));
-        $this->assertSame(5000, $cashedOut->profit(true));
-        $this->assertTrue(CashedOut::of([])->isNothing());
+        $this->assertSame(-1000, $cashedOut->profit(false));
+        $this->assertSame(4000, $cashedOut->profit(true));
+        $this->assertSame(5000, $cashedOut->stakeOn(10000));
+        $this->assertTrue((new CashedOut)->isNothing());
     }
 
     public function test_partial_cash_outs_must_leave_part_of_the_stake_on(): void

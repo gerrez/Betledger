@@ -53,8 +53,6 @@ final class StatisticsQuery
     {
         $bets = $this->betFilter->filtered($user, $filter)->toBase()
             ->select(['bets.id', 'bets.bookmaker_id', 'bets.tipster_id', 'bets.type', 'bets.stake', 'bets.exchange_rate', 'bets.is_free_bet', 'bets.total_odds', 'bets.status', 'bets.profit', 'bets.cash_out_amount', 'bets.event_at'])
-            ->selectSub(self::cashedOutSum('stake'), 'cashed_out_stake')
-            ->selectSub(self::cashedOutSum('amount'), 'cashed_out_amount')
             ->orderBy('bets.id')
             ->get();
 
@@ -79,6 +77,7 @@ final class StatisticsQuery
         $selections = $this->selections($user, $betIds);
         $teams = $this->teams($user, array_map(fn (stdClass $selection): int => (int) $selection->id, array_merge(...array_values($selections))), $group);
         $tags = $this->tags($user, $betIds, $group);
+        $cashedOut = $this->cashedOut($user, $betIds);
         $bookmakers = $this->names($user->bookmakers()->getQuery()->toBase());
         $tipsters = $this->names($user->tipsters()->getQuery()->toBase());
         $localTime = $user->localTime();
@@ -88,6 +87,7 @@ final class StatisticsQuery
             $selections[(int) $bet->id] ?? [],
             $teams,
             $tags[(int) $bet->id] ?? [],
+            $cashedOut[(int) $bet->id] ?? new CashedOut,
             $bookmakers,
             $tipsters,
             $group,
@@ -133,30 +133,41 @@ final class StatisticsQuery
     }
 
     /**
-     * The sum of a column of a bet's partial cash outs (0 when it has none), as a
-     * subquery of the bets query.
+     * What partial cash outs took out of each of the bets that have any, by bet id, from
+     * one grouped query.
      *
-     * @param  'stake'|'amount'  $column
+     * @param  list<int>  $betIds
+     * @return array<int, CashedOut>
      */
-    private static function cashedOutSum(string $column): Builder
+    private function cashedOut(User $user, array $betIds): array
     {
-        return DB::table('partial_cash_outs')
-            ->selectRaw("COALESCE(SUM({$column}), 0)")
-            ->whereColumn('partial_cash_outs.bet_id', 'bets.id');
+        $sums = [];
+
+        $rows = DB::table('partial_cash_outs')
+            ->where('user_id', $user->id)
+            ->whereIntegerInRaw('bet_id', $betIds)
+            ->groupBy('bet_id')
+            ->get(['bet_id', DB::raw('SUM(stake) AS stake'), DB::raw('SUM(amount) AS amount')]);
+
+        foreach ($rows as $row) {
+            $sums[(int) $row->bet_id] = new CashedOut((int) $row->stake, (int) $row->amount);
+        }
+
+        return $sums;
     }
 
     /**
      * @param  list<stdClass>  $selections  the bet's selections in order
      * @param  array<int, list<Group>>  $teams  by selection id
      * @param  list<Group>  $tags
+     * @param  CashedOut  $cashedOut  what partial cash outs took out of the bet
      * @param  array<int, string>  $bookmakers  names by id
      * @param  array<int, string>  $tipsters  names by id
      * @param  Closure(Dimension, mixed, mixed): Group  $group  the shared group of a list entry's id and name, none for a null id
      */
-    private function figures(stdClass $bet, array $selections, array $teams, array $tags, array $bookmakers, array $tipsters, Closure $group, LocalTime $localTime): BetFigures
+    private function figures(stdClass $bet, array $selections, array $teams, array $tags, CashedOut $cashedOut, array $bookmakers, array $tipsters, Closure $group, LocalTime $localTime): BetFigures
     {
         $isSettled = $bet->status === BetStatus::Settled->value;
-        $cashedOut = new CashedOut((int) $bet->cashed_out_stake, (int) $bet->cashed_out_amount);
         $legs = array_map(fn (stdClass $selection): Leg => new Leg(
             $this->decimal($selection->odds, self::ODDS_PLACES),
             $selection->result === null ? null : SelectionResult::from((string) $selection->result),
@@ -164,7 +175,7 @@ final class StatisticsQuery
 
         return new BetFigures(
             // An open bet that was partly cashed out has only the stake still on at risk.
-            stake: $isSettled ? (int) $bet->stake : (int) $bet->stake - $cashedOut->stake,
+            stake: $isSettled ? (int) $bet->stake : $cashedOut->stakeOn((int) $bet->stake),
             profit: $isSettled ? (int) $bet->profit : null,
             factor: $isSettled ? $this->calculator->settle((int) $bet->stake, (bool) $bet->is_free_bet, $legs, $bet->cash_out_amount === null ? null : (int) $bet->cash_out_amount, $cashedOut)?->factor : null,
             exchangeRate: $this->decimal($bet->exchange_rate, self::EXCHANGE_RATE_PLACES),

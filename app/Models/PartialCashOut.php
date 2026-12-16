@@ -2,8 +2,6 @@
 
 namespace App\Models;
 
-use Database\Factories\PartialCashOutFactory;
-use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
@@ -22,9 +20,6 @@ use Illuminate\Support\Carbon;
  */
 class PartialCashOut extends Model
 {
-    /** @use HasFactory<PartialCashOutFactory> */
-    use HasFactory;
-
     /**
      * The attributes that are mass assignable. The owner and the bet are set through
      * the bet's relation.

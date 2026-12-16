@@ -165,7 +165,13 @@
                 @endforeach
             </ul>
 
-            <span class="text-sm text-muted">{{ $detail->stakeOn }} of the stake {{ $detail->isCashedOut ? 'was' : 'is' }} still on{{ $detail->isCashedOut ? ' until the cash out' : '' }}.</span>
+            <span class="text-sm text-muted">@if ($detail->isCashedOut)
+                    {{ $detail->stakeOn }} of the stake was still on until the cash out.
+                @elseif ($detail->result !== null)
+                    {{ $detail->stakeOn }} of the stake stayed on and was settled by the results.
+                @else
+                    {{ $detail->stakeOn }} of the stake is still on.
+                @endif</span>
 
             @unless ($detail->isCashedOut)
                 <button

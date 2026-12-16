@@ -109,6 +109,7 @@ class Show extends Component
         $settleBet->setResult($this->selection($selectionId), $outcome);
         $this->editingPayout = false;
         $this->editingCashOut = false;
+        $this->editingPartialCashOut = false;
     }
 
     /**
@@ -119,6 +120,7 @@ class Show extends Component
         $settleBet->setResult($this->selection($selectionId), null);
         $this->editingPayout = false;
         $this->editingCashOut = false;
+        $this->editingPartialCashOut = false;
     }
 
     /**

@@ -218,6 +218,15 @@ class PartialCashOutTest extends TestCase
             ->assertDontSee(['Undo last partial cash out', 'Cash out part']);
     }
 
+    public function test_a_bet_its_results_settled_shows_the_stake_that_stayed_on(): void
+    {
+        $bet = Bet::factory()->forBookmaker($this->bookmaker)->single('2.10')->partlyCashedOut(5000, 4000)->settled(SelectionResult::Won)->create(['stake' => 10000]);
+
+        $this->page($bet)
+            ->assertSee(['Payout €145.00', '€50.00 of the stake stayed on and was settled by the results.', 'Undo last partial cash out'])
+            ->assertDontSee('is still on');
+    }
+
     public function test_the_edit_form_keeps_the_stake_above_what_was_cashed_out(): void
     {
         $bet = $this->single();

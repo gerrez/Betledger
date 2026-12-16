@@ -860,6 +860,19 @@ in its `back` URL parameter (`App\Domain\Navigation\ReturnTo`: only a relative U
 - In **Select mode** a tap anywhere on a card ticks or unticks its bet. The card is not a
   link while selecting, and a ticked card has an accent border.
 
+### Error pages (8.12)
+
+The 403, 404 and 500 pages are BetLedger's own (`resources/views/errors/`, through the
+`x-error-page` component). A signed-in user sees them in the app layout, with the menu,
+a short message and **Back to your bets**; anyone else sees the sign-in layout with
+**Log in**. The 500 page never shows the error's details.
+
+Another user's record answers **404**, exactly like one that doesn't exist, so the page
+doesn't confirm that the id is in use (owner, December 2026). Every policy refuses
+another user's record with `denyAsNotFound()` (`App\Policies\Concerns\HidesOtherUsersRecords`);
+403 is left for things the user owns but can't do, such as adding a transaction to one
+of their own inactive accounts.
+
 ## Open questions
 
 <!-- Owner decisions still pending, plus assumptions Claude sessions had to make. -->
@@ -1712,3 +1725,13 @@ in its `back` URL parameter (`App\Domain\Navigation\ReturnTo`: only a relative U
     there leads to the bets list.
   - *The chip names the page, not its filters.* "Back to statistics" returns to the
     Statistics page with its range, filters, breakdown and order as they were.
+- **Error pages (assumed in 8.12).** See "Error pages (8.12)" under Screens and visual
+  design. Assumed:
+  - *One message per code, not per record.* The 404 page says "We couldn't find that
+    page" for a bet, an account or a mistyped address alike, rather than the review's
+    "We couldn't find that bet".
+  - *Unknown addresses look signed out.* An address that matches no route is answered
+    before the session is read, so it shows the Log in version; Log in then takes a
+    signed-in user straight home.
+  - *Only 403, 404 and 500.* "Page expired" (419) and "Service unavailable" (503) keep
+    the framework's pages.

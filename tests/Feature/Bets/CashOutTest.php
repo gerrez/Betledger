@@ -336,7 +336,7 @@ class CashOutTest extends TestCase
         $theirBet = Bet::factory()->single('2.10')->create();
         $this->actingAs($this->user);
 
-        Livewire::test(Show::class, ['bet' => $theirBet])->assertForbidden();
+        Livewire::test(Show::class, ['bet' => $theirBet])->assertNotFound();
 
         $this->assertNull($theirBet->refresh()->cash_out_amount);
         $this->assertSame(BetStatus::Open, $theirBet->status);

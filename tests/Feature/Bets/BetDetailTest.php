@@ -55,7 +55,7 @@ class BetDetailTest extends TestCase
             ->assertOk()
             ->assertSee(['Single bet', route('bets.edit', $bet), route('bets.index')]);
 
-        $this->actingAs(User::factory()->create())->get(route('bets.show', $bet))->assertForbidden();
+        $this->actingAs(User::factory()->create())->get(route('bets.show', $bet))->assertNotFound();
     }
 
     public function test_a_settled_single_shows_profit_in_bet_and_base_currency_clv_and_facts(): void
@@ -305,7 +305,7 @@ class BetDetailTest extends TestCase
         $theirSelection = $theirBet->selections()->firstOrFail();
         $this->actingAs($this->user);
 
-        Livewire::test(Show::class, ['bet' => $theirBet])->assertForbidden();
+        Livewire::test(Show::class, ['bet' => $theirBet])->assertNotFound();
 
         $this->page($this->single())
             ->call('setResult', $theirSelection->id, 'won')

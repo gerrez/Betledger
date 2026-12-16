@@ -184,7 +184,7 @@ class QuickClosingOddsTest extends TestCase
         $myBet = Bet::factory()->forBookmaker($this->bookmaker)->single('1.95')->create();
 
         $this->actingAs($this->user);
-        Livewire::test(Show::class, ['bet' => $theirBet])->assertForbidden();
+        Livewire::test(Show::class, ['bet' => $theirBet])->assertNotFound();
 
         $this->page($myBet)->call('editClosingOdds', $theirSelection->id)->assertNotFound();
 

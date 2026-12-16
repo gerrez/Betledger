@@ -1,10 +1,12 @@
 <?php
 
-namespace Tests\Feature\Bookmakers;
+namespace Tests\Feature\Accounts;
 
+use App\Domain\AccountType;
 use App\Domain\Currency;
-use App\Livewire\Bookmakers\Index;
+use App\Livewire\Accounts\Index;
 use App\Models\BankrollTransaction;
+use App\Models\BankrollTransfer;
 use App\Models\Bet;
 use App\Models\Bookmaker;
 use App\Models\User;
@@ -14,7 +16,7 @@ use Livewire\Livewire;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
-class ManageBookmakersTest extends TestCase
+class ManageAccountsTest extends TestCase
 {
     use RefreshDatabase;
 
@@ -26,9 +28,30 @@ class ManageBookmakersTest extends TestCase
         Bookmaker::factory()->for($user)->inactive()->create(['name' => 'Old Book']);
 
         $this->actingAs($user)
-            ->get(route('bookmakers.index'))
+            ->get(route('accounts.index'))
             ->assertOk()
             ->assertSeeInOrder(['Betfair', 'EUR · base currency', 'Danske Spil', '1 DKK = 0.1341 EUR', 'Old Book', 'Inactive']);
+    }
+
+    public function test_accounts_are_grouped_by_type_and_marked_when_not_in_the_total(): void
+    {
+        $user = User::factory()->create();
+        Bookmaker::factory()->for($user)->virtual()->create(['name' => 'Strategy A']);
+        Bookmaker::factory()->for($user)->wallet()->create(['name' => 'Skrill']);
+        Bookmaker::factory()->for($user)->create(['name' => 'Unibet']);
+        Bookmaker::factory()->for($user)->wallet()->create(['name' => 'Savings', 'counts_in_total' => false]);
+
+        $this->actingAs($user)
+            ->get(route('accounts.index'))
+            ->assertOk()
+            ->assertSeeInOrder(['Bookmakers', 'Unibet', 'Wallets', 'Savings', 'Not in total', 'Skrill', 'Virtual accounts', 'Strategy A', 'Not in total']);
+    }
+
+    public function test_the_old_bookmakers_address_leads_to_accounts(): void
+    {
+        $this->actingAs(User::factory()->create())
+            ->get('/bookmakers')
+            ->assertRedirect('/accounts');
     }
 
     public function test_the_page_does_not_show_other_users_bookmakers(): void
@@ -36,9 +59,9 @@ class ManageBookmakersTest extends TestCase
         Bookmaker::factory()->create(['name' => 'Someone Elses Book']);
 
         $this->actingAs(User::factory()->create())
-            ->get(route('bookmakers.index'))
+            ->get(route('accounts.index'))
             ->assertOk()
-            ->assertSee('No bookmakers yet')
+            ->assertSee('No accounts yet')
             ->assertDontSee('Someone Elses Book');
     }
 
@@ -48,7 +71,7 @@ class ManageBookmakersTest extends TestCase
         Bookmaker::factory()->for($user)->create(['name' => '<script>alert("x")</script>']);
 
         $this->actingAs($user)
-            ->get(route('bookmakers.index'))
+            ->get(route('accounts.index'))
             ->assertOk()
             ->assertSee('&lt;script&gt;', escape: false)
             ->assertDontSee('<script>alert("x")</script>', escape: false);
@@ -74,6 +97,137 @@ class ManageBookmakersTest extends TestCase
         $this->assertSame(Currency::Dkk, $bookmaker->currency);
         $this->assertSame('0.13410000', $bookmaker->exchange_rate);
         $this->assertTrue($bookmaker->is_active);
+    }
+
+    public function test_a_new_account_counts_in_the_total_as_its_type_does_until_the_user_changes_it(): void
+    {
+        $user = User::factory()->create();
+        $this->actingAs($user);
+
+        Livewire::test(Index::class)
+            ->call('create')
+            ->assertSet('type', 'bookmaker')
+            ->assertSet('counts_in_total', true)
+            ->set('type', 'virtual')
+            ->assertSet('counts_in_total', false)
+            ->set('type', 'wallet')
+            ->assertSet('counts_in_total', true)
+            ->set('counts_in_total', false)
+            ->set('name', 'Skrill')
+            ->call('save')
+            ->assertHasNoErrors();
+
+        $wallet = $user->bookmakers()->sole();
+        $this->assertSame(AccountType::Wallet, $wallet->type);
+        $this->assertFalse($wallet->counts_in_total);
+    }
+
+    public function test_a_virtual_account_can_be_added_to_the_total(): void
+    {
+        $user = User::factory()->create();
+        $this->actingAs($user);
+
+        Livewire::test(Index::class)
+            ->call('create')
+            ->set('type', 'virtual')
+            ->set('counts_in_total', true)
+            ->set('name', 'Strategy A')
+            ->call('save')
+            ->assertHasNoErrors();
+
+        $account = $user->bookmakers()->sole();
+        $this->assertSame(AccountType::Virtual, $account->type);
+        $this->assertTrue($account->counts_in_total);
+    }
+
+    public function test_the_type_must_be_known(): void
+    {
+        $this->actingAs(User::factory()->create());
+
+        Livewire::test(Index::class)
+            ->call('create')
+            ->set('name', 'Skrill')
+            ->set('type', 'bank')
+            ->call('save')
+            ->assertHasErrors(['type']);
+
+        $this->assertDatabaseCount('bookmakers', 0);
+    }
+
+    public function test_editing_an_accounts_type_keeps_its_counts_in_total_choice(): void
+    {
+        $user = User::factory()->create();
+        $account = Bookmaker::factory()->for($user)->wallet()->create(['name' => 'Skrill']);
+        $this->actingAs($user);
+
+        Livewire::test(Index::class)
+            ->call('edit', $account->id)
+            ->assertSet('type', 'wallet')
+            ->assertSet('counts_in_total', true)
+            ->set('type', 'virtual')
+            ->assertSet('counts_in_total', true)
+            ->call('save')
+            ->assertHasNoErrors();
+
+        $account->refresh();
+        $this->assertSame(AccountType::Virtual, $account->type);
+        $this->assertTrue($account->counts_in_total);
+    }
+
+    /**
+     * @return array<string, array{bool}>
+     */
+    public static function deletedOrNot(): array
+    {
+        return [
+            'a bet' => [false],
+            'a recently deleted bet' => [true],
+        ];
+    }
+
+    #[DataProvider('deletedOrNot')]
+    public function test_a_bookmaker_with_bets_stays_a_bookmaker(bool $deleted): void
+    {
+        $user = User::factory()->create();
+        $bookmaker = Bookmaker::factory()->for($user)->create(['name' => 'Unibet']);
+        $bet = Bet::factory()->forBookmaker($bookmaker)->single()->create();
+        if ($deleted) {
+            $bet->delete();
+        }
+        $this->actingAs($user);
+
+        Livewire::test(Index::class)
+            ->call('edit', $bookmaker->id)
+            ->assertSee('It stays a bookmaker while it has bets.')
+            ->set('type', 'wallet')
+            ->call('save')
+            ->assertHasErrors(['type'])
+            ->assertSee('It stays a bookmaker while it has bets.');
+
+        $this->assertSame(AccountType::Bookmaker, $bookmaker->refresh()->type);
+    }
+
+    public function test_an_account_without_bets_can_change_type(): void
+    {
+        $user = User::factory()->create();
+        $bookmaker = Bookmaker::factory()->for($user)->create(['name' => 'Skrill']);
+        BankrollTransaction::factory()->forBookmaker($bookmaker)->deposit()->create();
+        $wallet = Bookmaker::factory()->for($user)->wallet()->create(['name' => 'Betfair']);
+        $this->actingAs($user);
+
+        Livewire::test(Index::class)
+            ->call('edit', $bookmaker->id)
+            ->assertDontSee('It stays a bookmaker while it has bets.')
+            ->set('type', 'wallet')
+            ->call('save')
+            ->assertHasNoErrors()
+            ->call('edit', $wallet->id)
+            ->set('type', 'bookmaker')
+            ->call('save')
+            ->assertHasNoErrors();
+
+        $this->assertSame(AccountType::Wallet, $bookmaker->refresh()->type);
+        $this->assertSame(AccountType::Bookmaker, $wallet->refresh()->type);
     }
 
     public function test_the_rate_may_use_a_decimal_comma(): void
@@ -189,6 +343,7 @@ class ManageBookmakersTest extends TestCase
         return [
             'a bet' => ['bet'],
             'a transaction' => ['transaction'],
+            'a transfer' => ['transfer'],
         ];
     }
 
@@ -200,17 +355,18 @@ class ManageBookmakersTest extends TestCase
         match ($activity) {
             'bet' => Bet::factory()->forBookmaker($bookmaker)->single()->create(),
             'transaction' => BankrollTransaction::factory()->forBookmaker($bookmaker)->deposit()->create(),
+            'transfer' => BankrollTransfer::factory()->between(Bookmaker::factory()->for($user)->wallet()->create(), $bookmaker)->create(),
         };
         $this->actingAs($user);
 
         Livewire::test(Index::class)
             ->call('edit', $bookmaker->id)
-            ->assertSee('It can’t change once the bookmaker has bets or transactions')
+            ->assertSee('It can’t change once the account has bets, transactions or transfers')
             ->set('currency', 'USD')
             ->set('exchange_rate', '1.2')
             ->call('save')
             ->assertHasErrors(['currency'])
-            ->assertSee('The currency can’t be changed once the bookmaker has bets or transactions.')
+            ->assertSee('The currency can’t be changed once the account has bets, transactions or transfers.')
             ->set('currency', 'GBP')
             ->set('exchange_rate', '1.2')
             ->call('save')
@@ -231,7 +387,7 @@ class ManageBookmakersTest extends TestCase
 
         Livewire::test(Index::class)
             ->call('edit', $bookmaker->id)
-            ->assertDontSee('It can’t change once the bookmaker has bets or transactions')
+            ->assertDontSee('It can’t change once the account has bets, transactions or transfers')
             ->set('currency', 'USD')
             ->set('exchange_rate', '0.92')
             ->call('save')
@@ -246,7 +402,7 @@ class ManageBookmakersTest extends TestCase
         Bookmaker::factory()->for($user)->create();
 
         $this->actingAs($user)
-            ->get(route('bookmakers.index'))
+            ->get(route('accounts.index'))
             ->assertOk()
             ->assertSee(route('bankroll.index'));
     }
@@ -263,7 +419,7 @@ class ManageBookmakersTest extends TestCase
             ->set('name', 'Bet365')
             ->call('save')
             ->assertHasErrors(['name' => 'unique'])
-            ->assertSee('You already have a bookmaker with this name.')
+            ->assertSee('You already have an account with this name.')
             ->set('name', 'Unibet')
             ->call('save')
             ->assertHasNoErrors();

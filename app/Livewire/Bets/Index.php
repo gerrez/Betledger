@@ -461,7 +461,7 @@ class Index extends Component
                 $isSearching => 'Clear search',
                 default => 'Clear filters',
             },
-            'bookmakers' => $user->bookmakers()->orderBy('name')->get(['id', 'name']),
+            'bookmakers' => $user->bookmakers()->holdingBets()->orderBy('name')->get(['id', 'name']),
             'sports' => $user->sports()->orderBy('name')->get(['id', 'name']),
             'competitions' => $user->competitions()->with('sport')->get()
                 ->sortBy([fn (Competition $a, Competition $b): int => strcasecmp($a->sport->name, $b->sport->name), fn (Competition $a, Competition $b): int => strcasecmp($a->name, $b->name)])
@@ -643,7 +643,7 @@ class Index extends Component
     private function chips(User $user, array $importBatches): array
     {
         $entries = [
-            'bookmaker' => [Dimension::Bookmaker, $user->bookmakers()],
+            'bookmaker' => [Dimension::Bookmaker, $user->bookmakers()->holdingBets()],
             'sport' => [Dimension::Sport, $user->sports()],
             'competition' => [Dimension::Competition, $user->competitions()],
             'team' => [Dimension::Team, $user->teams()],

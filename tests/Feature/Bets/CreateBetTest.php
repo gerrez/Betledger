@@ -54,7 +54,7 @@ class CreateBetTest extends TestCase
             ->get(route('bets.create'))
             ->assertOk()
             ->assertSee('Add a bookmaker first')
-            ->assertSee(route('bookmakers.index'))
+            ->assertSee(route('accounts.index'))
             ->assertDontSee('Save bet');
     }
 

@@ -17,7 +17,7 @@
             <p class="text-[15px] font-medium">Add a bookmaker first</p>
             <p class="mt-1 text-sm text-muted">Every bet is placed at one of your bookmakers, in its currency.</p>
 
-            <flux:button :href="route('bookmakers.index')" wire:navigate variant="primary" class="mt-4">Go to bookmakers</flux:button>
+            <flux:button :href="route('accounts.index')" wire:navigate variant="primary" class="mt-4">Go to accounts</flux:button>
         </section>
     @else
         <form wire:submit="save" class="flex flex-col gap-3">

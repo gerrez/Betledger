@@ -307,7 +307,7 @@ class BetLedgerImportTest extends TestCase
             'partial cash out in local time' => [['partial_cash_outs' => '40.00 for 50.00 at 2026-11-20 19:15'], $partialCashOutFormat],
             'partial cash out of no stake' => [['partial_cash_outs' => '40.00 for 0.00 at 2026-11-20T19:15:00Z'], $partialCashOutFormat],
             'partial cash outs of the whole stake' => [['partial_cash_outs' => '40.00 for 50.00 at 2026-11-20T19:15:00Z | 40.00 for 50.00 at 2026-11-20T19:30:00Z'], 'partial_cash_outs cash out the whole stake; part of it must stay on (a cash out of the rest is cash_out_amount).'],
-            'unknown bookmaker' => [['bookmaker' => 'Pinnacle'], 'you have no bookmaker named Pinnacle. Add it on the Bookmakers page, then preview the file again.'],
+            'unknown bookmaker' => [['bookmaker' => 'Pinnacle'], 'you have no bookmaker named Pinnacle. Add it on the Accounts page, then preview the file again.'],
             'no bookmaker' => [['bookmaker' => ''], 'bookmaker is empty.'],
             'another currency than the bookmaker' => [['currency' => 'DKK'], 'the bet is in DKK, but Bet365 is a EUR bookmaker.'],
             'unknown currency' => [['currency' => 'XYZ'], 'currency must be a currency BetLedger supports, like EUR.'],

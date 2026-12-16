@@ -13,7 +13,7 @@
             @elseif ($bookmakers->isEmpty())
                 <flux:text>
                     Add the bookmaker to import the bets to on the
-                    <flux:link :href="route('bookmakers.index')" wire:navigate>Bookmakers</flux:link> page first.
+                    <flux:link :href="route('accounts.index')" wire:navigate>Accounts</flux:link> page first.
                 </flux:text>
             @else
                 <x-select wire:model.live="bookmaker" label="Bookmaker">

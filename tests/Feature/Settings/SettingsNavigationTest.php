@@ -83,7 +83,7 @@ class SettingsNavigationTest extends TestCase
                 route('settings.deleted-bets'),
                 route('settings.api-tokens'),
                 'Money and lists',
-                route('bookmakers.index'),
+                route('accounts.index'),
                 route('bankroll.index'),
                 route('lists.index'),
                 route('logout'),
@@ -96,7 +96,7 @@ class SettingsNavigationTest extends TestCase
     {
         $this->actingAs(User::factory()->create());
 
-        // Bookmakers, Bankroll and Lists are in the app's sidebar on desktop.
+        // Accounts, Bankroll and Lists are in the app's sidebar on desktop.
         $this->get(route('settings.account'))
             ->assertOk()
             ->assertSee(route('settings.api-tokens'))
@@ -126,7 +126,7 @@ class SettingsNavigationTest extends TestCase
         unset($settingsPages['list']);
 
         return $settingsPages + [
-            'bookmakers' => ['bookmakers.index'],
+            'accounts' => ['accounts.index'],
             'bankroll' => ['bankroll.index'],
             'lists' => ['lists.index'],
         ];

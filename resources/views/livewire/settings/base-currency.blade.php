@@ -13,8 +13,8 @@
 
         @if ($canChange)
             <flux:text>
-                Bookmakers in your base currency always use a rate of 1. If you change it, check
-                the exchange rates on the <flux:link :href="route('bookmakers.index')" wire:navigate>Bookmakers</flux:link> page.
+                Accounts in your base currency always use a rate of 1. If you change it, check
+                the exchange rates on the <flux:link :href="route('accounts.index')" wire:navigate>Accounts</flux:link> page.
             </flux:text>
 
             <div class="flex items-center gap-4">

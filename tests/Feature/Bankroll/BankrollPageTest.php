@@ -11,6 +11,7 @@ use App\Livewire\Bankroll\Index;
 use App\Livewire\Statistics\Index as StatisticsIndex;
 use App\Livewire\Statistics\TotalsDisplay;
 use App\Models\BankrollTransaction;
+use App\Models\BankrollTransfer;
 use App\Models\Bet;
 use App\Models\Bookmaker;
 use App\Models\User;
@@ -51,6 +52,68 @@ class BankrollPageTest extends TestCase
             ]);
     }
 
+    /**
+     * Base EUR. Unibet €100 and Skrill (wallet) €40 count; Savings (wallet, unticked) €25
+     * and Strategy A (virtual) €60 don't, so the total is €140.00.
+     */
+    public function test_accounts_are_grouped_by_type_and_those_left_out_of_the_total_are_marked(): void
+    {
+        $user = User::factory()->create();
+        $strategy = Bookmaker::factory()->for($user)->virtual()->create(['name' => 'Strategy A']);
+        $savings = Bookmaker::factory()->for($user)->wallet()->create(['name' => 'Savings', 'counts_in_total' => false]);
+        $skrill = Bookmaker::factory()->for($user)->wallet()->create(['name' => 'Skrill']);
+        $unibet = Bookmaker::factory()->for($user)->create(['name' => 'Unibet']);
+        BankrollTransaction::factory()->forBookmaker($unibet)->deposit(10000)->create();
+        BankrollTransaction::factory()->forBookmaker($skrill)->deposit(4000)->create();
+        BankrollTransaction::factory()->forBookmaker($savings)->deposit(2500)->create();
+        BankrollTransaction::factory()->forBookmaker($strategy)->deposit(6000)->create();
+
+        $this->actingAs($user)
+            ->get(route('bankroll.index'))
+            ->assertOk()
+            ->assertSeeInOrder([
+                'Total balance · EUR', '€140.00', 'Leaves out the accounts marked “Not in total”.',
+                'Bookmakers', 'Unibet', '€100.00', 'Bets', 'Turnover', 'Deposited €100.00',
+                'Wallets', 'Savings', 'Not in total', '€25.00', 'Deposited €25.00',
+                'Skrill', '€40.00', 'Deposited €40.00',
+                'Virtual accounts', 'Strategy A', 'Not in total', '€60.00', 'Deposited €60.00',
+            ]);
+    }
+
+    public function test_accounts_that_hold_no_bets_have_no_bet_figures(): void
+    {
+        $user = User::factory()->create();
+        Bookmaker::factory()->for($user)->wallet()->create(['name' => 'Skrill']);
+
+        $response = $this->actingAs($user)
+            ->get(route('bankroll.index'))
+            ->assertOk()
+            ->assertSeeInOrder(['Total balance', 'Wallets', 'Skrill', 'Deposited €0.00 · Withdrawn €0.00', 'Add deposit'])
+            ->assertDontSee('Leaves out the accounts')
+            // A transfer needs a second active account.
+            ->assertDontSeeHtml('addTransfer(');
+
+        // Only the total has the bet tiles.
+        $this->assertSame(1, substr_count((string) $response->getContent(), '>Turnover</dt>'));
+    }
+
+    public function test_transfers_are_summed_on_each_accounts_card(): void
+    {
+        $user = User::factory()->create();
+        $unibet = Bookmaker::factory()->for($user)->create(['name' => 'Unibet']);
+        $skrill = Bookmaker::factory()->for($user)->wallet()->create(['name' => 'Skrill']);
+        BankrollTransfer::factory()->between($unibet, $skrill, 3000)->create();
+        BankrollTransfer::factory()->between($skrill, $unibet, 1000)->create();
+
+        $this->actingAs($user)
+            ->get(route('bankroll.index'))
+            ->assertOk()
+            ->assertSeeInOrder([
+                'Unibet', Money::MINUS.'€20.00', 'Transferred in €10.00 · out €30.00',
+                'Skrill', '€20.00', 'Transferred in €30.00 · out €10.00',
+            ]);
+    }
+
     public function test_the_totals_equal_the_statistics_pages_all_time_figures_with_free_bets(): void
     {
         $user = $this->knownDataSet();
@@ -72,13 +135,13 @@ class BankrollPageTest extends TestCase
         $this->assertSame($statistics->openStake, Money::format($bankroll->total->openStake, Currency::Eur));
     }
 
-    public function test_without_bookmakers_it_links_to_the_bookmakers_page(): void
+    public function test_without_accounts_it_links_to_the_accounts_page(): void
     {
         $this->actingAs(User::factory()->create())
             ->get(route('bankroll.index'))
             ->assertOk()
-            ->assertSee('No bookmakers yet')
-            ->assertSee(route('bookmakers.index'));
+            ->assertSee('No accounts yet')
+            ->assertSee(route('accounts.index'));
     }
 
     public function test_bookmakers_without_activity_show_zeros_and_a_hint(): void

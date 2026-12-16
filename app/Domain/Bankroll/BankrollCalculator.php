@@ -79,7 +79,10 @@ final class BankrollCalculator
         $transfersIn = $inRowCurrency($account->transfersIn);
         $transfersOut = $inRowCurrency($account->transfersOut);
 
-        $balance = $deposits - $withdrawals + $transfersIn - $transfersOut + $totals->profit - $totals->openStake;
+        // Money already taken out of bets that are still open (partial cash outs).
+        $cashedOutProfit = array_sum(array_map(fn (BankrollBet $bet): int => $inBaseCurrency ? $bet->cashedOutProfitInBaseCurrency : $bet->cashedOutProfitInOwnCurrency, $bets));
+
+        $balance = $deposits - $withdrawals + $transfersIn - $transfersOut + $totals->profit - $totals->openStake + $cashedOutProfit;
 
         return new BookmakerBankroll(
             bookmakerId: $account->id,

@@ -31,11 +31,12 @@ how they are actually performing.
 
 - **Bankroll** (4.3): deposits and withdrawals per bookmaker, and balances, per bookmaker
   and in total (see "Bankroll").
-- **Cash out** (4.4a): cash out an open bet in full (see "Cash out").
+- **Cash out** (4.4a, 4.4b): cash out an open bet in full, or part of it while the rest
+  stays on (see "Cash out").
 
 ### Later (not v1, but the model must not block them)
 
-- Partial cash out (4.4b), each-way, system bets.
+- Each-way, system bets.
 - CSV export and import.
 - Automatic exchange rates.
 - Merging duplicate list entries (e.g. two spellings of the same team).
@@ -154,6 +155,20 @@ editable. The **type** can't be changed once the account has bets, deleted ones 
 
 `selection_team` pivot: `selection_id`, `team_id`, `user_id` (the selection's owner).
 
+### `partial_cash_outs`
+
+One row per partial cash out of a bet (4.4b, see "Cash out").
+
+| Column | Type | Notes |
+|---|---|---|
+| `id` | pk | |
+| `user_id` | fk users | the bet's owner; (`bet_id`, `user_id`) references the bet, so the database refuses another user's bet |
+| `bet_id` | fk bets | deleted with the bet |
+| `amount` | bigint | minor units of the bet's currency, 0 or more: what the bookmaker paid |
+| `stake` | bigint | minor units, above 0: the part of the stake it cashed out |
+| `cashed_out_at` | datetime | when it was recorded |
+| timestamps | | |
+
 ### `bankroll_transactions`
 
 | Column | Type | Notes |
@@ -235,7 +250,7 @@ Worked examples (stake 100.00 = 10000 minor units):
 
 ## Cash out
 
-Built in 4.4a: a **full** cash out. Partial cash out is 4.4b (see "Open questions").
+Built in 4.4a (a **full** cash out) and 4.4b (a **partial** cash out, below).
 
 - **What it is.** The bookmaker settles an open bet early for an amount it offers. The
   user records that amount (`bets.cash_out_amount`, minor units of the bet's currency, 0
@@ -276,6 +291,53 @@ Worked examples (stake 100.00):
 | Single @ 2.10 | 40.00 | 4000 | −6000 | loss |
 | Free bet single @ 3.00 | 60.00 | 6000 | +6000 | win |
 | Free bet single @ 3.00 | 0.00 | 0 | 0 | neither |
+
+### Partial cash out (4.4b)
+
+The owner's answers (December 2026) are in "Open questions".
+
+- **What it is.** The bookmaker pays part of an open bet's value now and the rest of the
+  stake stays on. The user enters what the bookmaker shows: the **amount taken** (0 or
+  more) and the **stake still on** (above 0 and below the stake on now). Each partial cash
+  out is its own row in `partial_cash_outs` (amount, the stake it cashed out = the stake
+  on before − the stake still on, and when), so a bet can be partly cashed out several
+  times. Recorded by `App\Domain\Bets\SettleBet::partialCashOut()`.
+- **Only an open bet** can be partly cashed out; a free bet can too.
+- **Settlement.** The stake still on settles by the results as usual, and the bet pays
+  the amounts taken plus what that stake pays: `payout = Σ amounts + payout(stake still
+  on, bet factor)` (a free bet's stake still on is still not returned), rounded once.
+  Profit is by the usual formulas on the **whole** stake (cash bet: `payout − stake`;
+  free bet: `payout`). The bet factor stays the one of the results. Cashing out the rest
+  (a full cash out, "Cash out the rest") pays the amounts taken plus its own amount.
+  Calculated in `SettlementCalculator::settle()` with a `CashedOut` (the sum of the
+  partial cash outs).
+- **Reversible.** "Undo last partial cash out" (with a confirmation) deletes the latest
+  one and settles the bet again, whether it is open or settled by its results. While the
+  rest is cashed out, that cash out is undone first. To change an amount, undo and enter
+  it again. The edit form keeps the stake above what was cashed out.
+- **Statistics.** The whole bet counts once, when it settles, on its event date (6.1):
+  nothing counts as profit on the partial cash-out date. Turnover is the full stake.
+  While the bet is open, its open stake is the stake still on.
+- **Bankroll.** "In open bets" counts the stake still on, and the balance adds what the
+  cashed-out part made: the amounts taken less the stake they cashed out (cash bet), or
+  the amounts taken (free bet). So the balance is deposits − full stake + amounts taken,
+  the money in the account, and "In open bets" never goes below 0. Once the bet settles
+  its profit has the amounts in it.
+- **Screens.** The bet detail page offers "Cash out part" next to "Cash out" on an open
+  bet, lists the partial cash outs ("40.00 for 50.00 of the stake", with their dates) and
+  the stake still on, and shows the stake still on next to the stake. "Payout if it
+  wins" includes the amounts taken. The bets list is unchanged.
+
+Worked examples (stake 100.00, 50.00 of it cashed out, single @ 2.10):
+
+| Bet | Amount taken | Rest | Payout | Profit |
+|---|---|---|---|---|
+| Cash bet | 40.00 | won | 4000 + 5000 × 2.10 = 14500 | +4500 |
+| Cash bet | 40.00 | lost | 4000 | −6000 |
+| Cash bet | 40.00 | ½ won (factor 1.55) | 4000 + 7750 = 11750 | +1750 |
+| Free bet | 60.00 | won | 6000 + 5000 × 1.10 = 11500 | +11500 |
+| Free bet | 60.00 | lost | 6000 | +6000 |
+| Cash bet, rest cashed out for 55.00 | 40.00 | — | 9500 | −500 |
 
 ## Probability and bet value
 
@@ -398,13 +460,14 @@ calculated (e.g. cash out, 4.4) carry over.
 
 - **Number of bets** = settled + open bets, shown with the open count ("42 · 3 open").
 - **In open bets** (open stake) = stakes of open **cash** bets; an open free bet's stake
-  isn't the user's money.
+  isn't the user's money. A partly cashed-out bet counts the stake still on (4.4b).
 - **Turnover** = stakes of settled cash bets.
 - **Profit** = the stored `bets.profit` of settled bets, free bets included (it already
   reflects manual payouts and half results).
 - **ROI** = profit ÷ turnover; "—" when turnover is 0.
 - **Balance** = deposits − withdrawals + transfers in − transfers out + profit − open
-  stake (transfers since 4.10). It may be negative (a withdrawal or transfer is never
+  stake + what the cashed-out part of open bets made (transfers since 4.10, partial cash
+  outs since 4.4b, see "Cash out"). It may be negative (a withdrawal or transfer is never
   blocked); a negative balance is shown with `−` in the loss colour.
 
 **Currencies.**
@@ -633,6 +696,7 @@ and `bet_id` groups the rows of an accumulator. Bets are ordered by `placed_at`,
 | `closing_odds` | `selections.closing_odds` | |
 | `result` | `selections.result` | empty = pending |
 | `cash_out_amount` | `bets.cash_out_amount` | money; empty when the bet isn't cashed out (added in 4.4a, so it comes after the selection's columns but is the bet's) |
+| `partial_cash_outs` | `partial_cash_outs` | the bet's partial cash outs, oldest first, ` \| `-separated, each "amount for stake at time": `40.00 for 50.00 at 2026-11-23T14:05:00Z`; empty when there are none (added in 4.4b, the bet's) |
 
 The rows are built by `App\Domain\Export\BetsCsv` and written by
 `App\Http\Controllers\Settings\ExportBetsController`, which reads the bets through the
@@ -653,7 +717,7 @@ check, nothing saved) and `RecordBets` (save).
 **Reading the file.** Columns are found by their header names, so their order doesn't
 matter and columns added later by a newer export are ignored; a missing column, a row
 with the wrong number of cells or without a `bet_id`, or a file without bets refuses the
-whole file. Columns added to the export after 4.6 (`cash_out_amount`) may be missing,
+whole file. Columns added to the export after 4.6 (`cash_out_amount`, `partial_cash_outs`) may be missing,
 so older exports still import; a missing one reads as empty. A byte order mark is allowed. Rows are grouped into bets by `bet_id` (never
 matched to existing bets) and a bet's selections are put in `selection_position` order,
 which must number them 1, 2, … The bet's columns must be the same on every row of a bet.
@@ -662,7 +726,7 @@ which must number them 1, 2, … The bet's columns must be the same on every row
 `exchange_rate` (with `base_currency`), `stake`, `is_free_bet`, `probability`,
 `bet_value` (when there is no probability), `settled_at`, `payout` (when
 `payout_is_manual` is `yes`), `tipster`, `tags`, `notes`, `external_ref`,
-`cash_out_amount` and every selection column. What BetLedger works out (`type`, `total_odds`, `status`, `profit`, a
+`cash_out_amount`, `partial_cash_outs` and every selection column. What BetLedger works out (`type`, `total_odds`, `status`, `profit`, a
 calculated `payout`, and the bet value from a probability) is worked out again from the
 results by the settlement rules, so it can't disagree with them.
 - *Bookmaker.* The user's bookmaker with that name (the same spelling first, else
@@ -672,7 +736,8 @@ results by the settlement rules, so it can't disagree with them.
   currency has rate 1, as always.
 - *Settlement.* A bet whose results settle it gets the file's `settled_at`; a manual
   payout is kept as a manual payout. A bet with a `cash_out_amount` is cashed out for
-  it, whatever its results, and gets the file's `settled_at`. A bet with an `external_ref` (one imported from
+  it, whatever its results, and gets the file's `settled_at`. Partial cash outs are kept
+  as they were (amounts, stakes and times) and must leave part of the stake on. A bet with an `external_ref` (one imported from
   Sportmarket) and no start times is decided on its `settled_at`, as when it was first
   imported (`event_at`).
 - *List entries* match the user's own by name, ignoring case, or are added, as in the
@@ -1645,25 +1710,35 @@ in its `back` URL parameter (`App\Domain\Navigation\ReturnTo`: only a relative U
     `payout_is_manual` = `yes` is an error.
   - *API.* Unchanged: `POST /api/v1/bets` creates open bets, and its response has no
     cash-out field, so the contract stays at its version.
-- **Partial cash out (4.4b, owner).** Questions for the owner before 4.4b is built.
-  Bookmakers let a user take part of an open bet's value now (say 40.00 of a 100.00
-  stake's cash-out value) while the rest of the stake stays on and settles by the
-  results. The settled sum is clear: the amounts taken plus the remaining stake × the
-  bet factor. What is open is how the bet counts **while it is still open**:
-  - *Bankroll balance.* The money taken out is already in the user's account at the
-    bookmaker, but today the balance only adds settled profit and subtracts the open
-    stake. Should "In open bets" show the remaining stake, and the balance add the
-    amounts already taken? Or should "In open bets" be the stake minus the amounts taken
-    (which can go below 0)?
-  - *Statistics before it settles.* Should the part already cashed out count as profit
-    now (on the cash-out date), or should the whole bet count once, when its last
-    selection settles? Turnover would be the full stake either way.
-  - *Free bets.* Can a free bet be partly cashed out, and is the remaining free stake
-    still "not returned"?
-  - *Several partial cash outs.* Record each one (amount and stake portion, with a
-    date), or only their totals?
-  - *Input.* Should the user enter the amount taken and the remaining stake (what the
-    bookmaker shows), or the amount and the share of the stake cashed out?
+- **Partial cash out (4.4b, owner, December 2026).** Asked before 4.4b was built; the owner
+  answered "go with your picks" on 2026-12-16, so these are the owner's answers (see
+  "Partial cash out" under "Cash out"):
+  - *Bankroll balance.* "In open bets" shows the stake still on, and the balance adds
+    the amounts already taken. It never goes below 0.
+  - *Statistics before it settles.* The whole bet counts once, when it settles (by the
+    6.1 event-date rule); nothing counts as profit on the partial cash-out date. Turnover
+    is the full stake.
+  - *Free bets.* A free bet can be partly cashed out, and the free stake still on is
+    still not returned, as in 4.4a.
+  - *Several partial cash outs.* Each is recorded (amount taken, stake portion and date),
+    so undo reverses the last one and the bankroll can be dated.
+  - *Input.* The user enters the amount taken and the stake still on, as the bookmaker
+    shows them.
+- **Partial cash out (assumed in 4.4b).**
+  - *Cashing out the rest.* A full cash out after partial ones is allowed ("Cash out the
+    rest"); its amount is for the stake still on, and the bet pays it plus the amounts
+    taken. While it stands, partial cash outs can't be undone.
+  - *Undo, not edit.* A partial cash out can't be edited; the last one is undone and
+    entered again. It can be undone after the results settled the bet.
+  - *Bet factor.* A partly cashed-out bet keeps the factor of its results (it only
+    decides whether a free bet that paid nothing is a loss).
+  - *Statistics open stake.* The statistics' open stake counts the stake still on, like
+    the bankroll's "In open bets".
+  - *Manual payout.* On a partly cashed-out bet settled by its results, "Bookmaker paid a
+    different amount?" replaces the whole payout, amounts taken included.
+  - *Bets list and API.* Unchanged: the list shows a partly cashed-out bet as open (its
+    detail page shows the partial cash outs), and the API, which creates open bets, has
+    no partial cash-out field.
 - **Keeping the user's place (assumed in 8.4).** See "Keeping the user's place" under
   Screens and visual design. Assumed:
   - *In the URL, not remembered.* The place is a `back` parameter instead of the last list

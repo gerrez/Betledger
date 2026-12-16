@@ -152,6 +152,34 @@
         </section>
     @endforeach
 
+    @if ($detail->partialCashOuts !== [])
+        <section class="flex flex-col gap-2 rounded-[18px] border border-line bg-surface p-4">
+            <h2 class="text-base font-semibold">Partly cashed out</h2>
+
+            <ul class="flex flex-col">
+                @foreach ($detail->partialCashOuts as $part)
+                    <li wire:key="partial-cash-out-{{ $loop->index }}" class="flex flex-wrap justify-between gap-x-4 border-b border-line py-2 text-sm last:border-b-0">
+                        <span class="text-muted">{{ $part['at'] }}</span>
+                        <span class="font-medium">{{ $part['amount'] }} for {{ $part['stake'] }} of the stake</span>
+                    </li>
+                @endforeach
+            </ul>
+
+            <span class="text-sm text-muted">{{ $detail->stakeOn }} of the stake {{ $detail->isCashedOut ? 'was' : 'is' }} still on{{ $detail->isCashedOut ? ' until the cash out' : '' }}.</span>
+
+            @unless ($detail->isCashedOut)
+                <button
+                    type="button"
+                    wire:click="undoPartialCashOut"
+                    data-confirm="Its stake goes back on, and the amount is no longer counted."
+                    data-confirm-title="Undo the last partial cash out?"
+                    data-confirm-button="Undo"
+                    class="h-11 self-start text-sm font-medium text-accent-content hover:underline"
+                >Undo last partial cash out</button>
+            @endunless
+        </section>
+    @endif
+
     @if ($detail->result === null || $detail->isCashedOut)
         <section class="flex flex-col gap-3 rounded-[18px] border border-line bg-surface p-4">
             @if ($editingCashOut)
@@ -163,7 +191,13 @@
                             <flux:input.group.suffix>{{ $detail->currency }}</flux:input.group.suffix>
                         </flux:input.group>
                         <flux:error name="cashOutAmount" />
-                        <flux:description>What the bookmaker paid you. The bet is settled with this payout; results you set later don't change it.</flux:description>
+                        <flux:description>
+                            @if ($detail->stakeOn !== null)
+                                What the bookmaker paid you for the {{ $detail->stakeOn }} still on. The bet pays this plus the amounts you already took; results you set later don't change it.
+                            @else
+                                What the bookmaker paid you. The bet is settled with this payout; results you set later don't change it.
+                            @endif
+                        </flux:description>
                     </flux:field>
 
                     <div class="grid grid-cols-2 gap-2.5">
@@ -171,8 +205,41 @@
                         <flux:button type="submit" variant="primary" class="h-12!">{{ $detail->isCashedOut ? 'Save amount' : 'Cash out' }}</flux:button>
                     </div>
                 </form>
+            @elseif ($editingPartialCashOut)
+                <form wire:submit="savePartialCashOut" class="flex flex-col gap-2.5">
+                    <flux:field>
+                        <flux:label>Amount taken</flux:label>
+                        <flux:input.group>
+                            <flux:input wire:model="partialAmount" inputmode="decimal" autocomplete="off" autofocus />
+                            <flux:input.group.suffix>{{ $detail->currency }}</flux:input.group.suffix>
+                        </flux:input.group>
+                        <flux:error name="partialAmount" />
+                        <flux:description>What the bookmaker paid you for the part you cashed out.</flux:description>
+                    </flux:field>
+
+                    <flux:field>
+                        <flux:label>Stake still on</flux:label>
+                        <flux:input.group>
+                            <flux:input wire:model="remainingStake" inputmode="decimal" autocomplete="off" />
+                            <flux:input.group.suffix>{{ $detail->currency }}</flux:input.group.suffix>
+                        </flux:input.group>
+                        <flux:error name="remainingStake" />
+                        <flux:description>As the bookmaker shows it. It settles by the results.</flux:description>
+                    </flux:field>
+
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <flux:button wire:click="cancelPartialCashOut" class="h-12!">Cancel</flux:button>
+                        <flux:button type="submit" variant="primary" class="h-12!">Cash out part</flux:button>
+                    </div>
+                </form>
             @elseif ($detail->isCashedOut)
-                <span class="text-sm text-muted">Cashed out for {{ $detail->result['payout'] ?? '' }}. Results you set don't change the payout.</span>
+                <span class="text-sm text-muted">
+                    @if ($detail->stakeOn !== null)
+                        Cashed out the rest for {{ $detail->cashOutAmount }}, a payout of {{ $detail->result['payout'] ?? '' }} in all. Results you set don't change it.
+                    @else
+                        Cashed out for {{ $detail->result['payout'] ?? '' }}. Results you set don't change the payout.
+                    @endif
+                </span>
 
                 <div class="flex flex-wrap items-center justify-between gap-x-4">
                     <button
@@ -191,11 +258,19 @@
                     >Undo cash out</button>
                 </div>
             @else
-                <button
-                    type="button"
-                    wire:click="editCashOut"
-                    class="h-12 rounded-xl border border-dashed border-zinc-300 bg-surface text-[15px] font-medium text-ink hover:border-accent dark:border-zinc-600"
-                >Cash out</button>
+                <div class="grid grid-cols-2 gap-2.5">
+                    <button
+                        type="button"
+                        wire:click="editCashOut"
+                        class="h-12 rounded-xl border border-dashed border-zinc-300 bg-surface text-[15px] font-medium text-ink hover:border-accent dark:border-zinc-600"
+                    >{{ $detail->stakeOn === null ? 'Cash out' : 'Cash out the rest' }}</button>
+
+                    <button
+                        type="button"
+                        wire:click="editPartialCashOut"
+                        class="h-12 rounded-xl border border-dashed border-zinc-300 bg-surface text-[15px] font-medium text-ink hover:border-accent dark:border-zinc-600"
+                    >Cash out part</button>
+                </div>
             @endif
         </section>
     @else

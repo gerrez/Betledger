@@ -159,10 +159,12 @@ class DemoDataSeeder extends Seeder
             $leg('Chelsea', 'Liverpool', 'Premier League', 'Over/Under', 'Under 2.5', '2.05', SelectionResult::Won, 39),
         ]);
         app(SettleBet::class)->overridePayout($cappedWin, 10000);
-        $this->placeBet($danskeSpil, 10000, daysAgo: 1, selections: [
+        // Half of it cashed out after the first leg won; the other half is still on.
+        $partlyCashedOut = $this->placeBet($danskeSpil, 10000, daysAgo: 1, selections: [
             $leg('Liverpool', 'Chelsea', 'Premier League', '1X2', 'Liverpool', '1.65', SelectionResult::Won, 1),
             $leg('Jannik Sinner', 'Carlos Alcaraz', 'US Open', '1X2', 'Jannik Sinner', '2.20', null, -2),
         ]);
+        app(SettleBet::class)->partialCashOut($partlyCashedOut, 7850, 5000);
         // Cashed out after the first leg won, for less than the full win would have paid
         // (2.00 × 1.75 = €70.00); the second leg is still to be played.
         $cashedOut = $this->placeBet($unibet, 2000, daysAgo: 2, selections: [

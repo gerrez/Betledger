@@ -6,6 +6,7 @@ use App\Domain\Bets\EventDate;
 use App\Domain\BetStatus;
 use App\Domain\BetType;
 use App\Domain\Currency;
+use App\Domain\Settlement\CashedOut;
 use Database\Factories\BetFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
@@ -52,6 +53,7 @@ use Illuminate\Support\Carbon;
  * @property-read Tipster|null $tipster
  * @property-read Collection<int, Selection> $selections
  * @property-read Collection<int, Tag> $tags
+ * @property-read Collection<int, PartialCashOut> $partialCashOuts
  */
 class Bet extends Model
 {
@@ -171,6 +173,40 @@ class Bet extends Model
     public function tags(): BelongsToMany
     {
         return $this->belongsToMany(Tag::class)->using(OwnedPivot::class);
+    }
+
+    /**
+     * The parts of the stake the user cashed out while the rest stayed on, oldest first.
+     *
+     * @return HasMany<PartialCashOut, $this>
+     */
+    public function partialCashOuts(): HasMany
+    {
+        return $this->hasMany(PartialCashOut::class)->orderBy('cashed_out_at')->orderBy('id');
+    }
+
+    /**
+     * What the partial cash outs took out of the bet so far: their stake and amounts.
+     */
+    public function cashedOut(): CashedOut
+    {
+        return CashedOut::of(array_values($this->partialCashOuts->map(fn (PartialCashOut $part): CashedOut => new CashedOut($part->stake, $part->amount))->all()));
+    }
+
+    /**
+     * The stake still on after partial cash outs, in minor units.
+     */
+    public function remainingStake(): int
+    {
+        return $this->stake - $this->cashedOut()->stake;
+    }
+
+    /**
+     * Whether part of the bet can be cashed out: it is open.
+     */
+    public function canBePartlyCashedOut(): bool
+    {
+        return ! $this->isSettled();
     }
 
     public function isSettled(): bool

@@ -9,8 +9,8 @@ use App\Domain\Bankroll\BankrollCalculator;
 use App\Domain\Bankroll\BookmakerAccount;
 use App\Domain\BetType;
 use App\Domain\Currency;
+use App\Domain\Settlement\CashedOut;
 use App\Domain\Statistics\StatisticsCalculator;
-use Carbon\CarbonImmutable;
 use PHPUnit\Framework\TestCase;
 
 class BankrollCalculatorTest extends TestCase
@@ -66,6 +66,24 @@ class BankrollCalculatorTest extends TestCase
         $this->assertSame(2, $row->figures->openBets);
         $this->assertSame(2500, $row->figures->openStake);
         $this->assertSame(7500, $row->figures->balance);
+    }
+
+    /**
+     * Deposit 100, an open cash bet of 50 of which 25 was cashed out for 20, and an open
+     * free bet of 10 of which 5 was cashed out for 3: "In open bets" is the 25 still on,
+     * and the balance has the amounts taken, 100 − 50 + 20 + 3 = 73.
+     */
+    public function test_an_open_bet_counts_only_the_stake_still_on_and_the_amounts_taken_are_in_the_balance(): void
+    {
+        $row = $this->calculate([$this->account(1, deposits: 10000)], [
+            $this->open(1, 5000, cashedOut: new CashedOut(2500, 2000)),
+            $this->open(1, 1000, isFreeBet: true, cashedOut: new CashedOut(500, 300)),
+        ])->rows[0];
+
+        $this->assertSame(2, $row->figures->openBets);
+        $this->assertSame(2500, $row->figures->openStake);
+        $this->assertSame(0, $row->figures->profit);
+        $this->assertSame(7300, $row->figures->balance);
     }
 
     /**
@@ -334,11 +352,11 @@ class BankrollCalculatorTest extends TestCase
 
     private function settled(int $bookmakerId, int $stake, int $profit, string $factor, bool $isFreeBet = false, Currency $currency = Currency::Eur, string $rate = '1'): BankrollBet
     {
-        return new BankrollBet($bookmakerId, $currency, $stake, $profit, $factor, $rate, BetType::Single, $isFreeBet, '2.1000', CarbonImmutable::parse('2026-11-01 20:00'));
+        return new BankrollBet($bookmakerId, $currency, $stake, $profit, $factor, $rate, BetType::Single, $isFreeBet, '2.1000');
     }
 
-    private function open(int $bookmakerId, int $stake, bool $isFreeBet = false, Currency $currency = Currency::Eur, string $rate = '1'): BankrollBet
+    private function open(int $bookmakerId, int $stake, bool $isFreeBet = false, Currency $currency = Currency::Eur, string $rate = '1', CashedOut $cashedOut = new CashedOut): BankrollBet
     {
-        return new BankrollBet($bookmakerId, $currency, $stake, null, null, $rate, BetType::Single, $isFreeBet, '2.1000', null);
+        return new BankrollBet($bookmakerId, $currency, $stake, null, null, $rate, BetType::Single, $isFreeBet, '2.1000', $cashedOut);
     }
 }

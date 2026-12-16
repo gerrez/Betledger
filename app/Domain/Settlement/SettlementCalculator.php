@@ -64,26 +64,51 @@ final class SettlementCalculator
      * Settle a bet, or return null when it is not settled yet. A bet the user cashed out
      * is settled by its cash out, whatever its selections' results.
      *
+     * After partial cash outs, the stake still on settles by the results and the bet
+     * pays the amounts already taken plus what that stake pays; the factor stays the one
+     * of the results. A cash out of the rest pays the amounts taken plus its own amount.
+     * Profit is by the usual formulas on the whole stake.
+     *
      * @param  int  $stake  minor units
      * @param  list<Leg>  $legs
      * @param  int|null  $cashOutAmount  minor units, null when the bet isn't cashed out
+     * @param  CashedOut  $cashedOut  what partial cash outs took out of the bet
      */
-    public function settle(int $stake, bool $isFreeBet, array $legs, ?int $cashOutAmount = null): ?Settlement
+    public function settle(int $stake, bool $isFreeBet, array $legs, ?int $cashOutAmount = null, CashedOut $cashedOut = new CashedOut): ?Settlement
     {
+        $remainingStake = $this->remainingStake($stake, $cashedOut);
+
         if ($cashOutAmount !== null) {
-            return $this->cashOut($stake, $isFreeBet, $cashOutAmount);
+            return $this->cashOut($stake, $isFreeBet, $cashedOut->amount + $cashOutAmount);
         }
 
-        $this->assertValidStake($stake);
         $factor = $this->factor($legs);
 
         if ($factor === null) {
             return null;
         }
 
-        $payout = $this->payout($stake, $factor, $isFreeBet);
+        $payout = $cashedOut->amount + $this->payout($remainingStake, $factor, $isFreeBet);
 
         return new Settlement($factor, $payout, $this->profit($stake, $payout, $isFreeBet));
+    }
+
+    /**
+     * The stake still on after partial cash outs. Something must stay on: cashing out
+     * all of it is a cash out.
+     *
+     * @param  int  $stake  minor units
+     * @return int minor units
+     */
+    public function remainingStake(int $stake, CashedOut $cashedOut): int
+    {
+        $this->assertValidStake($stake);
+
+        if ($cashedOut->stake >= $stake) {
+            throw new InvalidArgumentException('Partial cash outs must leave part of the stake on.');
+        }
+
+        return $stake - $cashedOut->stake;
     }
 
     /**
@@ -106,18 +131,18 @@ final class SettlementCalculator
 
     /**
      * What an open bet pays if every pending selection wins, given the results its
-     * other selections already have.
+     * other selections already have, with the amounts partial cash outs already took.
      *
      * @param  int  $stake  minor units
      * @param  list<Leg>  $legs
      */
-    public function ifPendingWin(int $stake, bool $isFreeBet, array $legs): Settlement
+    public function ifPendingWin(int $stake, bool $isFreeBet, array $legs, CashedOut $cashedOut = new CashedOut): Settlement
     {
         $this->assertHasLegs($legs);
 
         $legs = array_map(fn (Leg $leg): Leg => $leg->isPending() ? new Leg($leg->odds, SelectionResult::Won) : $leg, $legs);
 
-        return $this->settle($stake, $isFreeBet, $legs) ?? throw new LogicException('A bet whose selections all have results is settled.');
+        return $this->settle($stake, $isFreeBet, $legs, cashedOut: $cashedOut) ?? throw new LogicException('A bet whose selections all have results is settled.');
     }
 
     /**

@@ -13,7 +13,7 @@ use App\Models\User;
 /**
  * Load a user's bankroll: their accounts (active first, then by name), the sums of
  * their transactions and transfers per account (aggregated in SQL) and their bets (one query, plus
- * one for the selections the bet factor needs). Only the user's own data is ever read.
+ * one each for the selections the bet factor needs and the partial cash outs). Only the user's own data is ever read.
  */
 final class BankrollQuery
 {
@@ -96,23 +96,25 @@ final class BankrollQuery
     private function bets(User $user): array
     {
         $bets = $user->bets()
-            ->with('selections:id,bet_id,odds,result')
+            ->with(['selections:id,bet_id,odds,result', 'partialCashOuts:id,bet_id,stake,amount'])
             ->get(['id', 'bookmaker_id', 'type', 'stake', 'currency', 'exchange_rate', 'is_free_bet', 'total_odds', 'status', 'settled_at', 'profit', 'cash_out_amount']);
 
         return array_values($bets->map(function (Bet $bet): BankrollBet {
             $settled = $bet->isSettled();
             $legs = array_values($bet->selections->map(fn (Selection $selection): Leg => new Leg($selection->odds, $selection->result))->all());
+            $cashedOut = $bet->cashedOut();
 
             return new BankrollBet(
                 bookmakerId: $bet->bookmaker_id,
                 currency: $bet->currency,
                 stake: $bet->stake,
                 profit: $settled ? $bet->profit : null,
-                factor: $settled ? $this->settlement->settle($bet->stake, $bet->is_free_bet, $legs, $bet->cash_out_amount)?->factor : null,
+                factor: $settled ? $this->settlement->settle($bet->stake, $bet->is_free_bet, $legs, $bet->cash_out_amount, $cashedOut)?->factor : null,
                 exchangeRate: $bet->exchange_rate,
                 type: $bet->type,
                 isFreeBet: $bet->is_free_bet,
                 totalOdds: $bet->total_odds,
+                cashedOut: $cashedOut,
             );
         })->all());
     }

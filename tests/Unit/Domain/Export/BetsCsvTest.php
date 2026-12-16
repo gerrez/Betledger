@@ -11,6 +11,7 @@ use App\Models\Bet;
 use App\Models\Bookmaker;
 use App\Models\Competition;
 use App\Models\Market;
+use App\Models\PartialCashOut;
 use App\Models\Selection;
 use App\Models\Sport;
 use App\Models\Tag;
@@ -158,6 +159,7 @@ class BetsCsvTest extends TestCase
             'closing_odds' => '1.95',
             'result' => 'won',
             'cash_out_amount' => '',
+            'partial_cash_outs' => '',
         ], array_combine(BetsCsv::header(), $rows[0]));
     }
 
@@ -181,6 +183,20 @@ class BetsCsvTest extends TestCase
         $this->assertSame('42.50', $row['profit']);
         $this->assertSame('', $row['result']);
         $this->assertSame('142.50', $row['cash_out_amount']);
+    }
+
+    public function test_a_partly_cashed_out_bet_lists_each_partial_cash_out(): void
+    {
+        $bet = $this->bet();
+        $bet->setRelation('selections', new Collection([$this->selection()]));
+        $bet->setRelation('partialCashOuts', new Collection([
+            (new PartialCashOut)->forceFill(['amount' => 4000, 'stake' => 5000, 'cashed_out_at' => Carbon::parse('2026-11-22 19:15:00', 'UTC')]),
+            (new PartialCashOut)->forceFill(['amount' => 0, 'stake' => 1, 'cashed_out_at' => Carbon::parse('2026-11-22 19:30:05', 'UTC')]),
+        ]));
+
+        $row = array_combine(BetsCsv::header(), (new BetsCsv(Currency::Eur))->rows($bet)[0]);
+
+        $this->assertSame('40.00 for 50.00 at 2026-11-22T19:15:00Z | 0.00 for 0.01 at 2026-11-22T19:30:05Z', $row['partial_cash_outs']);
     }
 
     public function test_an_open_bet_has_no_settlement_values_and_empty_optional_fields(): void
@@ -325,6 +341,7 @@ class BetsCsvTest extends TestCase
         $bet->setRelation('bookmaker', (new Bookmaker)->forceFill(['name' => 'Danske Spil']));
         $bet->setRelation('tipster', $tipster === null ? null : (new Tipster)->forceFill(['name' => $tipster]));
         $bet->setRelation('tags', new Collection(array_map(fn (string $name): Tag => (new Tag)->forceFill(['name' => $name]), $tags)));
+        $bet->setRelation('partialCashOuts', new Collection);
 
         return $bet;
     }

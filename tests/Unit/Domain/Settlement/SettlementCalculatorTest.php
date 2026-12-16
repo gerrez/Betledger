@@ -2,6 +2,7 @@
 
 namespace Tests\Unit\Domain\Settlement;
 
+use App\Domain\Settlement\CashedOut;
 use App\Domain\Settlement\Leg;
 use App\Domain\Settlement\SelectionResult;
 use App\Domain\Settlement\SettlementCalculator;
@@ -339,5 +340,88 @@ class SettlementCalculatorTest extends TestCase
         $this->expectException(InvalidArgumentException::class);
 
         (new SettlementCalculator)->cashOut(0, false, 100);
+    }
+
+    /**
+     * The worked examples of a partial cash out in docs/spec.md: stake 100.00, of which
+     * 50.00 was cashed out for 40.00 (or 60.00 for a free bet), the rest settled by the
+     * result.
+     *
+     * @return array<string, array{bool, int, SelectionResult, string, int, int}>
+     */
+    public static function partialCashOuts(): array
+    {
+        return [
+            'cash bet, rest won @ 2.10' => [false, 4000, SelectionResult::Won, '2.1', 14500, 4500],
+            'cash bet, rest lost' => [false, 4000, SelectionResult::Lost, '0', 4000, -6000],
+            'cash bet, rest void' => [false, 4000, SelectionResult::Void, '1', 9000, -1000],
+            'cash bet, rest half won' => [false, 4000, SelectionResult::HalfWon, '1.55', 11750, 1750],
+            'free bet, rest won @ 2.10' => [true, 6000, SelectionResult::Won, '2.1', 11500, 11500],
+            'free bet, rest lost' => [true, 6000, SelectionResult::Lost, '0', 6000, 6000],
+        ];
+    }
+
+    #[DataProvider('partialCashOuts')]
+    public function test_a_partly_cashed_out_bet_pays_the_amount_taken_and_what_the_rest_pays(bool $isFreeBet, int $amount, SelectionResult $result, string $factor, int $payout, int $profit): void
+    {
+        $settlement = (new SettlementCalculator)->settle(10000, $isFreeBet, [new Leg('2.10', $result)], cashedOut: new CashedOut(5000, $amount));
+
+        $this->assertNotNull($settlement);
+        $this->assertSame($factor, $settlement->factor);
+        $this->assertSame($payout, $settlement->payout);
+        $this->assertSame($profit, $settlement->profit);
+    }
+
+    public function test_the_rest_of_a_partly_cashed_out_bet_is_rounded_once(): void
+    {
+        // Stake 0.03, of which 0.01 cashed out for 0.01: the rest pays 0.02 × 1.25 = 0.025 → 0.03.
+        $settlement = (new SettlementCalculator)->settle(3, false, [new Leg('1.25', SelectionResult::Won)], cashedOut: new CashedOut(1, 1));
+
+        $this->assertSame(4, $settlement?->payout);
+    }
+
+    public function test_a_partly_cashed_out_bet_is_open_until_its_results_settle_it(): void
+    {
+        $calculator = new SettlementCalculator;
+        $cashedOut = new CashedOut(5000, 4000);
+
+        $this->assertNull($calculator->settle(10000, false, [new Leg('2.10', null)], cashedOut: $cashedOut));
+
+        $ifWins = $calculator->ifPendingWin(10000, false, [new Leg('2.10', null)], $cashedOut);
+        $this->assertSame(14500, $ifWins->payout);
+        $this->assertSame(4500, $ifWins->profit);
+    }
+
+    public function test_cashing_out_the_rest_pays_it_with_the_amounts_taken(): void
+    {
+        $calculator = new SettlementCalculator;
+
+        $settlement = $calculator->settle(10000, false, [new Leg('2.10', SelectionResult::Lost)], 5500, new CashedOut(5000, 4000));
+
+        $this->assertEquals($calculator->cashOut(10000, false, 9500), $settlement);
+    }
+
+    public function test_several_partial_cash_outs_add_up(): void
+    {
+        $cashedOut = CashedOut::of([new CashedOut(2500, 2000), new CashedOut(2500, 3000)]);
+
+        $this->assertEquals(new CashedOut(5000, 5000), $cashedOut);
+        $this->assertSame(0, $cashedOut->profit(false));
+        $this->assertSame(5000, $cashedOut->profit(true));
+        $this->assertTrue(CashedOut::of([])->isNothing());
+    }
+
+    public function test_partial_cash_outs_must_leave_part_of_the_stake_on(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+
+        (new SettlementCalculator)->settle(10000, false, [new Leg('2.10', null)], cashedOut: new CashedOut(10000, 9000));
+    }
+
+    public function test_rejects_a_negative_partial_cash_out(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+
+        new CashedOut(1000, -1);
     }
 }

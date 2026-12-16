@@ -11,6 +11,7 @@ use App\Domain\Export\BetsCsv;
 use App\Domain\ListName;
 use App\Domain\Money;
 use App\Domain\Odds;
+use App\Domain\Settlement\CashedOut;
 use App\Domain\Settlement\Leg;
 use App\Domain\Settlement\SelectionResult;
 use App\Domain\Settlement\SettlementCalculator;
@@ -138,10 +139,11 @@ final class BetLedgerImport
         }
 
         $cashOutAmount = $this->cashOutAmount($first);
+        $partialCashOuts = $this->partialCashOuts($first, $stake);
         $settlement = $this->calculator->settle($stake, $isFreeBet, array_map(
             fn (SelectionData $selection): Leg => new Leg($selection->odds, $selection->result),
             $selections,
-        ), $cashOutAmount);
+        ), $cashOutAmount, CashedOut::of(array_map(fn (ImportedPartialCashOut $part): CashedOut => new CashedOut($part->stake, $part->amount), $partialCashOuts)));
         $manualPayout = $this->manualPayout($first, $settlement !== null, $cashOutAmount !== null);
         $externalRef = $this->limited($first, 'external_ref', self::MAX_LENGTH);
 
@@ -166,6 +168,7 @@ final class BetLedgerImport
             settledAt: $settlement === null ? null : $this->dateTime($first, 'settled_at'),
             manualPayout: $manualPayout,
             cashOutAmount: $cashOutAmount,
+            partialCashOuts: $partialCashOuts,
             profit: match (true) {
                 $settlement === null => null,
                 $manualPayout !== null => $this->calculator->profit($stake, $manualPayout, $isFreeBet),
@@ -476,20 +479,59 @@ final class BetLedgerImport
      */
     private function dateTime(FileRow $row, string $column): CarbonImmutable
     {
-        $value = $row->value($column);
+        return $this->instant($row->value($column))
+            ?? throw $this->invalid($row, "{$column} must be a date and time in UTC, like 2026-11-23T14:05:00Z.");
+    }
 
+    /**
+     * An instant in the export's format, or null when the text isn't one.
+     */
+    private function instant(string $value): ?CarbonImmutable
+    {
         try {
             $parsed = CarbonImmutable::createFromFormat('!'.BetsCsv::DATE_TIME_FORMAT, $value, 'UTC');
         } catch (InvalidFormatException) {
-            $parsed = null;
+            return null;
         }
 
         // Formatting it again refuses dates that roll over, like 2026-02-30.
-        if (! $parsed instanceof CarbonImmutable || $parsed->format(BetsCsv::DATE_TIME_FORMAT) !== $value) {
-            throw $this->invalid($row, "{$column} must be a date and time in UTC, like 2026-11-23T14:05:00Z.");
+        return $parsed instanceof CarbonImmutable && $parsed->format(BetsCsv::DATE_TIME_FORMAT) === $value ? $parsed : null;
+    }
+
+    /**
+     * The bet's partial cash outs, as BetsCsv::partialCashOut() writes them, in the order
+     * of the file. They must leave part of the stake on.
+     *
+     * @param  int  $stake  minor units
+     * @return list<ImportedPartialCashOut>
+     *
+     * @throws InvalidBet
+     */
+    private function partialCashOuts(FileRow $row, int $stake): array
+    {
+        $value = $row->optional('partial_cash_outs');
+
+        if ($value === null) {
+            return [];
         }
 
-        return $parsed;
+        $parts = [];
+
+        foreach (explode(BetsCsv::LIST_SEPARATOR, $value) as $text) {
+            $cashedOutAt = preg_match('/^(\S+) for (\S+) at (\S+)$/', $text, $match) === 1 ? $this->instant($match[3]) : null;
+
+            if ($cashedOutAt === null || ! Money::isValidPayout($match[1]) || ! Money::isValidStake($match[2])) {
+                throw $this->invalid($row, 'partial_cash_outs must list each partial cash out like "40.00 for 50.00 at 2026-11-23T14:05:00Z" (amount paid, stake cashed out, when), separated by " | ".');
+            }
+
+            $parts[] = new ImportedPartialCashOut(Money::toMinorUnits($match[1]), Money::toMinorUnits($match[2]), $cashedOutAt);
+        }
+
+        if (array_sum(array_map(fn (ImportedPartialCashOut $part): int => $part->stake, $parts)) >= $stake) {
+            throw $this->invalid($row, 'partial_cash_outs cash out the whole stake; part of it must stay on (a cash out of the rest is cash_out_amount).');
+        }
+
+        return $parts;
     }
 
     private function invalid(FileRow $row, string $problem): InvalidBet

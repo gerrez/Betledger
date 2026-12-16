@@ -7,6 +7,7 @@ use App\Domain\BetStatus;
 use App\Domain\BetType;
 use App\Domain\Decimal;
 use App\Domain\LocalTime;
+use App\Domain\Settlement\CashedOut;
 use App\Domain\Settlement\Leg;
 use App\Domain\Settlement\SelectionResult;
 use App\Domain\Settlement\SettlementCalculator;
@@ -16,6 +17,7 @@ use Carbon\CarbonImmutable;
 use Closure;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use stdClass;
 
 /**
@@ -51,6 +53,8 @@ final class StatisticsQuery
     {
         $bets = $this->betFilter->filtered($user, $filter)->toBase()
             ->select(['bets.id', 'bets.bookmaker_id', 'bets.tipster_id', 'bets.type', 'bets.stake', 'bets.exchange_rate', 'bets.is_free_bet', 'bets.total_odds', 'bets.status', 'bets.profit', 'bets.cash_out_amount', 'bets.event_at'])
+            ->selectSub(self::cashedOutSum('stake'), 'cashed_out_stake')
+            ->selectSub(self::cashedOutSum('amount'), 'cashed_out_amount')
             ->orderBy('bets.id')
             ->get();
 
@@ -93,23 +97,52 @@ final class StatisticsQuery
 
     /**
      * The user's open bets and their stake, from one grouped query that loads no bets,
-     * for pages that need nothing else about the open bets.
+     * for pages that need nothing else about the open bets. The few that were partly
+     * cashed out are read one by one, as only the stake still on counts.
      */
     public function openStake(User $user): OpenStake
     {
-        $groups = $user->bets()->getQuery()
-            ->where('status', BetStatus::Open)
+        $open = $user->bets()->getQuery()->where('status', BetStatus::Open);
+
+        $groups = (clone $open)
+            ->whereDoesntHave('partialCashOuts')
             ->select(['stake', 'exchange_rate', 'is_free_bet'])
             ->selectRaw('COUNT(*) AS bet_count')
             ->groupBy('stake', 'exchange_rate', 'is_free_bet')
-            ->get();
+            ->get()
+            ->map(fn (Bet $group): array => [
+                'stake' => $group->stake,
+                'exchangeRate' => $group->exchange_rate,
+                'isFreeBet' => $group->is_free_bet,
+                'bets' => (int) $group->getAttribute('bet_count'),
+            ]);
 
-        return OpenStake::fromGroups($groups->map(fn (Bet $group): array => [
-            'stake' => $group->stake,
-            'exchangeRate' => $group->exchange_rate,
-            'isFreeBet' => $group->is_free_bet,
-            'bets' => (int) $group->getAttribute('bet_count'),
-        ]));
+        $partlyCashedOut = (clone $open)
+            ->whereHas('partialCashOuts')
+            ->select(['id', 'stake', 'exchange_rate', 'is_free_bet'])
+            ->withSum('partialCashOuts as cashed_out_stake', 'stake')
+            ->get()
+            ->map(fn (Bet $bet): array => [
+                'stake' => $bet->stake - (int) $bet->getAttribute('cashed_out_stake'),
+                'exchangeRate' => $bet->exchange_rate,
+                'isFreeBet' => $bet->is_free_bet,
+                'bets' => 1,
+            ]);
+
+        return OpenStake::fromGroups($groups->concat($partlyCashedOut));
+    }
+
+    /**
+     * The sum of a column of a bet's partial cash outs (0 when it has none), as a
+     * subquery of the bets query.
+     *
+     * @param  'stake'|'amount'  $column
+     */
+    private static function cashedOutSum(string $column): Builder
+    {
+        return DB::table('partial_cash_outs')
+            ->selectRaw("COALESCE(SUM({$column}), 0)")
+            ->whereColumn('partial_cash_outs.bet_id', 'bets.id');
     }
 
     /**
@@ -123,15 +156,17 @@ final class StatisticsQuery
     private function figures(stdClass $bet, array $selections, array $teams, array $tags, array $bookmakers, array $tipsters, Closure $group, LocalTime $localTime): BetFigures
     {
         $isSettled = $bet->status === BetStatus::Settled->value;
+        $cashedOut = new CashedOut((int) $bet->cashed_out_stake, (int) $bet->cashed_out_amount);
         $legs = array_map(fn (stdClass $selection): Leg => new Leg(
             $this->decimal($selection->odds, self::ODDS_PLACES),
             $selection->result === null ? null : SelectionResult::from((string) $selection->result),
         ), $selections);
 
         return new BetFigures(
-            stake: (int) $bet->stake,
+            // An open bet that was partly cashed out has only the stake still on at risk.
+            stake: $isSettled ? (int) $bet->stake : (int) $bet->stake - $cashedOut->stake,
             profit: $isSettled ? (int) $bet->profit : null,
-            factor: $isSettled ? $this->calculator->settle((int) $bet->stake, (bool) $bet->is_free_bet, $legs, $bet->cash_out_amount === null ? null : (int) $bet->cash_out_amount)?->factor : null,
+            factor: $isSettled ? $this->calculator->settle((int) $bet->stake, (bool) $bet->is_free_bet, $legs, $bet->cash_out_amount === null ? null : (int) $bet->cash_out_amount, $cashedOut)?->factor : null,
             exchangeRate: $this->decimal($bet->exchange_rate, self::EXCHANGE_RATE_PLACES),
             type: BetType::from((string) $bet->type),
             isFreeBet: (bool) $bet->is_free_bet,

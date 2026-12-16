@@ -651,7 +651,7 @@ screenshots at 375, 768 and 1280 px in the PR.
 
 ### Keeping the user's place
 
-- [ ] **8.4 Keep my place.** Back from a bet resets the bets list (D2). In Select mode a
+- [x] **8.4 Keep my place.** Back from a bet resets the bets list (D2). In Select mode a
       tap on a card opens the bet (D1). Following a statistics row leaves no way back
       to Statistics (F10).
       - Back, and the redirect after a delete, go to the exact list URL the user came

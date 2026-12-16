@@ -8,6 +8,7 @@ use App\Domain\Bets\ImportBatch;
 use App\Domain\Bets\SettleBet;
 use App\Domain\BetStatus;
 use App\Domain\BetType;
+use App\Domain\Navigation\ReturnTo;
 use App\Domain\Settlement\SelectionResult;
 use App\Domain\Statistics\Dimension;
 use App\Domain\Statistics\OddsBand;
@@ -151,6 +152,14 @@ class Index extends Component
      */
     #[Url(as: 'closing')]
     public string $closingOdds = '';
+
+    /**
+     * The page the list was opened from (Statistics, with its filters), which the "Back to
+     * statistics" chip returns to, and which bets opened from this list return to in turn.
+     * See ReturnTo; anything else is ignored.
+     */
+    #[Url(as: 'back')]
+    public string $back = '';
 
     /**
      * Whether the cards have checkboxes, for the bulk actions.
@@ -414,12 +423,17 @@ class Index extends Component
 
         $importBatches = app(BetFilterQuery::class)->importBatches($user);
         $chips = $this->chips($user, $importBatches);
-        $tickedCount = count($this->tickedIds());
+        $tickedIds = $this->tickedIds();
+        $tickedCount = count($tickedIds);
         $isSearching = $this->searchTerm() !== '';
         $isFiltered = $chips !== [];
         $openCount = $this->matchingBets($user, BetStatus::Open)->count();
 
+        $back = ReturnTo::sanitize($this->back);
+
         return view('livewire.bets.index', [
+            'listUrl' => route('bets.index', $this->listQuery($back), absolute: false),
+            'statisticsUrl' => ReturnTo::isStatistics($back) ? $back : null,
             'tabs' => collect(BetListTab::cases())->mapWithKeys(fn (BetListTab $option): array => [
                 $option->value => $option === BetListTab::Open ? "Open · {$openCount}" : $option->label(),
             ]),
@@ -460,10 +474,44 @@ class Index extends Component
                 'id' => $batch->id,
                 'label' => $localTime->toLocal($batch->importedAt)->format('j M Y H:i').' · '.self::betCount($batch->betCount),
             ], $importBatches),
+            'tickedIds' => $tickedIds,
             'hasSelection' => $this->selectsAllMatching || $tickedCount > 0,
             'selectedCount' => self::betCount($this->selectsAllMatching ? $bets->total() : $tickedCount),
             'matchingTotal' => $bets->total(),
         ]);
+    }
+
+    /**
+     * The URL parameters that show this list as it is now: tab, order, search, filters,
+     * page, and the page it was opened from. A bet opened from the list returns to them.
+     *
+     * @return array<string, string|int>
+     */
+    private function listQuery(?string $back): array
+    {
+        $page = $this->getPage();
+
+        return array_filter([
+            'status' => $this->tab()->value,
+            'sort' => $this->sort,
+            'search' => $this->searchTerm(),
+            'bookmaker' => $this->bookmaker,
+            'sport' => $this->sport,
+            'competition' => $this->competition,
+            'team' => $this->team,
+            'market' => $this->market,
+            'tipster' => $this->tipster,
+            'tag' => $this->tag,
+            'type' => $this->type,
+            'odds' => $this->odds,
+            'free' => $this->freeBets,
+            'from' => $this->from,
+            'to' => $this->to,
+            'batch' => $this->importBatch,
+            'closing' => $this->closingOdds,
+            'page' => $page > 1 ? $page : '',
+            ReturnTo::PARAM => $back ?? '',
+        ], fn (string|int $value): bool => $value !== '');
     }
 
     /**
@@ -475,10 +523,18 @@ class Index extends Component
     {
         $tab = $this->tab();
 
-        return $this->sortOption($tab)
+        $query = $this->sortOption($tab)
             ->apply($this->matchingBets($this->user(), $tab->status()))
-            ->with(['bookmaker', 'selections.competition'])
-            ->paginate(self::PER_PAGE);
+            ->with(['bookmaker', 'selections.competition']);
+        $bets = $query->paginate(self::PER_PAGE);
+
+        // A page past the end (its last bet was deleted, then the user came back to it) shows the last one.
+        if ($bets->isEmpty() && $bets->currentPage() > 1) {
+            $this->setPage($bets->lastPage());
+            $bets = $query->paginate(self::PER_PAGE);
+        }
+
+        return $bets;
     }
 
     /**

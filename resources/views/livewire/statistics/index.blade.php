@@ -183,7 +183,7 @@
                                     <span class="text-xs text-muted">{{ $tile['sub'] }}</span>
                                 @else
                                     <a
-                                        href="{{ route('bets.show', $tile['betId']) }}"
+                                        href="{{ route('bets.show', ['bet' => $tile['betId'], 'back' => $pageUrl]) }}"
                                         wire:navigate
                                         aria-label="{{ $tile['label'] }}: view the bet of {{ $tile['sub'] }}"
                                         class="-mb-3 flex min-h-11 items-center text-xs font-medium text-accent-content hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"

@@ -1,6 +1,17 @@
 <div class="max-w-2xl">
     <x-page-heading title="Bets" />
 
+    @if ($statisticsUrl !== null)
+        <a
+            href="{{ $statisticsUrl }}"
+            wire:navigate
+            class="mb-4 inline-flex h-11 items-center gap-1 rounded-full bg-accent-soft pr-4 pl-3 text-sm font-medium text-accent-soft-content focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent lg:h-10"
+        >
+            <flux:icon.arrow-left variant="micro" />
+            Back to statistics
+        </a>
+    @endif
+
     @if (session('status'))
         <flux:callout variant="success" icon="check-circle" class="mb-4" :heading="session('status')" />
     @endif
@@ -157,7 +168,19 @@
                 </section>
             @else
                 @foreach ($cards as $card)
-                    <article wire:key="bet-{{ $card->id }}" class="flex flex-col gap-3 rounded-[18px] border border-line bg-surface p-4">
+                    <article
+                        wire:key="bet-{{ $card->id }}"
+                        @if ($selecting)
+                            x-data
+                            x-on:click="$event.target.closest('label, input, button, a') || $el.querySelector('input[type=checkbox]:not(:disabled)')?.click()"
+                        @endif
+                        @class([
+                            'flex flex-col gap-3 rounded-[18px] border bg-surface p-4',
+                            'cursor-pointer' => $selecting,
+                            'border-accent' => $selecting && ($selectsAllMatching || in_array($card->id, $tickedIds, true)),
+                            'border-line' => ! $selecting || ! ($selectsAllMatching || in_array($card->id, $tickedIds, true)),
+                        ])
+                    >
                         <div class="flex items-start gap-3">
                             @if ($selecting)
                                 <label class="relative mt-0.5 flex size-6 shrink-0 cursor-pointer items-center justify-center after:absolute after:-inset-2.5">
@@ -170,7 +193,14 @@
                                 </label>
                             @endif
 
-                            <a href="{{ route('bets.show', $card->id) }}" wire:navigate class="flex min-w-0 grow items-start gap-3 rounded-lg text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
+                            {{-- While selecting, the whole card toggles the bet: it is not a link. --}}
+                            <{{ $selecting ? 'div' : 'a' }}
+                                @unless ($selecting)
+                                    href="{{ route('bets.show', ['bet' => $card->id, 'back' => $listUrl]) }}"
+                                    wire:navigate
+                                @endunless
+                                class="flex min-w-0 grow items-start gap-3 rounded-lg text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                            >
                                 <div class="flex min-w-0 grow flex-col gap-0.5">
                                     <span class="text-base font-semibold">{{ $card->title }}</span>
                                     <span class="text-[13px] text-muted">{{ $card->meta }}</span>
@@ -180,7 +210,7 @@
                                     <span class="text-base font-semibold">{{ $card->stake }}</span>
                                     <span class="text-[13px] text-muted">@ {{ $card->totalOdds }}</span>
                                 </div>
-                            </a>
+                            </{{ $selecting ? 'div' : 'a' }}>
                         </div>
 
                         @if ($card->isFreeBet)

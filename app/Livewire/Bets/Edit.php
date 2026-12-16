@@ -16,6 +16,8 @@ use Livewire\Attributes\Title;
 #[Title('Edit bet')]
 class Edit extends BetForm
 {
+    use ReturnsToList;
+
     #[Locked]
     public Bet $bet;
 
@@ -53,7 +55,12 @@ class Edit extends BetForm
 
         session()->flash('status', 'Bet updated.');
 
-        $this->redirectRoute('bets.show', $this->bet, navigate: true);
+        $this->redirectRoute('bets.show', ['bet' => $this->bet, ...$this->backQuery()], navigate: true);
+    }
+
+    protected function closeUrl(): string
+    {
+        return route('bets.show', ['bet' => $this->bet, ...$this->backQuery()]);
     }
 
     protected function editedBet(): Bet

@@ -26,6 +26,12 @@ final class RememberedFilters
 
     private const NONE = 'none';
 
+    /**
+     * The longest value kept, in characters: the bets list's search (Bets\Index::MAX_SEARCH_LENGTH).
+     * A longer one can only come from an edited URL and is not remembered.
+     */
+    private const MAX_VALUE_LENGTH = 100;
+
     public function __construct(private readonly Session $session) {}
 
     /**
@@ -35,6 +41,8 @@ final class RememberedFilters
      */
     public function remember(User $user, string $page, array $query): void
     {
+        $query = array_filter($query, fn (string $value): bool => mb_strlen($value) <= self::MAX_VALUE_LENGTH);
+
         if ($query === []) {
             $this->session->forget($this->key($user, $page));
 

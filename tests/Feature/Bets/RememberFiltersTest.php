@@ -134,6 +134,13 @@ class RememberFiltersTest extends TestCase
         $this->get('/statistics')->assertOk();
     }
 
+    public function test_overlong_values_from_an_edited_url_are_not_remembered(): void
+    {
+        $this->get('/statistics?range=all&from='.str_repeat('9', 101))->assertOk();
+
+        $this->get('/statistics')->assertRedirect('/statistics?range=all');
+    }
+
     public function test_one_users_state_never_reaches_another(): void
     {
         $this->get("/bets?status=settled&sport={$this->sport->id}")->assertOk();

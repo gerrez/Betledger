@@ -237,7 +237,7 @@ class ManageTransactionsTest extends TestCase
             ->set('amount', '10')
             ->call('save')
             ->assertHasErrors('bookmaker_id')
-            ->assertSee('Choose one of your active bookmakers.');
+            ->assertSee('Choose one of your active accounts.');
 
         $this->assertDatabaseEmpty('bankroll_transactions');
     }

@@ -191,7 +191,7 @@ PR; split into schema/domain and UI PRs when it is too big for one review.
       account yet; see "Probability and bet value" under "Open questions" in
       `docs/spec.md`. Unit tests for the calculation and validation; feature tests for
       the form (create, edit, recalculation), the detail page and the API.
-- [ ] **4.10 Account types: bookmakers, wallets and virtual accounts.** Asked for by the
+- [x] **4.10 Account types: bookmakers, wallets and virtual accounts.** Asked for by the
       owner. Today every account is a bookmaker. Money also sits in e-wallets and bank
       accounts, and the owner wants made-up accounts to split money between, for
       example one bankroll per strategy.

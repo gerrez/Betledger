@@ -139,7 +139,7 @@ class BetLedgerImportTest extends TestCase
 
         $this->preview($other, $export)
             ->assertSee('3 bets: 2 to import, 0 skipped, 1 error.')
-            ->assertSee('you have no bookmaker named Sportmarket. Add it on the Bookmakers page, then preview the file again.')
+            ->assertSee('you have no bookmaker named Sportmarket. Add it on the Accounts page, then preview the file again.')
             ->call('import')
             ->assertHasNoErrors();
 

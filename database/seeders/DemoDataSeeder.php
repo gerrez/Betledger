@@ -2,6 +2,8 @@
 
 namespace Database\Seeders;
 
+use App\Domain\AccountType;
+use App\Domain\Bankroll\RecordTransfer;
 use App\Domain\Bets\SettleBet;
 use App\Domain\BetStatus;
 use App\Domain\BetType;
@@ -224,6 +226,32 @@ class DemoDataSeeder extends Seeder
         $this->addTransaction($danskeSpil, TransactionType::Deposit, 100000, daysAgo: 3);
         $this->addTransaction($oldBookie, TransactionType::Deposit, 5000, daysAgo: 60);
         $this->addTransaction($oldBookie, TransactionType::Withdrawal, 15000, daysAgo: 35, note: 'Closing the account');
+
+        // Account types (4.10): the Skrill wallet funds Unibet and Bet365 (a transfer
+        // between two currencies: €60 sent, £51 received), and €50 of Unibet's money is
+        // set aside in a virtual account that isn't in the total, so the Bankroll page
+        // marks it "Not in total" and the total is €50 lower than the accounts add up to.
+        $skrill = $user->bookmakers()->create(['name' => 'Skrill', 'type' => AccountType::Wallet, 'currency' => Currency::Eur, 'exchange_rate' => '1']);
+        $valueStrategy = $user->bookmakers()->create([
+            'name' => 'Value strategy',
+            'type' => AccountType::Virtual,
+            'currency' => Currency::Eur,
+            'exchange_rate' => '1',
+            'counts_in_total' => AccountType::Virtual->countsInTotalByDefault(),
+        ]);
+        $this->addTransaction($skrill, TransactionType::Deposit, 25000, daysAgo: 70, note: 'From the bank');
+        $this->addTransfer($skrill, $unibet, 10000, null, daysAgo: 60, note: 'Topping up');
+        $this->addTransfer($skrill, $bet365, 6000, 5100, daysAgo: 45);
+        $this->addTransfer($unibet, $valueStrategy, 5000, null, daysAgo: 15, note: 'Set aside for value bets');
+    }
+
+    /**
+     * @param  int  $amountOut  minor units of the first account's currency
+     * @param  int|null  $amountIn  minor units of the second account's currency; null when it is the same
+     */
+    private function addTransfer(Bookmaker $from, Bookmaker $to, int $amountOut, ?int $amountIn, int $daysAgo, ?string $note = null): void
+    {
+        app(RecordTransfer::class)->create($from->user, $from->id, $to->id, $amountOut, $amountIn, now()->subDays($daysAgo)->toDateString(), $note);
     }
 
     /**
@@ -271,6 +299,9 @@ class DemoDataSeeder extends Seeder
 
         $this->addTransaction($bookmaker, TransactionType::Deposit, 10000, daysAgo: 10, note: 'Other Users Deposit');
         $this->addTransaction($bookmaker, TransactionType::Withdrawal, 2000, daysAgo: 1);
+
+        $wallet = $user->bookmakers()->create(['name' => 'Other Users Wallet', 'type' => AccountType::Wallet, 'currency' => Currency::Eur, 'exchange_rate' => '1']);
+        $this->addTransfer($bookmaker, $wallet, 3000, null, daysAgo: 1, note: 'Other Users Transfer');
     }
 
     /**

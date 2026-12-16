@@ -5,6 +5,7 @@ namespace App\Livewire\Statistics;
 use App\Domain\BetStatus;
 use App\Domain\BetType;
 use App\Domain\Currency;
+use App\Domain\Navigation\RememberedFilters;
 use App\Domain\Navigation\ReturnTo;
 use App\Domain\Statistics\BreakdownRow;
 use App\Domain\Statistics\BreakdownSort;
@@ -174,9 +175,10 @@ class Index extends Component
         $this->reset('bookmaker', 'sport', 'competition', 'team', 'market', 'tipster', 'tag', 'type');
     }
 
-    public function render(StatisticsQuery $query, StatisticsCalculator $calculator): View
+    public function render(StatisticsQuery $query, StatisticsCalculator $calculator, RememberedFilters $remembered): View
     {
         $user = $this->user();
+        $remembered->remember($user, RememberedFilters::STATISTICS, $this->pageQuery());
         $currency = $user->base_currency;
         $dimension = $this->breakdownDimension();
         $bets = $query->bets($user, $this->filter());
@@ -336,7 +338,18 @@ class Index extends Component
      */
     private function pageUrl(): string
     {
-        return route('statistics', array_filter([
+        return route('statistics', $this->pageQuery(), absolute: false);
+    }
+
+    /**
+     * The URL parameters of the page's range, filters, breakdown and order that aren't the
+     * defaults: what the page remembers (see RememberedFilters).
+     *
+     * @return array<string, string>
+     */
+    private function pageQuery(): array
+    {
+        return array_filter([
             'range' => $this->range === '90d' ? '' : $this->range,
             'from' => $this->from,
             'to' => $this->to,
@@ -352,7 +365,7 @@ class Index extends Component
             'by' => $this->dimension === 'sport' ? '' : $this->dimension,
             'sort' => $this->sort,
             'dir' => $this->direction === 'desc' ? '' : $this->direction,
-        ], fn (string $value): bool => $value !== ''), absolute: false);
+        ], fn (string $value): bool => $value !== '');
     }
 
     /**

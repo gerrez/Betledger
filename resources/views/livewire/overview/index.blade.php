@@ -80,7 +80,7 @@
 
                     @if ($openBets > 0)
                         <a
-                            href="{{ route('bets.index') }}"
+                            href="{{ route('bets.index', ['status' => 'open']) }}"
                             wire:navigate
                             class="flex min-h-11 items-center text-sm font-medium text-accent-content hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                         >Settle →</a>
@@ -110,7 +110,7 @@
 
                 @if ($openBets > count($previews))
                     <a
-                        href="{{ route('bets.index') }}"
+                        href="{{ route('bets.index', ['status' => 'open']) }}"
                         wire:navigate
                         class="self-start py-2.5 text-sm font-medium text-accent-content hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                     >All {{ $openBets }} open bets</a>

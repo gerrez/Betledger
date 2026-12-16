@@ -71,7 +71,8 @@ final class RememberedFilters
 
     /**
      * Whether a remembered parameter still points at something the user has: an entry
-     * filter at one of their entries (or "none"), an import filter at one of their imports.
+     * filter at one of their entries (or "none"; for bookmakers, an account that holds bets),
+     * an import filter at one of their imports.
      */
     private function stillExists(User $user, string $parameter, string $value): bool
     {
@@ -80,7 +81,7 @@ final class RememberedFilters
         }
 
         $entries = match ($parameter) {
-            'bookmaker' => $user->bookmakers(),
+            'bookmaker' => $user->bookmakers()->holdingBets(),
             'sport' => $user->sports(),
             'competition' => $user->competitions(),
             'team' => $user->teams(),

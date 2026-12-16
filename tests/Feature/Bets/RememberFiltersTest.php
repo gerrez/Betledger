@@ -5,6 +5,7 @@ namespace Tests\Feature\Bets;
 use App\Livewire\Bets\Index;
 use App\Livewire\Statistics\Index as StatisticsIndex;
 use App\Models\Bet;
+use App\Models\Bookmaker;
 use App\Models\Sport;
 use App\Models\Tag;
 use App\Models\Tipster;
@@ -132,6 +133,15 @@ class RememberFiltersTest extends TestCase
         $this->get("/statistics?sport={$otherUsersSport->id}")->assertOk();
 
         $this->get('/statistics')->assertOk();
+    }
+
+    public function test_an_account_that_holds_no_bets_is_dropped_as_a_bookmaker_filter(): void
+    {
+        $wallet = Bookmaker::factory()->for($this->user)->wallet()->create();
+
+        $this->get("/bets?status=all&bookmaker={$wallet->id}")->assertOk();
+
+        $this->get('/bets')->assertRedirect('/bets?status=all');
     }
 
     public function test_overlong_values_from_an_edited_url_are_not_remembered(): void

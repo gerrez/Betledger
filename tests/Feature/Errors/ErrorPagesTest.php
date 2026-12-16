@@ -5,6 +5,7 @@ namespace Tests\Feature\Errors;
 use App\Models\Bet;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 use RuntimeException;
 use Tests\TestCase;
@@ -46,6 +47,26 @@ class ErrorPagesTest extends TestCase
             ->assertNotFound()
             ->assertSee("We couldn't find that page")
             ->assertSee('Back to your bets');
+    }
+
+    public function test_a_signed_in_user_on_an_unknown_address_gets_the_app_layout(): void
+    {
+        $user = User::factory()->create();
+
+        // Signed in through the session, as in a real request, rather than actingAs().
+        $this->withSession([Auth::guard('web')->getName() => $user->id])
+            ->get('/no-such-page')
+            ->assertNotFound()
+            ->assertSee("We couldn't find that page")
+            ->assertSee('Back to your bets');
+    }
+
+    public function test_an_unknown_api_address_still_answers_in_json(): void
+    {
+        $this->get('/api/v1/no-such-endpoint')
+            ->assertNotFound()
+            ->assertHeader('Content-Type', 'application/json')
+            ->assertCookieMissing(config('session.cookie'));
     }
 
     public function test_a_guest_on_an_unknown_address_is_offered_the_login_page(): void

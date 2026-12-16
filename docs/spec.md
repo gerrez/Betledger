@@ -1730,8 +1730,9 @@ of their own inactive accounts.
   - *One message per code, not per record.* The 404 page says "We couldn't find that
     page" for a bet, an account or a mistyped address alike, rather than the review's
     "We couldn't find that bet".
-  - *Unknown addresses look signed out.* An address that matches no route is answered
-    before the session is read, so it shows the Log in version; Log in then takes a
-    signed-in user straight home.
+  - *Unknown addresses.* A fallback route (outside `/api`) answers an address that
+    matches no page, so the session is read and a signed-in user gets the app layout.
+    The cost: a POST to an unknown address answers 405 instead of 404. The API's unknown
+    addresses still answer 404 in JSON.
   - *Only 403, 404 and 500.* "Page expired" (419) and "Service unavailable" (503) keep
     the framework's pages.

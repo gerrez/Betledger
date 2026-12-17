@@ -9,7 +9,7 @@ use PHPUnit\Framework\TestCase;
 
 class TotalsDisplayTest extends TestCase
 {
-    public function test_shows_amounts_without_symbol_and_ratios_as_percentages(): void
+    public function test_shows_amounts_with_their_symbol_and_ratios_as_percentages(): void
     {
         $display = TotalsDisplay::fromTotals($this->totals(
             profit: 348620,
@@ -22,9 +22,8 @@ class TotalsDisplayTest extends TestCase
             openStake: 154200,
         ), Currency::Dkk);
 
-        $this->assertSame('+3,486.20', $display->profit);
-        $this->assertSame('profit', $display->profitTone);
-        $this->assertSame('61,240.00', $display->turnover);
+        $this->assertSame(['+3,486.20 kr', 'profit'], [$display->profit->text, $display->profit->tone]);
+        $this->assertSame('61,240.00 kr', $display->turnover->text);
         $this->assertSame('+5.7%', $display->roi);
         $this->assertSame('profit', $display->roiTone);
         $this->assertSame('52.4%', $display->strikeRate);
@@ -33,15 +32,21 @@ class TotalsDisplayTest extends TestCase
         $this->assertSame('loss', $display->clvTone);
         $this->assertSame('63%', $display->beatCloseRate);
         $this->assertSame('63.4%', $display->beatCloseBar);
-        $this->assertSame('1,542.00 kr', $display->openStake);
+        $this->assertSame('1,542.00 kr', $display->openStake->text);
+    }
+
+    public function test_breakdown_amounts_leave_out_the_symbol(): void
+    {
+        $display = TotalsDisplay::fromTotals($this->totals(profit: 348620, turnover: 6124000), Currency::Dkk, withSymbol: false);
+
+        $this->assertSame(['+3,486.20', '61,240.00'], [$display->profit->text, $display->turnover->text]);
     }
 
     public function test_ratios_with_nothing_to_divide_by_show_a_dash(): void
     {
         $display = TotalsDisplay::fromTotals($this->totals(), Currency::Eur);
 
-        $this->assertSame('0.00', $display->profit);
-        $this->assertSame('even', $display->profitTone);
+        $this->assertSame(['€0.00', 'even'], [$display->profit->text, $display->profit->tone]);
         $this->assertSame(['—', '—', '—', '—', '—', '—', '—'], [$display->roi, $display->strikeRate, $display->breakEvenStrikeRate, $display->averageOdds, $display->medianOdds, $display->averageClv, $display->beatCloseRate]);
         $this->assertSame(['even', 'even'], [$display->roiTone, $display->clvTone]);
         $this->assertSame(['0%', '0%'], [$display->roiBar, $display->beatCloseBar]);
@@ -61,7 +66,7 @@ class TotalsDisplayTest extends TestCase
 
         $this->assertSame('0.0%', $display->roi);
         $this->assertSame('even', $display->roiTone);
-        $this->assertSame('loss', $display->profitTone);
+        $this->assertSame('loss', $display->profit->tone);
     }
 
     public function test_roi_bars_are_in_proportion_and_full_from_25_percent(): void

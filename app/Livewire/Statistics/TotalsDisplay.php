@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Statistics;
 
+use App\Domain\Amount;
 use App\Domain\Currency;
 use App\Domain\Decimal;
 use App\Domain\Money;
@@ -9,9 +10,9 @@ use App\Domain\Percent;
 use App\Domain\Statistics\Totals;
 
 /**
- * Statistics totals as the statistics page shows them: amounts without the currency
- * symbol (the page names the base currency once), ratios as percentages, and "—" for a
- * ratio with nothing to divide by.
+ * Statistics totals as the statistics page shows them: amounts (with the currency symbol,
+ * or without it in the breakdown, whose heading names the base currency once), ratios as
+ * percentages, and "—" for a ratio with nothing to divide by.
  */
 final readonly class TotalsDisplay
 {
@@ -22,7 +23,6 @@ final readonly class TotalsDisplay
     public const FULL_BAR_ROI = '0.25';
 
     /**
-     * @param  'profit'|'loss'|'even'  $profitTone
      * @param  'profit'|'loss'|'even'  $roiTone
      * @param  string  $roiBar  the width of the ROI bar, a CSS percentage ("27.2%")
      * @param  'profit'|'loss'|'even'  $clvTone
@@ -31,9 +31,8 @@ final readonly class TotalsDisplay
     private function __construct(
         public int $settledBets,
         public int $openBets,
-        public string $profit,
-        public string $profitTone,
-        public string $turnover,
+        public Amount $profit,
+        public Amount $turnover,
         public string $roi,
         public string $roiTone,
         public string $roiBar,
@@ -47,10 +46,10 @@ final readonly class TotalsDisplay
         public int $beatCloseBets,
         public string $beatCloseRate,
         public string $beatCloseBar,
-        public string $openStake,
+        public Amount $openStake,
     ) {}
 
-    public static function fromTotals(Totals $totals, Currency $currency): self
+    public static function fromTotals(Totals $totals, Currency $currency, bool $withSymbol = true): self
     {
         $roi = $totals->roi === null ? self::NONE : Percent::format($totals->roi, signed: true);
         $averageClv = $totals->averageClv === null ? self::NONE : Percent::format($totals->averageClv, signed: true);
@@ -58,13 +57,8 @@ final readonly class TotalsDisplay
         return new self(
             settledBets: $totals->settledBets,
             openBets: $totals->openBets,
-            profit: Money::formatWithoutSymbol($totals->profit, signed: true),
-            profitTone: match (true) {
-                $totals->profit > 0 => 'profit',
-                $totals->profit < 0 => 'loss',
-                default => 'even',
-            },
-            turnover: Money::formatWithoutSymbol($totals->turnover),
+            profit: Amount::of($totals->profit, $currency, signed: true, withSymbol: $withSymbol),
+            turnover: Amount::of($totals->turnover, $currency, withSymbol: $withSymbol),
             roi: $roi,
             roiTone: self::tone($roi),
             roiBar: self::roiBar($totals->roi),
@@ -78,7 +72,7 @@ final readonly class TotalsDisplay
             beatCloseBets: $totals->beatCloseBets,
             beatCloseRate: $totals->beatCloseRate === null ? self::NONE : Percent::format($totals->beatCloseRate, places: 0),
             beatCloseBar: $totals->beatCloseRate === null ? '0%' : Percent::format($totals->beatCloseRate),
-            openStake: Money::format($totals->openStake, $currency),
+            openStake: Amount::of($totals->openStake, $currency),
         );
     }
 

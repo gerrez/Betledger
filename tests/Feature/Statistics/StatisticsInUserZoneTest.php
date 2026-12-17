@@ -179,7 +179,7 @@ class StatisticsInUserZoneTest extends TestCase
 
         $this->actingAs($this->copenhagen);
         Livewire::test(Overview::class)
-            ->assertSee(['Profit this month', '+10.00', '1 bet settled'])
+            ->assertSee(['Profit this month', '+€10.00', '1 bet settled'])
             ->assertSee('December 2026')
             ->assertDontSee('November 2026');
 
@@ -188,7 +188,7 @@ class StatisticsInUserZoneTest extends TestCase
             ->assertSee('No bets settled this month yet')
             ->assertSeeInOrder(['December 2026', 'November 2026'])
             ->set('month', '2026-11')
-            ->assertSee(['Profit in November 2026', '+10.00']);
+            ->assertSee(['Profit in November 2026', '+€10.00']);
     }
 
     public function test_home_uses_the_users_current_month(): void

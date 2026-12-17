@@ -443,7 +443,7 @@ class Index extends Component
             'sorts' => $tab->sorts(),
             'bets' => $bets,
             'results' => SelectionResult::cases(),
-            'cards' => $shown->map(fn (Bet $bet): BetCard => BetCard::fromBet($bet, $localTime, $this->undoableSelection($bet))),
+            'cards' => $shown->map(fn (Bet $bet): BetCard => BetCard::fromBet($bet, $localTime, $user->base_currency, $this->undoableSelection($bet))),
             'hasBets' => $user->bets()->exists(),
             'chips' => $chips,
             'isNarrowed' => $isSearching || $isFiltered,

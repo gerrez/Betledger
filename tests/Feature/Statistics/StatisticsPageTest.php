@@ -63,8 +63,8 @@ class StatisticsPageTest extends TestCase
         $this->get(route('statistics'))
             ->assertOk()
             ->assertSee('All amounts in your base currency, EUR')
-            ->assertSeeInOrder(['Profit', '+51.50', '€ · 2 settled bets'])
-            ->assertSeeInOrder(['Turnover', '158.50', '€ · cash stakes only'])
+            ->assertSeeInOrder(['Profit', '+€51.50', '2 settled bets'])
+            ->assertSeeInOrder(['Turnover', '€158.50', 'cash stakes only'])
             ->assertSeeInOrder(['ROI', '+32.5%', 'profit ÷ turnover'])
             // (1/2.10 + 1/2.00) ÷ 2 = 48.8 %; median of 2.00 and 2.10
             ->assertSeeInOrder(['Strike rate', '50.0%', 'needs 48.8% to break even'])
@@ -81,7 +81,7 @@ class StatisticsPageTest extends TestCase
             ->assertSee('2 settled bets')
             ->call('useRange', 'all')
             ->assertSet('range', 'all')
-            ->assertSee(['3 settled bets', '+71.50'])
+            ->assertSee(['3 settled bets', '+€71.50'])
             ->call('useRange', '30d')
             ->assertSee('2 settled bets')
             ->call('useRange', 'year')
@@ -91,10 +91,10 @@ class StatisticsPageTest extends TestCase
             ->assertSet('from', '2026-09-22')
             ->assertSet('to', '2026-10-21')
             ->set('from', '2026-10-11')
-            ->assertSee(['1 settled bet', '−58.50'])
+            ->assertSee(['1 settled bet', '−€58.50'])
             ->set('to', '2026-05-01')
             ->set('from', '2026-10-12')
-            ->assertSee(['3 settled bets', '+71.50'])
+            ->assertSee(['3 settled bets', '+€71.50'])
             ->set('from', 'nonsense')
             ->set('to', '2026-04-30')
             ->assertSee('No bets in this date range');
@@ -111,9 +111,9 @@ class StatisticsPageTest extends TestCase
             ->assertSeeInOrder(['30 days', '90 days', 'This month', 'Last month', 'This year', 'Last year', 'All time', 'Custom…'])
             ->call('useRange', 'month')
             ->assertSet('range', 'month')
-            ->assertSee(['2 settled bets', '+51.50'])
+            ->assertSee(['2 settled bets', '+€51.50'])
             ->call('useRange', 'last-month')
-            ->assertSee(['1 settled bet', '−15.00'])
+            ->assertSee(['1 settled bet', '−€15.00'])
             ->call('useRange', 'last-year')
             ->assertSee(['1 settled bet', '+20.00'])
             ->call('useRange', 'custom')
@@ -138,10 +138,10 @@ class StatisticsPageTest extends TestCase
         $this->actingAs($this->user);
 
         Livewire::test(Index::class)
-            ->assertSee(['+71.50', '3 settled bets', '+45.1%'])
+            ->assertSee(['+€71.50', '3 settled bets', '+45.1%'])
             ->call('toggleFreeBets')
             ->assertSet('freeBets', 'exclude')
-            ->assertSee(['+51.50', '2 settled bets', '+32.5%'])
+            ->assertSee(['+€51.50', '2 settled bets', '+32.5%'])
             ->call('toggleFreeBets')
             ->set('bookmaker', (string) $this->bet365->id)
             ->assertSee(['−58.50', '1 settled bet', 'Clear filters'])
@@ -366,16 +366,16 @@ class StatisticsPageTest extends TestCase
 
         // Last 90 days: +110.00 on 10 Oct, then −58.50 on 12 Oct; stakes 100.00 and 58.50.
         Livewire::test(Index::class)
-            ->assertSeeInOrder(['Risk', 'Max drawdown', '−58.50', '10 Oct – 12 Oct 2026'])
-            ->assertSeeInOrder(['Current drawdown', '−58.50', 'Since the peak on 10 Oct 2026'])
+            ->assertSeeInOrder(['Risk', 'Max drawdown', '−€58.50', '10 Oct – 12 Oct 2026'])
+            ->assertSeeInOrder(['Current drawdown', '−€58.50', 'Since the peak on 10 Oct 2026'])
             ->assertSeeInOrder(['Longest winning streak', '1', 'Longest losing streak', '1', 'Current streak', '1 loss'])
-            ->assertSeeInOrder(['Biggest win', '+110.00', route('bets.show', $won), 'View bet · 10 Oct 2026'])
-            ->assertSeeInOrder(['Biggest loss', '−58.50', route('bets.show', $lost), 'View bet · 12 Oct 2026'])
-            ->assertSeeInOrder(['Average stake', '79.25', 'settled cash bets'])
+            ->assertSeeInOrder(['Biggest win', '+€110.00', route('bets.show', $won), 'View bet · 10 Oct 2026'])
+            ->assertSeeInOrder(['Biggest loss', '−€58.50', route('bets.show', $lost), 'View bet · 12 Oct 2026'])
+            ->assertSeeInOrder(['Average stake', '€79.25', 'settled cash bets'])
             ->call('useRange', 'all')
             ->assertSeeInOrder(['Longest winning streak', '2'])
             ->set('bookmaker', (string) $this->unibet->id)
-            ->assertSeeInOrder(['Max drawdown', '0.00', 'Never below an earlier peak'])
+            ->assertSeeHtmlInOrder(['Max drawdown', '€0.00', 'Never below an earlier peak'])
             ->assertSeeInOrder(['Biggest loss', 'No losing bets']);
     }
 
@@ -400,7 +400,7 @@ class StatisticsPageTest extends TestCase
         $this->actingAs($this->user);
 
         Livewire::test(Index::class)
-            ->assertSee(['+51.50', '2 settled bets'])
+            ->assertSee(['+€51.50', '2 settled bets'])
             ->assertDontSee(['Someone Elses Bookie', 'Curling', '999.00'])
             ->set('bookmaker', (string) $othersBookmaker->id)
             ->assertSee('No bets match these filters');

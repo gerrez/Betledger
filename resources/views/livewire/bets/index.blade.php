@@ -207,7 +207,7 @@
                                 </div>
 
                                 <div class="flex shrink-0 flex-col items-end gap-0.5">
-                                    <span class="text-base font-semibold">{{ $card->stake }}</span>
+                                    <x-money :amount="$card->stake" class="text-base font-semibold" />
                                     <span class="text-[13px] text-muted">@ {{ $card->totalOdds }}</span>
                                 </div>
                             </{{ $selecting ? 'div' : 'a' }}>
@@ -278,13 +278,13 @@
                         @if ($card->result !== null)
                             <div @class([
                                 'flex items-center gap-3 rounded-xl px-3 py-2.5',
-                                'bg-profit-soft text-profit' => $card->result['tone'] === 'profit',
-                                'bg-loss-soft text-loss' => $card->result['tone'] === 'loss',
-                                'bg-canvas text-ink' => $card->result['tone'] === 'even',
+                                'bg-profit-soft text-profit' => $card->result['profit']->tone === 'profit',
+                                'bg-loss-soft text-loss' => $card->result['profit']->tone === 'loss',
+                                'bg-canvas text-ink' => $card->result['profit']->tone === 'even',
                             ])>
                                 <div class="flex grow flex-col gap-0.5">
                                     <span class="text-sm font-semibold">{{ $card->result['label'] }}</span>
-                                    <span class="text-[13px]">Payout {{ $card->result['payout'] }} · profit {{ $card->result['profit'] }}</span>
+                                    <span class="text-[13px]">Payout {{ $card->result['payout'] }} · profit <x-money :amount="$card->result['profit']" /></span>
                                 </div>
 
                                 @if ($card->canUndo && ! $selecting)

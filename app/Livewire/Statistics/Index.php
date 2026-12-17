@@ -4,7 +4,6 @@ namespace App\Livewire\Statistics;
 
 use App\Domain\BetStatus;
 use App\Domain\BetType;
-use App\Domain\Currency;
 use App\Domain\Navigation\RememberedFilters;
 use App\Domain\Navigation\ReturnTo;
 use App\Domain\Statistics\BreakdownRow;
@@ -184,7 +183,7 @@ class Index extends Component
         $bets = $query->bets($user, $this->filter());
         $settledBetsQuery = [...BetsIndex::queryFor($this->filter(BetStatus::Settled)), ReturnTo::PARAM => $this->pageUrl()];
         $display = function (BreakdownRow|OddsBandRow $row) use ($dimension, $currency, $settledBetsQuery): array {
-            $totals = TotalsDisplay::fromTotals($row->totals, $currency);
+            $totals = TotalsDisplay::fromTotals($row->totals, $currency, withSymbol: false);
 
             return [
                 'key' => $row instanceof BreakdownRow ? (string) ($row->group->key ?? 'none') : $row->band->value,
@@ -211,8 +210,8 @@ class Index extends Component
             'isCustomRange' => $this->dateRange() === DateRange::Custom,
             'includesFreeBets' => $this->includesFreeBets(),
             'totals' => $totals,
-            'kpis' => $this->kpis($totals, $currency),
-            'riskTiles' => RiskDisplay::tiles($calculator->risk($bets)),
+            'kpis' => $this->kpis($totals),
+            'riskTiles' => RiskDisplay::tiles($calculator->risk($bets), $currency),
             'profitChart' => ProfitChart::fromSeries($calculator->profitOverTime($bets, ...$this->days()), $currency),
             'clvSummary' => $this->clvSummary($totals),
             'breakdownBy' => $dimension,
@@ -245,17 +244,15 @@ class Index extends Component
      *
      * @return list<array{label: string, value: string, tone: 'profit'|'loss'|'even', sub: string}>
      */
-    private function kpis(TotalsDisplay $totals, Currency $currency): array
+    private function kpis(TotalsDisplay $totals): array
     {
-        $symbol = $currency->symbol();
-
         return [
-            ['label' => 'Profit', 'value' => $totals->profit, 'tone' => $totals->profitTone, 'sub' => "{$symbol} · {$totals->settledBets} settled ".Str::plural('bet', $totals->settledBets)],
-            ['label' => 'Turnover', 'value' => $totals->turnover, 'tone' => 'even', 'sub' => "{$symbol} · cash stakes only"],
+            ['label' => 'Profit', 'value' => $totals->profit->text, 'tone' => $totals->profit->tone, 'sub' => "{$totals->settledBets} settled ".Str::plural('bet', $totals->settledBets)],
+            ['label' => 'Turnover', 'value' => $totals->turnover->text, 'tone' => 'even', 'sub' => 'cash stakes only'],
             ['label' => 'ROI', 'value' => $totals->roi, 'tone' => $totals->roiTone, 'sub' => 'profit ÷ turnover'],
             ['label' => 'Strike rate', 'value' => $totals->strikeRate, 'tone' => 'even', 'sub' => $this->breakEvenNote($totals, ' to break even') ?? 'pushes excluded'],
             ['label' => 'Average odds', 'value' => $totals->averageOdds, 'tone' => 'even', 'sub' => $totals->medianOdds === TotalsDisplay::NONE ? 'settled bets' : "median {$totals->medianOdds}"],
-            ['label' => 'Open', 'value' => (string) $totals->openBets, 'tone' => 'even', 'sub' => "{$totals->openStake} at stake"],
+            ['label' => 'Open', 'value' => (string) $totals->openBets, 'tone' => 'even', 'sub' => "{$totals->openStake->text} at stake"],
         ];
     }
 
@@ -302,10 +299,10 @@ class Index extends Component
         $cell = fn (string $value, string $tone = 'even', ?string $note = null): array => ['value' => $value, 'tone' => $tone, 'note' => $note];
 
         return [
-            BreakdownSort::Profit->value => $cell($totals->profit, $totals->profitTone),
+            BreakdownSort::Profit->value => $cell($totals->profit->text, $totals->profit->tone),
             BreakdownSort::Roi->value => $cell($totals->roi, $totals->roiTone),
             BreakdownSort::Bets->value => $cell((string) $totals->settledBets, note: $totals->openBets > 0 ? "+{$totals->openBets} open" : null),
-            BreakdownSort::Turnover->value => $cell($totals->turnover),
+            BreakdownSort::Turnover->value => $cell($totals->turnover->text),
             BreakdownSort::StrikeRate->value => $cell($totals->strikeRate),
             'break-even' => $cell($totals->breakEvenStrikeRate),
             BreakdownSort::Clv->value => $cell($totals->averageClv),

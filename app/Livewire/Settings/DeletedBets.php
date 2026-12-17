@@ -92,8 +92,8 @@ class DeletedBets extends Component
             'daysKept' => Bet::DAYS_KEPT_DELETED,
             'restoredBet' => $this->restoredBetId === null ? null : $user->bets()->find($this->restoredBetId),
             'paginator' => $bets,
-            'bets' => $bets->getCollection()->map(function (Bet $bet) use ($localTime): array {
-                $card = BetCard::fromBet($bet, $localTime);
+            'bets' => $bets->getCollection()->map(function (Bet $bet) use ($localTime, $user): array {
+                $card = BetCard::fromBet($bet, $localTime, $user->base_currency);
                 $deletedAt = $localTime->toLocal($bet->deleted_at ?? now());
                 $prunedAt = $localTime->toLocal($bet->prunedAt() ?? now());
 
@@ -101,7 +101,7 @@ class DeletedBets extends Component
                     'id' => $bet->id,
                     'title' => $card->title,
                     'meta' => $card->meta,
-                    'amounts' => $card->stake.' · '.($card->result === null ? 'Open' : $card->result['label'].' '.$card->result['profit']),
+                    'amounts' => $card->stake->text.' · '.($card->result === null ? 'Open' : $card->result['label'].' '.$card->result['profit']->text),
                     'deleted' => 'Deleted '.$deletedAt->format('j M Y').' · can be restored until '.$prunedAt->format('j M Y'),
                 ];
             }),

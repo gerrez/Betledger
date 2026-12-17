@@ -305,7 +305,7 @@ class PartialCashOutTest extends TestCase
         $theirBet = Bet::factory()->single('2.10')->partlyCashedOut(2500, 2000)->create(['stake' => 10000]);
         $this->actingAs($this->user);
 
-        Livewire::test(Show::class, ['bet' => $theirBet])->assertForbidden();
+        Livewire::test(Show::class, ['bet' => $theirBet])->assertNotFound();
 
         $this->assertSame(1, $theirBet->partialCashOuts()->count());
     }

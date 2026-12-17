@@ -925,6 +925,21 @@ in its `back` URL parameter (`App\Domain\Navigation\ReturnTo`: only a relative U
 - In **Select mode** a tap anywhere on a card ticks or unticks its bet. The card is not a
   link while selecting, and a ticked card has an accent border.
 
+### Settled cards and list totals (8.7)
+
+- A **settled card** leads with the bet's signed profit, right-aligned as its main number
+  (with "≈ base" for a bet in another currency), and "stake @ total odds" beneath. A
+  small result chip (Won, Lost, Void, ½ Won, ½ Lost, Cashed out), coloured by the
+  profit, and "Payout …" replace the large coloured block.
+- The **large block** (result, payout, profit, Undo) shows only right after a result is
+  set from the list, while Undo is offered; the card then still leads with the stake.
+- The **Settled and All tabs** show "n bets · turnover · profit · ROI" above the cards
+  for the search and filters in use, worked out by `StatisticsQuery::figuresOf()` and
+  `StatisticsCalculator::totals()`, so the figures are the ones Statistics shows for the
+  same filters (base currency; free bet stakes are not turnover, their profit counts).
+  On All the count reads "12 bets, 8 settled" when some are open. The Open tab, and a
+  list with no settled bets, keep the plain "n bets" line (shown while narrowed).
+
 ### Remembered filters (8.14)
 
 The bets list and Statistics remember the state they were last left in
@@ -1147,8 +1162,8 @@ of their own inactive accounts.
   for a single (or "placed …" when it has none) and "placed …" for an accumulator, in
   the user's time zone, comparing local days (6.2) ("today 18:30", "Sat 11:05" within six days either way, else
   "14 Oct 18:30"). Total odds show all four stored decimals ("@ 5.4054"), not the
-  mockup's rounded "5.41". A settled single's banner names its result ("Settled: ½ Won");
-  an accumulator's just says "Settled", with payout and profit. A card opens the bet
+  mockup's rounded "5.41". A settled card leads with its profit and a result chip (8.7, see "Settled cards and list
+  totals (8.7)"); the banner with payout, profit and Undo shows only right after settling. A card opens the bet
   detail page (the edit form until 2.11).
 - **Settle service (assumed in 2.9).** Results are set one selection at a time
   (`App\Domain\Bets\SettleBet`), and "Clear result" clears every selection's result,
@@ -1676,7 +1691,8 @@ of their own inactive accounts.
     containing the text, ignoring case; `%`, `_` and `\` are literal. At most 100
     characters are used. SQLite (local and tests) only folds ASCII letters, so "ø" and
     "Ø" only match each other on Postgres (production).
-  - *"n bets".* Shown above the cards only while a search or filter is in use. The empty
+  - *"n bets".* Shown above the cards only while a search or filter is in use (on the
+    Settled and All tabs the totals line of 8.7 takes its place). The empty
     state says what is in use ("No open bets match this search and these filters").
     "Clear filters" in the sheet keeps the search; the button on the page clears both.
   - *Another user's id* in the URL still filters, so no bets match, and its chip reads
@@ -1849,3 +1865,14 @@ of their own inactive accounts.
     addresses still answer 404 in JSON.
   - *Only 403, 404 and 500.* "Page expired" (419) and "Service unavailable" (503) keep
     the framework's pages.
+- **Settled cards and list totals (assumed in 8.7).** See "Settled cards and list totals
+  (8.7)" under Screens and visual design. Assumed:
+  - *An accumulator's chip.* "Won" when it made a profit, "Void" when every selection was
+    void, otherwise "Lost" (a loss, or a free bet that came back with nothing). A single's
+    chip is its selection's result; a cashed-out bet's is "Cashed out".
+  - *Totals on every Settled and All view,* not only while a search or filter is in use:
+    with none, they are the all-time totals.
+  - *All counts only settled bets in the figures.* Open bets add nothing to turnover,
+    profit or ROI (as on Statistics), so the count says how many of the bets are settled.
+  - *Just settled keeps the stake as the headline.* While the large block with Undo
+    shows, the card's main number stays the stake, so the card doesn't change twice.

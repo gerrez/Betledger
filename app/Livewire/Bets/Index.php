@@ -13,7 +13,10 @@ use App\Domain\Navigation\ReturnTo;
 use App\Domain\Settlement\SelectionResult;
 use App\Domain\Statistics\Dimension;
 use App\Domain\Statistics\OddsBand;
+use App\Domain\Statistics\StatisticsCalculator;
 use App\Domain\Statistics\StatisticsFilter;
+use App\Domain\Statistics\StatisticsQuery;
+use App\Livewire\Statistics\TotalsDisplay;
 use App\Models\Bet;
 use App\Models\Competition;
 use App\Models\Selection;
@@ -447,7 +450,8 @@ class Index extends Component
             'hasBets' => $user->bets()->exists(),
             'chips' => $chips,
             'isNarrowed' => $isSearching || $isFiltered,
-            'matchCount' => $bets->total().' '.Str::plural('bet', $bets->total()),
+            'matchCount' => self::betCount($bets->total()),
+            'summary' => $tab === BetListTab::Open || $bets->total() === 0 ? null : $this->summary($user, $tab, $bets->total()),
             'emptyMessage' => match ($tab) {
                 BetListTab::Open => 'No open bets',
                 BetListTab::Settled => 'No settled bets',
@@ -551,6 +555,31 @@ class Index extends Component
         }
 
         return $bets;
+    }
+
+    /**
+     * The totals line of the Settled and All tabs: the settled bets that match the
+     * search and filters, worked out by the statistics classes so the figures are the
+     * ones Statistics shows for the same filters. On All, the count also says how many
+     * of the matching bets are settled. Null when none of them is settled.
+     *
+     * @return array{count: string, totals: TotalsDisplay}|null
+     */
+    private function summary(User $user, BetListTab $tab, int $matching): ?array
+    {
+        $bets = app(StatisticsQuery::class)->figuresOf($user, $this->matchingBets($user, BetStatus::Settled));
+        $totals = TotalsDisplay::fromTotals(app(StatisticsCalculator::class)->totals($bets), $user->base_currency);
+
+        if ($totals->settledBets === 0) {
+            return null;
+        }
+
+        return [
+            'count' => $tab === BetListTab::All && $totals->settledBets !== $matching
+                ? self::betCount($matching).", {$totals->settledBets} settled"
+                : self::betCount($totals->settledBets),
+            'totals' => $totals,
+        ];
     }
 
     /**

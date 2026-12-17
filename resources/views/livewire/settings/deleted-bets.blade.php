@@ -36,7 +36,14 @@
                 <div class="min-w-0">
                     <p class="truncate font-medium">{{ $bet['title'] }}</p>
                     <flux:text size="sm" class="truncate">{{ $bet['meta'] }}</flux:text>
-                    <flux:text size="sm">{{ $bet['amounts'] }}</flux:text>
+                    <flux:text size="sm">
+                        <x-money :amount="$bet['stake']" /> ·
+                        @if ($bet['result'] === null)
+                            Open
+                        @else
+                            {{ $bet['result']['label'] }} <x-money :amount="$bet['result']['profit']" />
+                        @endif
+                    </flux:text>
                     <flux:text size="sm">{{ $bet['deleted'] }}</flux:text>
                 </div>
 

@@ -1500,6 +1500,14 @@ of their own inactive accounts.
     of a settled bet). The Statistics breakdown table and the chart's axis keep amounts
     without the symbol, since the page names the base currency once and the columns are
     narrow; the KPI and Risk tiles show it, and the KPI tiles no longer repeat "€" below.
+  - *One money format, the other pages (assumed in 8.6b).* An amount that stands on its
+    own (the bet page's profit and payout, the settle preview, Bankroll's balance, tiles
+    and transaction rows, the import preview and Deleted bets) is an `Amount` shown with
+    `<x-money>`, so a profit is green and a loss red. An amount inside a sentence ("Payout
+    €390.00 · profit +€190.00", "Deposited …", the partial cash-out rows) uses the same
+    text without the colour. Accounts shows no amounts. The bankroll transaction's Amount
+    field names the chosen account's currency as a suffix and follows the Account select
+    (now live) as it changes.
   - *Date format (8.15).* Default: dd/mm/yyyy for every user, changeable in Settings.
     Should new users get a default from their browser's language instead?
   - *Picks (9.1).* **Answered by the owner:** the breakdown goes by the pick exactly as

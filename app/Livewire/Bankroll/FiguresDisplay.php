@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Bankroll;
 
+use App\Domain\Amount;
 use App\Domain\Bankroll\BankrollFigures;
 use App\Domain\Money;
 use App\Domain\Percent;
@@ -15,20 +16,18 @@ use App\Livewire\Statistics\TotalsDisplay;
 final readonly class FiguresDisplay
 {
     /**
-     * @param  'profit'|'loss'|'even'  $profitTone
      * @param  'profit'|'loss'|'even'  $roiTone
      * @param  'loss'|'even'  $balanceTone
      */
     private function __construct(
         public string $bets,
-        public string $openStake,
+        public Amount $openStake,
         public string $openBets,
-        public string $turnover,
-        public string $profit,
-        public string $profitTone,
+        public Amount $turnover,
+        public Amount $profit,
         public string $roi,
         public string $roiTone,
-        public string $balance,
+        public Amount $balance,
         public string $balanceTone,
     ) {}
 
@@ -38,31 +37,18 @@ final readonly class FiguresDisplay
 
         return new self(
             bets: $figures->openBets > 0 ? "{$figures->bets} · {$figures->openBets} open" : (string) $figures->bets,
-            openStake: Money::format($figures->openStake, $figures->currency),
+            openStake: Amount::of($figures->openStake, $figures->currency),
             openBets: $figures->openBets === 1 ? '1 open bet' : "{$figures->openBets} open bets",
-            turnover: Money::format($figures->turnover, $figures->currency),
-            profit: Money::format($figures->profit, $figures->currency, signed: true),
-            profitTone: self::tone($figures->profit),
+            turnover: Amount::of($figures->turnover, $figures->currency),
+            profit: Amount::of($figures->profit, $figures->currency, signed: true),
             roi: $roi,
             roiTone: match (true) {
                 str_starts_with($roi, '+') => 'profit',
                 str_starts_with($roi, Money::MINUS) => 'loss',
                 default => 'even',
             },
-            balance: Money::format($figures->balance, $figures->currency),
+            balance: Amount::of($figures->balance, $figures->currency),
             balanceTone: $figures->balance < 0 ? 'loss' : 'even',
         );
-    }
-
-    /**
-     * @return 'profit'|'loss'|'even'
-     */
-    private static function tone(int $amount): string
-    {
-        return match (true) {
-            $amount > 0 => 'profit',
-            $amount < 0 => 'loss',
-            default => 'even',
-        };
     }
 }

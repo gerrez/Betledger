@@ -3,6 +3,7 @@
 namespace App\Livewire\Settings;
 
 use App\Domain\AccountType;
+use App\Domain\Amount;
 use App\Domain\Bets\SelectionData;
 use App\Domain\Currency;
 use App\Domain\Import\BetLedger\BetLedgerImport;
@@ -18,7 +19,6 @@ use App\Domain\Import\Sportmarket\OrderOutcome;
 use App\Domain\Import\Sportmarket\RecordOrders;
 use App\Domain\Import\Sportmarket\SportmarketImport;
 use App\Domain\LocalTime;
-use App\Domain\Money;
 use App\Domain\Odds;
 use App\Models\Bookmaker;
 use App\Models\User;
@@ -37,7 +37,7 @@ use Livewire\WithFileUploads;
  * preview what happens to every order or bet, then confirm. Nothing is saved before
  * confirming.
  *
- * @phpstan-type PreviewBet array{event: string, pick: string, placed: string, stake: string, result: string, profit: string|null, tone: string, payoutNote: string|null, warning: string|null}
+ * @phpstan-type PreviewBet array{event: string, pick: string, placed: string, stake: Amount, isFreeBet: bool, result: string, profit: Amount|null, payoutNote: string|null, warning: string|null}
  * @phpstan-type PreviewItem array{key: string, title: string, reason: string}
  * @phpstan-type Preview array{summary: string, bets: list<PreviewBet>, errors: list<PreviewItem>, skipped: list<PreviewItem>}
  */
@@ -310,9 +310,10 @@ class Import extends Component
             'event' => $bet->eventName,
             'pick' => $bet->pick.' @ '.Odds::format($bet->odds),
             'placed' => $localTime->toLocal($bet->placedAt)->format('j M Y H:i'),
-            'stake' => Money::format($bet->stake, $currency),
+            'stake' => Amount::of($bet->stake, $currency),
+            'isFreeBet' => false,
             'result' => $bet->result->label(),
-            ...$this->profit($bet->payout - $bet->stake, $currency),
+            'profit' => Amount::of($bet->payout - $bet->stake, $currency, signed: true),
             'payoutNote' => $bet->manualPayout === null ? null : 'payout as reported',
             'warning' => $bet->warning,
         ];
@@ -331,7 +332,8 @@ class Import extends Component
             'event' => implode(' · ', array_map(fn (SelectionData $selection): string => $selection->eventName, $selections)),
             'pick' => implode(' · ', array_map(fn (SelectionData $selection): string => $selection->pick.' @ '.Odds::format($selection->odds), $selections)),
             'placed' => $localTime->toLocal($bet->data->placedAt)->format('j M Y H:i'),
-            'stake' => Money::format($bet->data->stake, $bet->currency).($bet->data->isFreeBet ? ' (free bet)' : ''),
+            'stake' => Amount::of($bet->data->stake, $bet->currency),
+            'isFreeBet' => $bet->data->isFreeBet,
             // A single shows its result; an accumulator's legs can have different ones.
             'result' => match (true) {
                 $bet->profit === null => 'Open',
@@ -339,24 +341,9 @@ class Import extends Component
                 count($selections) === 1 => $selections[0]->result?->label() ?? 'Settled',
                 default => 'Settled',
             },
-            ...($bet->profit === null ? ['profit' => null, 'tone' => 'none'] : $this->profit($bet->profit, $bet->currency)),
+            'profit' => $bet->profit === null ? null : Amount::of($bet->profit, $bet->currency, signed: true),
             'payoutNote' => $bet->manualPayout === null ? null : 'payout entered by hand',
             'warning' => null,
-        ];
-    }
-
-    /**
-     * @return array{profit: string, tone: string}
-     */
-    private function profit(int $profit, Currency $currency): array
-    {
-        return [
-            'profit' => Money::format($profit, $currency, signed: true),
-            'tone' => match (true) {
-                $profit > 0 => 'profit',
-                $profit < 0 => 'loss',
-                default => 'none',
-            },
         ];
     }
 

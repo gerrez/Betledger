@@ -27,9 +27,9 @@
             @if ($detail->result !== null)
                 <span @class([
                     'rounded-full px-2.5 py-1 text-[13px] font-semibold',
-                    'bg-profit-soft text-profit' => $detail->result['tone'] === 'profit',
-                    'bg-loss-soft text-loss' => $detail->result['tone'] === 'loss',
-                    'bg-canvas text-ink' => $detail->result['tone'] === 'even',
+                    'bg-profit-soft text-profit' => $detail->result['profit']->tone === 'profit',
+                    'bg-loss-soft text-loss' => $detail->result['profit']->tone === 'loss',
+                    'bg-canvas text-ink' => $detail->result['profit']->tone === 'even',
                 ])>{{ $detail->result['label'] }}</span>
             @else
                 <span class="rounded-full bg-accent-soft px-2.5 py-1 text-[13px] font-semibold text-accent-soft-content">Open</span>
@@ -42,19 +42,11 @@
 
         @if ($detail->result !== null)
             <div class="flex flex-wrap items-baseline gap-x-2">
-                <span @class([
-                    'text-4xl font-semibold tracking-tight',
-                    'text-profit' => $detail->result['tone'] === 'profit',
-                    'text-loss' => $detail->result['tone'] === 'loss',
-                ])>{{ $detail->result['profit'] }}</span>
-
-                @if ($detail->result['profitInBase'] !== null)
-                    <span class="text-[15px] text-muted">{{ $detail->result['profitInBase'] }}</span>
-                @endif
+                <x-money :amount="$detail->result['profit']" class="text-4xl font-semibold tracking-tight" />
             </div>
 
             <span class="text-sm text-muted">
-                Payout {{ $detail->result['payout'] }} ·
+                Payout {{ $detail->result['payout']->text }} ·
                 @if ($detail->isCashedOut)
                     cashed out
                 @elseif ($detail->result['isManual'])
@@ -64,9 +56,9 @@
                 @endif
             </span>
         @elseif ($detail->potential !== null)
-            <span class="text-4xl font-semibold tracking-tight">{{ $detail->potential['payout'] }}</span>
+            <x-money :amount="$detail->potential['payout']" class="text-4xl font-semibold tracking-tight" />
             <span class="text-sm text-muted">
-                Payout if {{ $detail->isAccumulator ? 'every open selection wins' : 'it wins' }} · profit {{ $detail->potential['profit'] }}
+                Payout if {{ $detail->isAccumulator ? 'every open selection wins' : 'it wins' }} · profit {{ $detail->potential['profit']->text }}
             </span>
         @endif
     </section>
@@ -160,7 +152,7 @@
                 @foreach ($detail->partialCashOuts as $part)
                     <li wire:key="partial-cash-out-{{ $loop->index }}" class="flex flex-wrap justify-between gap-x-4 border-b border-line py-2 text-sm last:border-b-0">
                         <span class="text-muted">{{ $part['at'] }}</span>
-                        <span class="font-medium">{{ $part['amount'] }} for {{ $part['stake'] }} of the stake</span>
+                        <span class="font-medium">{{ $part['amount']->text }} for {{ $part['stake']->text }} of the stake</span>
                     </li>
                 @endforeach
             </ul>
@@ -241,9 +233,9 @@
             @elseif ($detail->isCashedOut)
                 <span class="text-sm text-muted">
                     @if ($detail->stakeOn !== null)
-                        Cashed out the rest for {{ $detail->cashOutAmount }}, a payout of {{ $detail->result['payout'] ?? '' }} in all. Results you set don't change it.
+                        Cashed out the rest for {{ $detail->cashOutAmount }}, a payout of {{ $detail->result['payout']->text ?? '' }} in all. Results you set don't change it.
                     @else
-                        Cashed out for {{ $detail->result['payout'] ?? '' }}. Results you set don't change the payout.
+                        Cashed out for {{ $detail->result['payout']->text ?? '' }}. Results you set don't change the payout.
                     @endif
                 </span>
 
@@ -290,7 +282,7 @@
                             <flux:input.group.suffix>{{ $detail->currency }}</flux:input.group.suffix>
                         </flux:input.group>
                         <flux:error name="payout" />
-                        <flux:description>Calculated: {{ $detail->result['calculatedPayout'] }}. Changing a result later replaces this amount.</flux:description>
+                        <flux:description>Calculated: {{ $detail->result['calculatedPayout']->text }}. Changing a result later replaces this amount.</flux:description>
                     </flux:field>
 
                     <div class="grid grid-cols-2 gap-2.5">
@@ -300,7 +292,7 @@
                 </form>
             @elseif ($detail->result['isManual'])
                 <div class="flex items-center gap-3">
-                    <span class="grow text-sm text-muted">Payout entered manually (calculated {{ $detail->result['calculatedPayout'] }})</span>
+                    <span class="grow text-sm text-muted">Payout entered manually (calculated {{ $detail->result['calculatedPayout']->text }})</span>
                     <flux:button size="sm" wire:click="useCalculatedPayout" class="h-11! shrink-0">Use calculated</flux:button>
                 </div>
             @else

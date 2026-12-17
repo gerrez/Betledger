@@ -139,9 +139,11 @@ final readonly class BetCard
             return null;
         }
 
+        $cashedOut = $bet->isCashedOut() ? 'Cashed out' : null;
+
         return [
-            'label' => $bet->isCashedOut() ? 'Cashed out' : self::settledLabel($bet->selections, $undoable?->result),
-            'chip' => $bet->isCashedOut() ? 'Cashed out' : self::resultChip($bet->selections, $bet->profit),
+            'label' => $cashedOut ?? self::settledLabel($bet->selections, $undoable?->result),
+            'chip' => $cashedOut ?? self::resultChip($bet->selections, $bet->profit),
             'payout' => Money::format($bet->payout, $bet->currency),
             'profit' => Amount::withBase($bet->profit, $bet->currency, $bet->exchange_rate, $baseCurrency, signed: true),
         ];

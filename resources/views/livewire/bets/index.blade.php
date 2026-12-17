@@ -213,17 +213,15 @@
                                     <span class="text-[13px] text-muted">{{ $card->meta }}</span>
                                 </div>
 
-                                @if ($card->leadsWithProfit)
-                                    <div class="flex shrink-0 flex-col items-end gap-0.5 text-right">
+                                <div class="flex shrink-0 flex-col items-end gap-0.5 text-right">
+                                    @if ($card->leadsWithProfit)
                                         <span><span class="sr-only">Profit </span><x-money :amount="$card->result['profit']" class="text-base font-semibold" /></span>
                                         <span class="text-[13px] whitespace-nowrap text-muted">{{ $card->stake->text }} @ {{ $card->totalOdds }}</span>
-                                    </div>
-                                @else
-                                    <div class="flex shrink-0 flex-col items-end gap-0.5">
+                                    @else
                                         <x-money :amount="$card->stake" class="text-base font-semibold" />
                                         <span class="text-[13px] text-muted">@ {{ $card->totalOdds }}</span>
-                                    </div>
-                                @endif
+                                    @endif
+                                </div>
                             </{{ $selecting ? 'div' : 'a' }}>
                         </div>
 

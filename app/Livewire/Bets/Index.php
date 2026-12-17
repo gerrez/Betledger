@@ -417,7 +417,7 @@ class Index extends Component
         $this->finishBulkAction("Tag {$tag->name} removed from ".self::betCount($changed).'.');
     }
 
-    public function render(RememberedFilters $remembered): View
+    public function render(RememberedFilters $remembered, StatisticsQuery $statistics, StatisticsCalculator $calculator): View
     {
         $user = $this->user();
         $remembered->remember($user, RememberedFilters::BETS, $this->stateQuery());
@@ -451,7 +451,7 @@ class Index extends Component
             'chips' => $chips,
             'isNarrowed' => $isSearching || $isFiltered,
             'matchCount' => self::betCount($bets->total()),
-            'summary' => $tab === BetListTab::Open || $bets->total() === 0 ? null : $this->summary($user, $tab, $bets->total()),
+            'summary' => $this->summary($user, $tab, $bets->total(), $statistics, $calculator),
             'emptyMessage' => match ($tab) {
                 BetListTab::Open => 'No open bets',
                 BetListTab::Settled => 'No settled bets',
@@ -561,14 +561,18 @@ class Index extends Component
      * The totals line of the Settled and All tabs: the settled bets that match the
      * search and filters, worked out by the statistics classes so the figures are the
      * ones Statistics shows for the same filters. On All, the count also says how many
-     * of the matching bets are settled. Null when none of them is settled.
+     * of the matching bets are settled. Null on Open, and when none of them is settled.
      *
      * @return array{count: string, totals: TotalsDisplay}|null
      */
-    private function summary(User $user, BetListTab $tab, int $matching): ?array
+    private function summary(User $user, BetListTab $tab, int $matching, StatisticsQuery $statistics, StatisticsCalculator $calculator): ?array
     {
-        $bets = app(StatisticsQuery::class)->figuresOf($user, $this->matchingBets($user, BetStatus::Settled));
-        $totals = TotalsDisplay::fromTotals(app(StatisticsCalculator::class)->totals($bets), $user->base_currency);
+        if ($tab === BetListTab::Open || $matching === 0) {
+            return null;
+        }
+
+        $bets = $statistics->figuresOf($user, $this->matchingBets($user, BetStatus::Settled));
+        $totals = TotalsDisplay::fromTotals($calculator->totals($bets), $user->base_currency);
 
         if ($totals->settledBets === 0) {
             return null;

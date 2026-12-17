@@ -121,7 +121,7 @@ class BetsListTest extends TestCase
             ->assertDontSee('Payout');
     }
 
-    public function test_a_settled_bet_shows_its_result_payout_and_profit(): void
+    public function test_a_settled_bet_leads_with_its_profit_and_a_result_chip(): void
     {
         $user = User::factory()->create();
         $bookmaker = Bookmaker::factory()->for($user)->create();
@@ -131,15 +131,22 @@ class BetsListTest extends TestCase
             ->settled(SelectionResult::Lost)->create(['stake' => 20000]));
         $this->settledAt('2026-10-18 10:00:00', Bet::factory()->forBookmaker($bookmaker)->accumulator(['1.50', '2.00'])
             ->settled(SelectionResult::Void)->create(['stake' => 5000]));
+        $this->settledAt('2026-10-17 10:00:00', Bet::factory()->forBookmaker($bookmaker)->accumulator(['1.50', '2.00'])
+            ->settled(SelectionResult::Won)->create(['stake' => 1000]));
+        $this->settledAt('2026-10-16 10:00:00', Bet::factory()->forBookmaker($bookmaker)->accumulator(['1.50', '2.00'])
+            ->withResults(SelectionResult::Won, SelectionResult::Lost)->create(['stake' => 1000]));
         $this->actingAs($user);
 
         Livewire::withQueryParams(['status' => 'settled'])
             ->test(Index::class)
             ->assertSeeInOrder([
-                'Half won', 'Settled: ½ Won', 'Payout €147.50 · profit', '+€47.50',
-                'Lost one', 'Settled: Lost', 'Payout €0.00 · profit', '−€200.00',
-                '2-fold accumulator', 'Void', 'Void', 'Settled', 'Payout €50.00 · profit', '€0.00',
-            ]);
+                'Half won', 'Profit', '+€47.50', '€100.00 @ 1.95', '½ Won', 'Payout €147.50',
+                'Lost one', 'Profit', '−€200.00', '€200.00 @ 2.10', 'Lost', 'Payout €0.00',
+                '2-fold accumulator', 'Profit', '€0.00', '€50.00 @ 3.00', 'Void', 'Void', 'Void', 'Payout €50.00',
+                '2-fold accumulator', 'Profit', '+€20.00', '€10.00 @ 3.00', 'Won', 'Won', 'Won', 'Payout €30.00',
+                '2-fold accumulator', 'Profit', '−€10.00', '€10.00 @ 3.00', 'Won', 'Lost', 'Lost', 'Payout €0.00',
+            ])
+            ->assertDontSee(['Settled:', 'Undo']);
     }
 
     public function test_a_settled_bet_in_another_currency_also_shows_its_profit_in_the_base_currency(): void
@@ -153,7 +160,7 @@ class BetsListTest extends TestCase
         // 100.00 kr at 0.1341 = €13.41.
         Livewire::withQueryParams(['status' => 'settled'])
             ->test(Index::class)
-            ->assertSeeInOrder(['Won in kroner', '100.00 kr', '≈ €13.41', 'Payout 200.00 kr · profit', '+100.00 kr', '≈ +€13.41']);
+            ->assertSeeInOrder(['Won in kroner', '+100.00 kr', '≈ +€13.41', '100.00 kr @ 2.00', 'Won', 'Payout 200.00 kr']);
     }
 
     public function test_bets_can_be_filtered_by_bookmaker_and_sport(): void

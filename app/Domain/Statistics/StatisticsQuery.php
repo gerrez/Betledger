@@ -15,6 +15,7 @@ use App\Models\Bet;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Closure;
+use Illuminate\Database\Eloquent\Builder as EloquentBuilder;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -51,7 +52,20 @@ final class StatisticsQuery
      */
     public function bets(User $user, StatisticsFilter $filter): array
     {
-        $bets = $this->betFilter->filtered($user, $filter)->toBase()
+        return $this->figuresOf($user, $this->betFilter->filtered($user, $filter));
+    }
+
+    /**
+     * The figures of the bets that a query on the user's bets finds, such as the bets
+     * list's (the filters and a search). The query is limited to the user's bets again,
+     * so another user's bets can't get in.
+     *
+     * @param  EloquentBuilder<Bet>  $query
+     * @return list<BetFigures>
+     */
+    public function figuresOf(User $user, EloquentBuilder $query): array
+    {
+        $bets = (clone $query)->whereBelongsTo($user)->toBase()
             ->select(['bets.id', 'bets.bookmaker_id', 'bets.tipster_id', 'bets.type', 'bets.stake', 'bets.exchange_rate', 'bets.is_free_bet', 'bets.total_odds', 'bets.status', 'bets.profit', 'bets.cash_out_amount', 'bets.event_at'])
             ->orderBy('bets.id')
             ->get();

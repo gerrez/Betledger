@@ -7,6 +7,7 @@ use App\Domain\BetStatus;
 use App\Domain\BetType;
 use App\Domain\Decimal;
 use App\Domain\LocalTime;
+use App\Domain\Settlement\CashedOut;
 use App\Domain\Settlement\Leg;
 use App\Domain\Settlement\SelectionResult;
 use App\Domain\Settlement\SettlementCalculator;
@@ -16,6 +17,7 @@ use Carbon\CarbonImmutable;
 use Closure;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use stdClass;
 
 /**
@@ -75,6 +77,7 @@ final class StatisticsQuery
         $selections = $this->selections($user, $betIds);
         $teams = $this->teams($user, array_map(fn (stdClass $selection): int => (int) $selection->id, array_merge(...array_values($selections))), $group);
         $tags = $this->tags($user, $betIds, $group);
+        $cashedOut = $this->cashedOut($user, $betIds);
         $bookmakers = $this->names($user->bookmakers()->getQuery()->toBase());
         $tipsters = $this->names($user->tipsters()->getQuery()->toBase());
         $localTime = $user->localTime();
@@ -84,6 +87,7 @@ final class StatisticsQuery
             $selections[(int) $bet->id] ?? [],
             $teams,
             $tags[(int) $bet->id] ?? [],
+            $cashedOut[(int) $bet->id] ?? new CashedOut,
             $bookmakers,
             $tipsters,
             $group,
@@ -93,34 +97,75 @@ final class StatisticsQuery
 
     /**
      * The user's open bets and their stake, from one grouped query that loads no bets,
-     * for pages that need nothing else about the open bets.
+     * for pages that need nothing else about the open bets. The few that were partly
+     * cashed out are read one by one, as only the stake still on counts.
      */
     public function openStake(User $user): OpenStake
     {
-        $groups = $user->bets()->getQuery()
-            ->where('status', BetStatus::Open)
+        $open = $user->bets()->getQuery()->where('status', BetStatus::Open);
+
+        $groups = (clone $open)
+            ->whereDoesntHave('partialCashOuts')
             ->select(['stake', 'exchange_rate', 'is_free_bet'])
             ->selectRaw('COUNT(*) AS bet_count')
             ->groupBy('stake', 'exchange_rate', 'is_free_bet')
-            ->get();
+            ->get()
+            ->map(fn (Bet $group): array => [
+                'stake' => $group->stake,
+                'exchangeRate' => $group->exchange_rate,
+                'isFreeBet' => $group->is_free_bet,
+                'bets' => (int) $group->getAttribute('bet_count'),
+            ]);
 
-        return OpenStake::fromGroups($groups->map(fn (Bet $group): array => [
-            'stake' => $group->stake,
-            'exchangeRate' => $group->exchange_rate,
-            'isFreeBet' => $group->is_free_bet,
-            'bets' => (int) $group->getAttribute('bet_count'),
-        ]));
+        $partlyCashedOut = (clone $open)
+            ->whereHas('partialCashOuts')
+            ->select(['id', 'stake', 'exchange_rate', 'is_free_bet'])
+            ->withSum('partialCashOuts as cashed_out_stake', 'stake')
+            ->get()
+            ->map(fn (Bet $bet): array => [
+                'stake' => $bet->stake - (int) $bet->getAttribute('cashed_out_stake'),
+                'exchangeRate' => $bet->exchange_rate,
+                'isFreeBet' => $bet->is_free_bet,
+                'bets' => 1,
+            ]);
+
+        return OpenStake::fromGroups($groups->concat($partlyCashedOut));
+    }
+
+    /**
+     * What partial cash outs took out of each of the bets that have any, by bet id, from
+     * one grouped query.
+     *
+     * @param  list<int>  $betIds
+     * @return array<int, CashedOut>
+     */
+    private function cashedOut(User $user, array $betIds): array
+    {
+        $sums = [];
+
+        $rows = DB::table('partial_cash_outs')
+            ->where('user_id', $user->id)
+            ->whereIntegerInRaw('bet_id', $betIds)
+            ->groupBy('bet_id')
+            ->get(['bet_id', DB::raw('SUM(stake) AS stake'), DB::raw('SUM(amount) AS amount')]);
+
+        foreach ($rows as $row) {
+            $sums[(int) $row->bet_id] = new CashedOut((int) $row->stake, (int) $row->amount);
+        }
+
+        return $sums;
     }
 
     /**
      * @param  list<stdClass>  $selections  the bet's selections in order
      * @param  array<int, list<Group>>  $teams  by selection id
      * @param  list<Group>  $tags
+     * @param  CashedOut  $cashedOut  what partial cash outs took out of the bet
      * @param  array<int, string>  $bookmakers  names by id
      * @param  array<int, string>  $tipsters  names by id
      * @param  Closure(Dimension, mixed, mixed): Group  $group  the shared group of a list entry's id and name, none for a null id
      */
-    private function figures(stdClass $bet, array $selections, array $teams, array $tags, array $bookmakers, array $tipsters, Closure $group, LocalTime $localTime): BetFigures
+    private function figures(stdClass $bet, array $selections, array $teams, array $tags, CashedOut $cashedOut, array $bookmakers, array $tipsters, Closure $group, LocalTime $localTime): BetFigures
     {
         $isSettled = $bet->status === BetStatus::Settled->value;
         $legs = array_map(fn (stdClass $selection): Leg => new Leg(
@@ -129,9 +174,10 @@ final class StatisticsQuery
         ), $selections);
 
         return new BetFigures(
-            stake: (int) $bet->stake,
+            // An open bet that was partly cashed out has only the stake still on at risk.
+            stake: $isSettled ? (int) $bet->stake : $cashedOut->stakeOn((int) $bet->stake),
             profit: $isSettled ? (int) $bet->profit : null,
-            factor: $isSettled ? $this->calculator->settle((int) $bet->stake, (bool) $bet->is_free_bet, $legs, $bet->cash_out_amount === null ? null : (int) $bet->cash_out_amount)?->factor : null,
+            factor: $isSettled ? $this->calculator->settle((int) $bet->stake, (bool) $bet->is_free_bet, $legs, $bet->cash_out_amount === null ? null : (int) $bet->cash_out_amount, $cashedOut)?->factor : null,
             exchangeRate: $this->decimal($bet->exchange_rate, self::EXCHANGE_RATE_PLACES),
             type: BetType::from((string) $bet->type),
             isFreeBet: (bool) $bet->is_free_bet,

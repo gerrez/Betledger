@@ -9,10 +9,12 @@ use App\Domain\Import\BetLedger\BetLedgerImport;
 use App\Domain\Import\BetLedger\BetOutcome;
 use App\Domain\Import\BetLedger\ImportedBet;
 use App\Domain\Import\BetLedger\ImportedEntry;
+use App\Domain\Import\BetLedger\ImportedPartialCashOut;
 use App\Domain\Import\BetLedger\InvalidBetsFile;
 use App\Domain\Settlement\SelectionResult;
 use App\Domain\Settlement\SettlementCalculator;
 use App\Models\Bookmaker;
+use Carbon\CarbonImmutable;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
@@ -186,6 +188,18 @@ class BetLedgerImportTest extends TestCase
         $this->assertSame(-4000, $lost->profit);
     }
 
+    public function test_partial_cash_outs_are_kept_and_count_in_the_profit(): void
+    {
+        $bet = $this->importedBet($this->read([[...self::ROW, 'partial_cash_outs' => '40.00 for 50.00 at 2026-11-20T19:15:00Z | 0.00 for 10.00 at 2026-11-20T19:30:00Z']]));
+
+        $this->assertEquals([
+            new ImportedPartialCashOut(4000, 5000, CarbonImmutable::parse('2026-11-20 19:15:00', 'UTC')),
+            new ImportedPartialCashOut(0, 1000, CarbonImmutable::parse('2026-11-20 19:30:00', 'UTC')),
+        ], $bet->partialCashOuts);
+        // 40.00 taken, and the 40.00 still on wins at 1.85: 40.00 + 74.00 − the stake of 100.00.
+        $this->assertSame(1400, $bet->profit);
+    }
+
     public function test_an_export_from_before_cash_out_can_be_imported(): void
     {
         $columns = array_values(array_diff(BetsCsv::COLUMNS, BetsCsv::ADDED_COLUMNS));
@@ -286,7 +300,13 @@ class BetLedgerImportTest extends TestCase
      */
     public static function invalidBets(): array
     {
+        $partialCashOutFormat = 'partial_cash_outs must list each partial cash out like "40.00 for 50.00 at 2026-11-23T14:05:00Z" (amount paid, stake cashed out, when), separated by " | ".';
+
         return [
+            'partial cash out without a date' => [['partial_cash_outs' => '40.00 for 50.00'], $partialCashOutFormat],
+            'partial cash out in local time' => [['partial_cash_outs' => '40.00 for 50.00 at 2026-11-20 19:15'], $partialCashOutFormat],
+            'partial cash out of no stake' => [['partial_cash_outs' => '40.00 for 0.00 at 2026-11-20T19:15:00Z'], $partialCashOutFormat],
+            'partial cash outs of the whole stake' => [['partial_cash_outs' => '40.00 for 50.00 at 2026-11-20T19:15:00Z | 40.00 for 50.00 at 2026-11-20T19:30:00Z'], 'partial_cash_outs cash out the whole stake; part of it must stay on (a cash out of the rest is cash_out_amount).'],
             'unknown bookmaker' => [['bookmaker' => 'Pinnacle'], 'you have no bookmaker named Pinnacle. Add it on the Accounts page, then preview the file again.'],
             'no bookmaker' => [['bookmaker' => ''], 'bookmaker is empty.'],
             'another currency than the bookmaker' => [['currency' => 'DKK'], 'the bet is in DKK, but Bet365 is a EUR bookmaker.'],
@@ -410,7 +430,7 @@ class BetLedgerImportTest extends TestCase
     public function test_a_row_with_the_wrong_number_of_columns_is_refused(): void
     {
         $this->expectException(InvalidBetsFile::class);
-        $this->expectExceptionMessage('Line 3 has 2 columns, but the header has 33.');
+        $this->expectExceptionMessage('Line 3 has 2 columns, but the header has 34.');
 
         $this->import()->read($this->csv([self::ROW])."a,b\r\n", $this->bookmakers(), Currency::Eur, []);
     }

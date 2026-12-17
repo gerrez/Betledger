@@ -16,7 +16,8 @@ use InvalidArgumentException;
  * payout, profit and settlement date follow from the results, settling is reversible,
  * and a settled bet's payout can be replaced with the amount the bookmaker actually
  * paid until a result changes. An open bet can be cashed out, which settles it with the
- * cash-out amount until the cash out is undone. Callers authorize the user first
+ * cash-out amount until the cash out is undone, or partly cashed out, which leaves the rest
+ * of the stake on. Callers authorize the user first
  * (BetPolicy::update).
  */
 final class SettleBet
@@ -127,10 +128,67 @@ final class SettleBet
     }
 
     /**
+     * Cash out part of an open bet: the bookmaker paid `amount` and the user keeps
+     * `remainingStake` on, which settles by the results. Recorded now, as its own entry.
+     *
+     * @param  int  $amount  minor units of the bet's currency, 0 or more
+     * @param  int  $remainingStake  minor units: the stake still on afterwards, above 0 and below the stake on now
+     */
+    public function partialCashOut(Bet $bet, int $amount, int $remainingStake): Bet
+    {
+        if (! $bet->canBePartlyCashedOut()) {
+            throw new InvalidArgumentException('Only an open bet can be partly cashed out.');
+        }
+
+        if ($amount < 0) {
+            throw new InvalidArgumentException('The cash-out amount cannot be negative.');
+        }
+
+        $stakeOn = $bet->load('partialCashOuts')->remainingStake();
+
+        if ($remainingStake <= 0 || $remainingStake >= $stakeOn) {
+            throw new InvalidArgumentException('The stake left on must be above 0 and below the stake on now.');
+        }
+
+        return DB::transaction(function () use ($bet, $amount, $remainingStake, $stakeOn): Bet {
+            $bet->partialCashOuts()->create([
+                'amount' => $amount,
+                'stake' => $stakeOn - $remainingStake,
+                'cashed_out_at' => now(),
+            ]);
+
+            return $this->recalculate($bet);
+        });
+    }
+
+    /**
+     * Undo the latest partial cash out: its stake is on again. A bet cashed out since
+     * has to have that undone first, since its amount is for the stake on at the time.
+     */
+    public function undoPartialCashOut(Bet $bet): Bet
+    {
+        if ($bet->isCashedOut()) {
+            throw new InvalidArgumentException('Undo the cash out of the rest first.');
+        }
+
+        return DB::transaction(function () use ($bet): Bet {
+            $latest = $bet->partialCashOuts()->reorder()->latest('cashed_out_at')->latest('id')->first();
+
+            if ($latest === null) {
+                return $bet;
+            }
+
+            $latest->delete();
+
+            return $this->recalculate($bet);
+        });
+    }
+
+    /**
      * Status, payout, profit and settlement date from the cash out, or else from the
-     * selections' results, discarding a manual payout. A bet that becomes settled is
-     * settled now; one that was already settled keeps its settlement date; one that is
-     * no longer settled is open again.
+     * selections' results, with what partial cash outs took, discarding a manual payout.
+     * A bet that becomes settled is settled now; one that was already settled keeps its
+     * settlement date; one that is no longer settled is open again.
      */
     public function recalculate(Bet $bet): Bet
     {
@@ -138,7 +196,8 @@ final class SettleBet
         $legs = $bet->isCashedOut() ? [] : $bet->load('selections')->selections
             ->map(fn (Selection $selection): Leg => new Leg($selection->odds, $selection->result))
             ->all();
-        $settlement = $this->calculator->settle($bet->stake, $bet->is_free_bet, array_values($legs), $bet->cash_out_amount);
+        $cashedOut = $bet->load('partialCashOuts')->cashedOut();
+        $settlement = $this->calculator->settle($bet->stake, $bet->is_free_bet, array_values($legs), $bet->cash_out_amount, $cashedOut);
 
         $bet->status = $settlement === null ? BetStatus::Open : BetStatus::Settled;
         $bet->settled_at = $settlement === null ? null : ($bet->settled_at ?? now());

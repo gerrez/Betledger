@@ -55,6 +55,21 @@ class Show extends Component
     public string $cashOutAmount = '';
 
     /**
+     * Whether the partial cash-out form is open.
+     */
+    public bool $editingPartialCashOut = false;
+
+    /**
+     * The amount the bookmaker paid for the part cashed out, as typed.
+     */
+    public string $partialAmount = '';
+
+    /**
+     * The stake left on after the partial cash out, as typed.
+     */
+    public string $remainingStake = '';
+
+    /**
      * The selection whose closing odds form is open, if any. Set only by
      * editClosingOdds(), which checks that the selection is this bet's.
      */
@@ -94,6 +109,7 @@ class Show extends Component
         $settleBet->setResult($this->selection($selectionId), $outcome);
         $this->editingPayout = false;
         $this->editingCashOut = false;
+        $this->editingPartialCashOut = false;
     }
 
     /**
@@ -104,6 +120,7 @@ class Show extends Component
         $settleBet->setResult($this->selection($selectionId), null);
         $this->editingPayout = false;
         $this->editingCashOut = false;
+        $this->editingPartialCashOut = false;
     }
 
     /**
@@ -178,6 +195,7 @@ class Show extends Component
 
         $this->cashOutAmount = $this->bet->cash_out_amount === null ? '' : Money::fromMinorUnits($this->bet->cash_out_amount);
         $this->resetValidation();
+        $this->editingPartialCashOut = false;
         $this->editingCashOut = true;
     }
 
@@ -220,6 +238,76 @@ class Show extends Component
 
         $settleBet->undoCashOut($this->bet);
         $this->editingCashOut = false;
+    }
+
+    /**
+     * Open the partial cash-out form of an open bet.
+     */
+    public function editPartialCashOut(): void
+    {
+        Gate::authorize('update', $this->bet);
+
+        if (! $this->bet->canBePartlyCashedOut()) {
+            return;
+        }
+
+        $this->partialAmount = '';
+        $this->remainingStake = '';
+        $this->resetValidation();
+        $this->editingCashOut = false;
+        $this->editingPartialCashOut = true;
+    }
+
+    public function cancelPartialCashOut(): void
+    {
+        $this->editingPartialCashOut = false;
+        $this->resetValidation();
+    }
+
+    /**
+     * Cash out part of the bet: the amount the bookmaker paid, and the stake it leaves on.
+     */
+    public function savePartialCashOut(SettleBet $settleBet): void
+    {
+        Gate::authorize('update', $this->bet);
+
+        $this->partialAmount = Decimal::fromInput($this->partialAmount);
+        $this->remainingStake = Decimal::fromInput($this->remainingStake);
+        $stakeOn = $this->bet->load('partialCashOuts')->remainingStake();
+
+        $this->validate([
+            'partialAmount' => ['required', 'string', self::amountPaidRule('42.50')],
+            'remainingStake' => ['required', 'string', function (string $attribute, mixed $value, Closure $fail) use ($stakeOn): void {
+                if (! is_string($value) || ! Money::isValidStake($value) || Money::toMinorUnits($value) >= $stakeOn) {
+                    $fail('Enter the stake still on, above 0 and below '.Money::fromMinorUnits($stakeOn).'.');
+                }
+            }],
+        ], [
+            'partialAmount.required' => 'Enter the amount the bookmaker paid for the part you cashed out.',
+            'remainingStake.required' => 'Enter the stake still on, as the bookmaker shows it.',
+        ]);
+
+        $this->editingPartialCashOut = false;
+
+        if (! $this->bet->canBePartlyCashedOut()) {
+            return;
+        }
+
+        $settleBet->partialCashOut($this->bet, Money::toMinorUnits($this->partialAmount), Money::toMinorUnits($this->remainingStake));
+    }
+
+    /**
+     * Undo the latest partial cash out: its stake is on again.
+     */
+    public function undoPartialCashOut(SettleBet $settleBet): void
+    {
+        Gate::authorize('update', $this->bet);
+
+        if ($this->bet->isCashedOut()) {
+            return;
+        }
+
+        $settleBet->undoPartialCashOut($this->bet);
     }
 
     /**
@@ -284,7 +372,7 @@ class Show extends Component
 
     public function render(SettlementCalculator $calculator): View
     {
-        $this->bet->load(['bookmaker', 'tipster', 'tags', 'selections.sport', 'selections.competition', 'selections.market']);
+        $this->bet->load(['bookmaker', 'tipster', 'tags', 'selections.sport', 'selections.competition', 'selections.market', 'partialCashOuts']);
 
         return view('livewire.bets.show', [
             'detail' => BetDetail::fromBet($this->bet, $this->user()->base_currency, $calculator, $this->user()->localTime()),

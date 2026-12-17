@@ -6,6 +6,7 @@ use App\Domain\Currency;
 use App\Domain\Decimal;
 use App\Domain\Money;
 use App\Models\Bet;
+use App\Models\PartialCashOut;
 use App\Models\Selection;
 use App\Models\Tag;
 use App\Models\Team;
@@ -17,8 +18,9 @@ use Illuminate\Support\Carbon;
  * bet's fields repeated on every row of the bet ("Export" in docs/spec.md). The format is
  * a contract, since importing it again (roadmap 4.6) reads the same columns.
  *
- * Bets must come with their bookmaker, tipster, tags and selections (with sport,
- * competition, market and teams) already loaded; nothing here queries the database.
+ * Bets must come with their bookmaker, tipster, tags, partial cash outs and selections
+ * (with sport, competition, market and teams) already loaded; nothing here queries the
+ * database.
  */
 final class BetsCsv
 {
@@ -70,6 +72,7 @@ final class BetsCsv
         'closing_odds',
         'result',
         'cash_out_amount',
+        'partial_cash_outs',
     ];
 
     /** The columns that belong to the selection; the others are the bet's, repeated on each of its rows. */
@@ -93,6 +96,7 @@ final class BetsCsv
      */
     public const ADDED_COLUMNS = [
         'cash_out_amount',
+        'partial_cash_outs',
     ];
 
     /**
@@ -149,6 +153,15 @@ final class BetsCsv
         return $value === null ? '' : Carbon::instance($value)->utc()->format(self::DATE_TIME_FORMAT);
     }
 
+    /**
+     * One partial cash out: the amount paid, the part of the stake it cashed out and
+     * when, like "40.00 for 50.00 at 2026-11-23T14:05:00Z".
+     */
+    public static function partialCashOut(PartialCashOut $part): string
+    {
+        return self::money($part->amount).' for '.self::money($part->stake).' at '.self::dateTime($part->cashed_out_at);
+    }
+
     public static function boolean(bool $value): string
     {
         return $value ? self::YES : self::NO;
@@ -195,6 +208,7 @@ final class BetsCsv
             'tags' => self::names(array_values($bet->tags->map(fn (Tag $tag): string => $tag->name)->all())),
             'notes' => $bet->notes ?? '',
             'cash_out_amount' => self::money($bet->cash_out_amount),
+            'partial_cash_outs' => implode(self::LIST_SEPARATOR, array_map(self::partialCashOut(...), $bet->partialCashOuts->all())),
         ];
     }
 

@@ -138,6 +138,24 @@ class BetFactory extends Factory
     }
 
     /**
+     * A bet the user partly cashed out: the bookmaker paid `$amount` for `$stake` of the
+     * stake (minor units), when the bet was placed plus an hour. Chain it before states
+     * that set results, or after: the bet is settled again either way.
+     */
+    public function partlyCashedOut(int $stake, int $amount): static
+    {
+        return $this->afterCreating(function (Bet $bet) use ($stake, $amount): void {
+            $bet->partialCashOuts()->create([
+                'stake' => $stake,
+                'amount' => $amount,
+                'cashed_out_at' => $bet->placed_at->copy()->addHour(),
+            ]);
+
+            $this->syncWithSelections($bet);
+        });
+    }
+
+    /**
      * A settled bet: every selection gets the given result.
      */
     public function settled(SelectionResult $result = SelectionResult::Won): static
@@ -166,13 +184,13 @@ class BetFactory extends Factory
 
     /**
      * Derive the type, total odds, event date, status, payout, profit and settlement date
-     * from the bet's selections, or from its cash out.
+     * from the bet's selections and partial cash outs, or from its cash out.
      */
     private function syncWithSelections(Bet $bet): void
     {
         $selections = $bet->selections()->get();
         $legs = $selections->map(fn (Selection $selection) => new Leg($selection->odds, $selection->result))->all();
-        $settlement = (new SettlementCalculator)->settle($bet->stake, $bet->is_free_bet, $legs, $bet->cash_out_amount);
+        $settlement = (new SettlementCalculator)->settle($bet->stake, $bet->is_free_bet, $legs, $bet->cash_out_amount, $bet->load('partialCashOuts')->cashedOut());
 
         $bet->type = BetType::forSelectionCount($selections->count());
         $bet->total_odds = Odds::total($selections->pluck('odds')->all());

@@ -37,15 +37,15 @@ class StatisticsQueryCountTest extends TestCase
         $this->user = User::factory()->create();
     }
 
-    public function test_the_statistics_query_reads_every_bet_in_six_queries(): void
+    public function test_the_statistics_query_reads_every_bet_in_seven_queries(): void
     {
         $this->betsWithEverything(3);
 
         $queries = $this->queriesWhile(fn () => app(StatisticsQuery::class)->bets($this->user, new StatisticsFilter));
 
         // Bets, selections with their sport, competition and market, teams, tags,
-        // bookmakers, tipsters.
-        $this->assertSame(6, $queries);
+        // partial cash outs, bookmakers, tipsters.
+        $this->assertSame(7, $queries);
     }
 
     public function test_the_statistics_page_runs_as_many_queries_for_many_bets_as_for_one(): void

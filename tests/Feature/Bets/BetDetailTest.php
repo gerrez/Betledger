@@ -107,6 +107,15 @@ class BetDetailTest extends TestCase
         ])->assertDontSee(['Total odds', 'CLV']);
     }
 
+    public function test_the_profit_is_green_or_red_by_its_sign_with_the_amount_in_the_base_currency(): void
+    {
+        $won = $this->single(odds: '1.95', stake: 20000, result: SelectionResult::Won);
+        $lost = $this->single(odds: '1.95', stake: 20000, result: SelectionResult::Lost);
+
+        $this->page($won->refresh())->assertSeeHtml('<span class="whitespace-nowrap tabular-nums text-profit text-4xl font-semibold tracking-tight">+€190.00</span>');
+        $this->page($lost->refresh())->assertSeeHtml('<span class="whitespace-nowrap tabular-nums text-loss text-4xl font-semibold tracking-tight">−€200.00</span>');
+    }
+
     public function test_an_open_bet_shows_what_it_pays_if_it_wins(): void
     {
         $bet = $this->single(odds: '1.95', stake: 20000, closingOdds: '2.10');

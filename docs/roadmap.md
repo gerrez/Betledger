@@ -678,7 +678,7 @@ screenshots at 375, 768 and 1280 px in the PR.
       - Unit tests for the sign, rounding and the symbol of each supported currency.
       - Split from 8.6: the formatter (`App\Domain\Amount`), `<x-money>`, Home, the Bets
         list and Statistics in this part; the other pages in 8.6b.
-- [ ] **8.6b One money format: the remaining pages.** Use `Amount` and `<x-money>` on
+- [x] **8.6b One money format: the remaining pages.** Use `Amount` and `<x-money>` on
       the bet page (with 4.4b's partial cash-out amounts), the bet form's settle
       preview, Bankroll and Accounts, Deleted bets and the import preview. The bankroll
       transaction's Amount field gets the account's currency as a suffix, updated when

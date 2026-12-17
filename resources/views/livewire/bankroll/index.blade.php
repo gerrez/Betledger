@@ -16,10 +16,7 @@
         <section aria-labelledby="bankroll-total" class="flex flex-col gap-4 rounded-[20px] bg-surface p-5 shadow-[0_1px_2px_rgba(22,21,31,0.04),0_6px_20px_rgba(22,21,31,0.05)] dark:border dark:border-line">
             <div class="flex flex-col gap-1">
                 <h2 id="bankroll-total" class="text-sm text-muted">Total balance · {{ $baseCurrency->value }}</h2>
-                <span @class([
-                    'text-[38px] leading-tight font-semibold tracking-tight tabular-nums',
-                    'text-loss' => $total->balanceTone === 'loss',
-                ])>{{ $total->balance }}</span>
+                <x-money :amount="$total->balance" class="text-[38px] leading-tight font-semibold tracking-tight {{ $total->balanceTone === 'loss' ? 'text-loss' : '' }}" />
 
                 @if ($bankroll->leavesAccountsOut())
                     <p class="text-[13px] text-muted">Leaves out the accounts marked “Not in total”.</p>
@@ -56,10 +53,7 @@
 
                                 <div class="flex shrink-0 flex-col items-end gap-0.5">
                                     <span class="text-[13px] text-muted">Balance</span>
-                                    <span @class([
-                                        'text-[22px] font-semibold tracking-tight tabular-nums',
-                                        'text-loss' => $entry['figures']->balanceTone === 'loss',
-                                    ])>{{ $entry['figures']->balance }}</span>
+                                    <x-money :amount="$entry['figures']->balance" class="text-[22px] font-semibold tracking-tight {{ $entry['figures']->balanceTone === 'loss' ? 'text-loss' : '' }}" />
                                 </div>
                             </div>
 
@@ -72,7 +66,7 @@
                             @endif
 
                             <p class="text-[13px] text-muted tabular-nums">
-                                Deposited {{ $entry['deposited'] }} · Withdrawn {{ $entry['withdrawn'] }}
+                                Deposited {{ $entry['deposited']->text }} · Withdrawn {{ $entry['withdrawn']->text }}
                                 @if ($entry['transfers'] !== null)
                                     <br>{{ $entry['transfers'] }}
                                 @endif
@@ -113,7 +107,7 @@
                                                             <span class="text-[13px] break-words text-muted">{{ $item['meta'] }}</span>
                                                         </div>
 
-                                                        <span class="shrink-0 text-[15px] font-semibold tabular-nums">{{ $item['amount'] }}</span>
+                                                        <x-money :amount="$item['amount']" class="shrink-0 text-[15px] font-semibold" />
                                                     </div>
 
                                                     <div class="-ms-3 flex gap-1">
@@ -147,7 +141,7 @@
             <flux:heading size="lg">{{ $editingId === null ? 'Add transaction' : 'Edit transaction' }}</flux:heading>
 
             @if ($editingId === null)
-                <x-select wire:model="bookmaker_id" label="Account">
+                <x-select wire:model.live="bookmaker_id" label="Account">
                     @foreach ($activeAccounts as $option)
                         <x-select.option :value="(string) $option->id" wire:key="bookmaker-option-{{ $option->id }}">{{ $option->nameWithCurrency() }}</x-select.option>
                     @endforeach
@@ -162,7 +156,16 @@
                 @endforeach
             </flux:radio.group>
 
-            <flux:input wire:model="amount" label="Amount" inputmode="decimal" autocomplete="off" required />
+            <flux:field>
+                <flux:label>Amount</flux:label>
+                <flux:input.group>
+                    <flux:input wire:model="amount" inputmode="decimal" autocomplete="off" required />
+                    @if ($transactionCurrency !== null)
+                        <flux:input.group.suffix>{{ $transactionCurrency->value }}</flux:input.group.suffix>
+                    @endif
+                </flux:input.group>
+                <flux:error name="amount" />
+            </flux:field>
 
             <flux:input wire:model="occurred_on" label="Date" type="date" :max="$today" required />
 

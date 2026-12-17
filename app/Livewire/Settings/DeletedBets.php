@@ -101,7 +101,8 @@ class DeletedBets extends Component
                     'id' => $bet->id,
                     'title' => $card->title,
                     'meta' => $card->meta,
-                    'amounts' => $card->stake->text.' · '.($card->result === null ? 'Open' : $card->result['label'].' '.$card->result['profit']->text),
+                    'stake' => $card->stake,
+                    'result' => $card->result,
                     'deleted' => 'Deleted '.$deletedAt->format('j M Y').' · can be restored until '.$prunedAt->format('j M Y'),
                 ];
             }),

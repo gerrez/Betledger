@@ -257,6 +257,19 @@ class ManageTransactionsTest extends TestCase
         $this->assertSame(12000, $transaction->refresh()->amount);
     }
 
+    public function test_the_amount_field_names_the_currency_of_the_chosen_account(): void
+    {
+        $kroner = Bookmaker::factory()->for($this->user)->inCurrency(Currency::Dkk, '0.1340')->create(['name' => 'Unibet']);
+
+        Livewire::test(Index::class)
+            ->call('addTransaction', $this->bookmaker->id, 'deposit')
+            ->assertSeeHtmlInOrder(['Amount', 'data-flux-input-group-suffix', 'GBP'])
+            ->set('bookmaker_id', (string) $kroner->id)
+            ->assertSeeHtmlInOrder(['Amount', 'data-flux-input-group-suffix', 'DKK'])
+            ->call('editTransaction', BankrollTransaction::factory()->forBookmaker($this->bookmaker)->deposit()->create()->id)
+            ->assertSeeHtmlInOrder(['Amount', 'data-flux-input-group-suffix', 'GBP']);
+    }
+
     public function test_deleting_the_account_removes_its_transactions(): void
     {
         $transaction = BankrollTransaction::factory()->forBookmaker($this->bookmaker)->deposit()->create();

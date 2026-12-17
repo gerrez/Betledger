@@ -3,6 +3,7 @@
 namespace App\Livewire\Bets;
 
 use App\Domain\AccountType;
+use App\Domain\Amount;
 use App\Domain\Bets\BetData;
 use App\Domain\Bets\SelectionData;
 use App\Domain\BetValue;
@@ -614,7 +615,7 @@ abstract class BetForm extends Component
      * Payout and profit by the results chosen in the form: as settled once they settle
      * the bet, else if every pending selection wins. Null until stake and odds are valid.
      *
-     * @return array{label: string, payout: string, profit: string}|null
+     * @return array{label: string, payout: Amount, profit: Amount}|null
      */
     private function preview(): ?array
     {
@@ -647,8 +648,8 @@ abstract class BetForm extends Component
                 $hasResults => 'Payout if every open selection wins',
                 default => 'Payout if it wins',
             },
-            'payout' => Money::format($outcome->payout, $bookmaker->currency),
-            'profit' => Money::format($outcome->profit, $bookmaker->currency, signed: true),
+            'payout' => Amount::of($outcome->payout, $bookmaker->currency),
+            'profit' => Amount::of($outcome->profit, $bookmaker->currency, signed: true),
         ];
     }
 
@@ -671,7 +672,7 @@ abstract class BetForm extends Component
     /**
      * The edited bet's payout and profit while it is settled, or null.
      *
-     * @return array{payout: string, profit: string, isManual: bool, isCashedOut: bool}|null
+     * @return array{payout: Amount, profit: Amount, isManual: bool, isCashedOut: bool}|null
      */
     private function savedSettlement(): ?array
     {
@@ -682,8 +683,8 @@ abstract class BetForm extends Component
         }
 
         return [
-            'payout' => Money::format($bet->payout, $bet->currency),
-            'profit' => Money::format($bet->profit, $bet->currency, signed: true),
+            'payout' => Amount::of($bet->payout, $bet->currency),
+            'profit' => Amount::of($bet->profit, $bet->currency, signed: true),
             'isManual' => $bet->payout_is_manual,
             'isCashedOut' => $bet->isCashedOut(),
         ];

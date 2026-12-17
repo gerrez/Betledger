@@ -11,6 +11,7 @@ use App\Domain\ExchangeRate;
 use App\Domain\ListName;
 use App\Domain\Money;
 use App\Domain\Odds;
+use App\Domain\Settlement\CashedOut;
 use App\Domain\Settlement\Leg;
 use App\Domain\Settlement\SelectionResult;
 use App\Domain\Settlement\SettlementCalculator;
@@ -392,6 +393,14 @@ abstract class BetForm extends Component
                 function (string $attribute, mixed $value, Closure $fail): void {
                     if (! is_string($value) || ! Money::isValidStake($value)) {
                         $fail('Enter the stake as an amount above 0, like 25 or 25.50.');
+
+                        return;
+                    }
+
+                    $cashedOutStake = $this->editedBet()?->cashedOut()->stake ?? 0;
+
+                    if (Money::toMinorUnits($value) <= $cashedOutStake) {
+                        $fail('The stake must be above the '.Money::fromMinorUnits($cashedOutStake).' already cashed out.');
                     }
                 },
             ],
@@ -622,8 +631,14 @@ abstract class BetForm extends Component
         $legs = array_map(fn (array $selection): Leg => new Leg(Decimal::fromInput($selection['odds']), SelectionResult::tryFrom($selection['result'])), $this->selections);
         $hasResults = in_array(false, array_map(fn (Leg $leg): bool => $leg->isPending(), $legs), true);
         $cashOutAmount = $this->editedBet()?->cash_out_amount;
-        $settlement = $calculator->settle($stakeMinorUnits, $this->is_free_bet, $legs, $cashOutAmount);
-        $outcome = $settlement ?? $calculator->ifPendingWin($stakeMinorUnits, $this->is_free_bet, $legs);
+        $cashedOut = $this->editedBet()?->cashedOut() ?? new CashedOut;
+
+        if ($stakeMinorUnits <= $cashedOut->stake) {
+            return null;
+        }
+
+        $settlement = $calculator->settle($stakeMinorUnits, $this->is_free_bet, $legs, $cashOutAmount, $cashedOut);
+        $outcome = $settlement ?? $calculator->ifPendingWin($stakeMinorUnits, $this->is_free_bet, $legs, $cashedOut);
 
         return [
             'label' => match (true) {

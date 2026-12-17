@@ -50,6 +50,7 @@ class DemoDataSeederTest extends TestCase
         $this->assertSame(1, $demo->bets()->where('is_free_bet', true)->count());
         $this->assertSame(1, $demo->bets()->where('payout_is_manual', true)->count());
         $this->assertSame(1, $demo->bets()->whereNotNull('cash_out_amount')->where('status', BetStatus::Settled)->count());
+        $this->assertSame(1, $demo->bets()->where('status', BetStatus::Open)->whereHas('partialCashOuts')->count());
         $this->assertSame(3, $demo->bets()->whereNotNull('probability')->count());
         $this->assertSame(4, $demo->bets()->whereNotNull('bet_value')->count());
         $this->assertFalse($demo->canChangeBaseCurrency());

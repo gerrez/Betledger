@@ -11,11 +11,14 @@ use Carbon\CarbonImmutable;
  * the selections' results), at the user's bookmaker of the same name. `settledAt` is the
  * settlement date from the file (null while open), `manualPayout` the payout from the
  * file when it was entered by hand, `cashOutAmount` what the bookmaker paid when the bet
- * was cashed out, and `profit` what the bet makes (null while open). Amounts are minor
- * units of `currency`.
+ * was cashed out, `partialCashOuts` the parts cashed out before (oldest first), and
+ * `profit` what the bet makes (null while open). Amounts are minor units of `currency`.
  */
 final readonly class ImportedBet
 {
+    /**
+     * @param  list<ImportedPartialCashOut>  $partialCashOuts
+     */
     public function __construct(
         public BetData $data,
         public Currency $currency,
@@ -23,6 +26,7 @@ final readonly class ImportedBet
         public ?CarbonImmutable $settledAt,
         public ?int $manualPayout,
         public ?int $cashOutAmount,
+        public array $partialCashOuts,
         public ?int $profit,
     ) {}
 }

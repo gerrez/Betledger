@@ -94,6 +94,32 @@ class BetLedgerImportTest extends TestCase
         $this->assertSame([21050, 4000], $other->bets()->orderBy('placed_at')->pluck('cash_out_amount')->all());
     }
 
+    public function test_a_partly_cashed_out_bet_comes_back_with_its_partial_cash_outs(): void
+    {
+        $owner = User::factory()->create(['base_currency' => Currency::Eur]);
+        $bookmaker = Bookmaker::factory()->for($owner)->create(['name' => 'Bet365']);
+        $placedAt = Carbon::parse('2026-11-21 09:00:00', 'UTC');
+        // Open, and settled by its result, with the rest cashed out later.
+        Bet::factory()->forBookmaker($bookmaker)->single()->partlyCashedOut(5000, 4000)->partlyCashedOut(1000, 900)->create(['placed_at' => $placedAt, 'stake' => 10000]);
+        Bet::factory()->forBookmaker($bookmaker)->single()->partlyCashedOut(5000, 4000)->settled(SelectionResult::Won)->create(['placed_at' => $placedAt->copy()->addDay(), 'stake' => 10000]);
+        Bet::factory()->forBookmaker($bookmaker)->single()->partlyCashedOut(5000, 4000)->cashedOut(5500)->create(['placed_at' => $placedAt->copy()->addDays(2), 'stake' => 10000]);
+        $export = $this->export($owner);
+
+        $other = User::factory()->create(['base_currency' => Currency::Eur]);
+        Bookmaker::factory()->for($other)->create(['name' => 'Bet365']);
+
+        $this->preview($other, $export)
+            ->assertSee('3 bets: 3 to import, 0 skipped, 0 errors.')
+            ->call('import')
+            ->assertHasNoErrors();
+
+        $this->assertSame(
+            $this->withoutBetIds($this->rows($export)),
+            $this->withoutBetIds($this->rows($this->export($other))),
+        );
+        $this->assertSame(4, $other->bets()->withCount('partialCashOuts')->get()->sum('partial_cash_outs_count'));
+    }
+
     public function test_the_preview_shows_every_bet_and_saves_nothing(): void
     {
         $owner = $this->userWithBets();

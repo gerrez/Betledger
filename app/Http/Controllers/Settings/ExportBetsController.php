@@ -38,6 +38,7 @@ class ExportBetsController extends Controller
                 'bookmaker',
                 'tipster',
                 'tags',
+                'partialCashOuts',
                 'selections.sport',
                 'selections.competition',
                 'selections.market',

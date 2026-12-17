@@ -62,9 +62,17 @@ final class RecordBets
     {
         $bet = $this->recordBet->handle($user, $imported->data);
 
-        // Directly rather than through SettleBet::cashOut(): the bet's results may have
-        // settled it since it was cashed out.
-        if ($imported->cashOutAmount !== null) {
+        // Directly rather than through SettleBet::cashOut() and partialCashOut(): the bet's
+        // results may have settled it since it was cashed out.
+        foreach ($imported->partialCashOuts as $part) {
+            $bet->partialCashOuts()->create([
+                'amount' => $part->amount,
+                'stake' => $part->stake,
+                'cashed_out_at' => Carbon::instance($part->cashedOutAt),
+            ]);
+        }
+
+        if ($imported->cashOutAmount !== null || $imported->partialCashOuts !== []) {
             $bet->cash_out_amount = $imported->cashOutAmount;
             $this->settleBet->recalculate($bet);
         }

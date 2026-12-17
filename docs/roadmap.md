@@ -172,10 +172,12 @@ PR; split into schema/domain and UI PRs when it is too big for one review.
       the bankroll stay correct; the amount can be changed and the cash out undone. Per
       "Cash out" in `docs/spec.md`: on the bet detail page, the bets list, the edit
       form, and in the export and import (column `cash_out_amount`).
-- [ ] **4.4b Partial cash out.** Cash out part of an open bet while the rest of the stake
-      stays on. Waits for the owner's answers under "Partial cash out (4.4b)" in "Open
-      questions" in `docs/spec.md`: how money taken out of a bet that is still open counts
-      in the bankroll balance, "In open bets" and statistics.
+- [x] **4.4b Partial cash out.** Cash out part of an open bet while the rest of the stake
+      stays on. Per the owner's answers under "Partial cash out (4.4b)" in "Open
+      questions" and "Cash out" in `docs/spec.md`: each partial cash out recorded
+      (`partial_cash_outs`), the last one undoable, "In open bets" the stake still on and
+      the amounts taken in the balance, the whole bet in statistics once it settles, and
+      in the export and import (column `partial_cash_outs`).
 - [x] **4.5 Merging list entries.** Merge duplicates (e.g. two spellings of a team) on
       the Lists page; bets move to the kept entry.
 - [x] **4.6 Import in BetLedger's own format.** Import the 4.2 export format, reusing the
@@ -728,7 +730,7 @@ screenshots at 375, 768 and 1280 px in the PR.
       - Every pressed result has a filled background and an icon. One header for both
         types (title = event, outcome badge, signed profit with the base-currency
         amount), and the same "Clear result" label everywhere.
-- [ ] **8.12 Branded error pages.** 403 and 404 are the framework's default pages, with
+- [x] **8.12 Branded error pages.** 403 and 404 are the framework's default pages, with
       no way back (I1).
       - 403, 404 and 500 views in the app layout, linking back to Bets.
       - Another user's record gives **404**, not 403, so the page doesn't confirm that

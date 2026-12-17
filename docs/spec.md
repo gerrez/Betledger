@@ -946,6 +946,19 @@ the user's id, so it lasts until logout and one user's state never reaches anoth
 - Home's "Settle →" and "All N open bets" link to the Open tab explicitly
   (`?status=open`), so they show every open bet rather than a remembered list.
 
+### Error pages (8.12)
+
+The 403, 404 and 500 pages are BetLedger's own (`resources/views/errors/`, through the
+`x-error-page` component). A signed-in user sees them in the app layout, with the menu,
+a short message and **Back to your bets**; anyone else sees the sign-in layout with
+**Log in**. The 500 page never shows the error's details.
+
+Another user's record answers **404**, exactly like one that doesn't exist, so the page
+doesn't confirm that the id is in use (owner, December 2026). Every policy refuses
+another user's record with `denyAsNotFound()` (`App\Policies\Concerns\HidesOtherUsersRecords`);
+403 is left for things the user owns but can't do, such as adding a transaction to one
+of their own inactive accounts.
+
 ## Open questions
 
 <!-- Owner decisions still pending, plus assumptions Claude sessions had to make. -->
@@ -1815,3 +1828,14 @@ the user's id, so it lasts until logout and one user's state never reaches anoth
     there leads to the bets list.
   - *The chip names the page, not its filters.* "Back to statistics" returns to the
     Statistics page with its range, filters, breakdown and order as they were.
+- **Error pages (assumed in 8.12).** See "Error pages (8.12)" under Screens and visual
+  design. Assumed:
+  - *One message per code, not per record.* The 404 page says "We couldn't find that
+    page" for a bet, an account or a mistyped address alike, rather than the review's
+    "We couldn't find that bet".
+  - *Unknown addresses.* A fallback route (outside `/api`) answers an address that
+    matches no page, so the session is read and a signed-in user gets the app layout.
+    The cost: a POST to an unknown address answers 405 instead of 404. The API's unknown
+    addresses still answer 404 in JSON.
+  - *Only 403, 404 and 500.* "Page expired" (419) and "Service unavailable" (503) keep
+    the framework's pages.

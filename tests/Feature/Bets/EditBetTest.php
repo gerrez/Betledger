@@ -39,7 +39,7 @@ class EditBetTest extends TestCase
 
         $this->actingAs(User::factory()->create());
 
-        $this->get(route('bets.edit', $bet))->assertForbidden();
+        $this->get(route('bets.edit', $bet))->assertNotFound();
     }
 
     public function test_the_form_is_filled_in_from_the_bet(): void
@@ -543,7 +543,7 @@ class EditBetTest extends TestCase
 
         $this->actingAs(User::factory()->create());
 
-        $component->call('save')->assertForbidden();
+        $component->call('save')->assertNotFound();
 
         $this->assertNull($bet->selections()->sole()->result);
         $this->assertSame(BetStatus::Open, $bet->refresh()->status);

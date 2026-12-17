@@ -67,3 +67,9 @@ Route::middleware(['auth'])->group(function () {
 });
 
 require __DIR__.'/auth.php';
+
+/*
+ * An address that matches no page still loads the session, so a signed-in user gets the
+ * 404 page in the app layout (8.12). The API answers its own unknown addresses in JSON.
+ */
+Route::fallback(fn () => abort(404))->where('fallbackPlaceholder', '(?!api/).*');

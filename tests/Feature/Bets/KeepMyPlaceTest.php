@@ -243,7 +243,7 @@ class KeepMyPlaceTest extends TestCase
 
         $this->actingAs(User::factory()->create())
             ->get(route('bets.show', ['bet' => $bet, 'back' => self::LIST]))
-            ->assertForbidden();
+            ->assertNotFound();
     }
 
     /**

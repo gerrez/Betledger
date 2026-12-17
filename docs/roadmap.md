@@ -723,7 +723,7 @@ screenshots at 375, 768 and 1280 px in the PR.
       - Every pressed result has a filled background and an icon. One header for both
         types (title = event, outcome badge, signed profit with the base-currency
         amount), and the same "Clear result" label everywhere.
-- [ ] **8.12 Branded error pages.** 403 and 404 are the framework's default pages, with
+- [x] **8.12 Branded error pages.** 403 and 404 are the framework's default pages, with
       no way back (I1).
       - 403, 404 and 500 views in the app layout, linking back to Bets.
       - Another user's record gives **404**, not 403, so the page doesn't confirm that

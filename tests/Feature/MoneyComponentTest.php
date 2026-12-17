@@ -26,7 +26,7 @@ class MoneyComponentTest extends TestCase
 
     public function test_an_amount_in_another_currency_is_followed_by_the_base_amount(): void
     {
-        $this->blade('<x-money :amount="$amount" />', ['amount' => Amount::of(-10000, Currency::Dkk, signed: true)->inBase('0.1341', Currency::Eur)])
+        $this->blade('<x-money :amount="$amount" />', ['amount' => Amount::withBase(-10000, Currency::Dkk, '0.1341', Currency::Eur, signed: true)])
             ->assertSeeInOrder(['−100.00 kr', '≈ −€13.41']);
     }
 }

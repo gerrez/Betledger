@@ -64,7 +64,7 @@ class AmountTest extends TestCase
     public function test_an_amount_in_another_currency_shows_the_base_amount_rounded_half_up(): void
     {
         // 100.00 kr at 0.13405 = €13.405, rounded half up to €13.41.
-        $stake = Amount::of(10000, Currency::Dkk)->inBase('0.13405000', Currency::Eur);
+        $stake = Amount::withBase(10000, Currency::Dkk, '0.13405000', Currency::Eur);
 
         $this->assertSame('100.00 kr', $stake->text);
         $this->assertSame('≈ €13.41', $stake->inBase);
@@ -72,14 +72,14 @@ class AmountTest extends TestCase
 
     public function test_a_converted_profit_or_loss_keeps_its_sign_and_rounds_away_from_zero(): void
     {
-        $this->assertSame('≈ +€13.41', Amount::of(10000, Currency::Dkk, signed: true)->inBase('0.13405', Currency::Eur)->inBase);
-        $this->assertSame('≈ −€13.41', Amount::of(-10000, Currency::Dkk, signed: true)->inBase('0.13405', Currency::Eur)->inBase);
-        $this->assertSame('loss', Amount::of(-10000, Currency::Dkk, signed: true)->inBase('0.13405', Currency::Eur)->tone);
+        $this->assertSame('≈ +€13.41', Amount::withBase(10000, Currency::Dkk, '0.13405', Currency::Eur, signed: true)->inBase);
+        $this->assertSame('≈ −€13.41', Amount::withBase(-10000, Currency::Dkk, '0.13405', Currency::Eur, signed: true)->inBase);
+        $this->assertSame('loss', Amount::withBase(-10000, Currency::Dkk, '0.13405', Currency::Eur, signed: true)->tone);
     }
 
     public function test_an_amount_in_the_base_currency_shows_no_base_amount(): void
     {
-        $this->assertNull(Amount::of(10000, Currency::Eur)->inBase('1', Currency::Eur)->inBase);
+        $this->assertNull(Amount::withBase(10000, Currency::Eur, '1', Currency::Eur)->inBase);
     }
 
     /**

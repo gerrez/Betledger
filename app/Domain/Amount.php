@@ -17,10 +17,7 @@ final readonly class Amount
     private function __construct(
         public string $text,
         public string $tone,
-        public ?string $inBase,
-        private int $minorUnits,
-        private Currency $currency,
-        private bool $signed,
+        public ?string $inBase = null,
     ) {}
 
     /**
@@ -37,31 +34,22 @@ final readonly class Amount
                 $minorUnits > 0 => 'profit',
                 default => 'loss',
             },
-            inBase: null,
-            minorUnits: $minorUnits,
-            currency: $currency,
-            signed: $signed,
         );
     }
 
     /**
-     * Add the amount in the base currency, converted with the bet's rate (1 unit of the
-     * amount's currency = rate units of the base currency) and rounded to minor units only
-     * here (Money::convert()). An amount already in the base currency stays as it is.
+     * Like of(), plus the amount in the base currency, converted with the bet's rate (1 unit
+     * of the amount's currency = rate units of the base currency) and rounded to minor
+     * units only here (Money::convert()). An amount already in the base currency gets none.
      */
-    public function inBase(string $exchangeRate, Currency $baseCurrency): self
+    public static function withBase(int $minorUnits, Currency $currency, string $exchangeRate, Currency $baseCurrency, bool $signed = false): self
     {
-        if ($this->currency === $baseCurrency) {
-            return $this;
+        $amount = self::of($minorUnits, $currency, $signed);
+
+        if ($currency === $baseCurrency) {
+            return $amount;
         }
 
-        return new self(
-            text: $this->text,
-            tone: $this->tone,
-            inBase: '≈ '.Money::format(Money::convert($this->minorUnits, $exchangeRate), $baseCurrency, $this->signed),
-            minorUnits: $this->minorUnits,
-            currency: $this->currency,
-            signed: $this->signed,
-        );
+        return new self($amount->text, $amount->tone, '≈ '.Money::format(Money::convert($minorUnits, $exchangeRate), $baseCurrency, $signed));
     }
 }

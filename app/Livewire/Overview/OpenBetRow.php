@@ -46,7 +46,7 @@ final readonly class OpenBetRow
             id: $bet->id,
             title: $isAccumulator ? $selections->count().'-fold accumulator' : $first->event_name,
             meta: implode(' · ', array_filter([...$meta, $bet->is_free_bet ? 'free bet' : null])),
-            stake: Amount::of($bet->stake, $bet->currency)->inBase($bet->exchange_rate, $baseCurrency),
+            stake: Amount::withBase($bet->stake, $bet->currency, $bet->exchange_rate, $baseCurrency),
             totalOdds: Odds::format($bet->total_odds),
         );
     }

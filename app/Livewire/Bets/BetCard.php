@@ -69,7 +69,7 @@ final readonly class BetCard
             id: $bet->id,
             title: $isAccumulator ? $selections->count().'-fold accumulator' : $first->event_name,
             meta: implode(' · ', array_filter($meta)),
-            stake: Amount::of($bet->stake, $bet->currency)->inBase($bet->exchange_rate, $baseCurrency),
+            stake: Amount::withBase($bet->stake, $bet->currency, $bet->exchange_rate, $baseCurrency),
             totalOdds: Odds::format($bet->total_odds),
             isFreeBet: $bet->is_free_bet,
             isAccumulator: $isAccumulator,
@@ -138,7 +138,7 @@ final readonly class BetCard
         return [
             'label' => $bet->isCashedOut() ? 'Cashed out' : self::settledLabel($bet->selections, $undoable?->result),
             'payout' => Money::format($bet->payout, $bet->currency),
-            'profit' => Amount::of($bet->profit, $bet->currency, signed: true)->inBase($bet->exchange_rate, $baseCurrency),
+            'profit' => Amount::withBase($bet->profit, $bet->currency, $bet->exchange_rate, $baseCurrency, signed: true),
         ];
     }
 

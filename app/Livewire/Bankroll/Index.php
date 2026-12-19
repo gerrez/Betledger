@@ -3,6 +3,7 @@
 namespace App\Livewire\Bankroll;
 
 use App\Domain\AccountType;
+use App\Domain\Amount;
 use App\Domain\Bankroll\BankrollQuery;
 use App\Domain\Bankroll\BookmakerBankroll;
 use App\Domain\Bankroll\RecordTransfer;
@@ -27,7 +28,7 @@ use Livewire\Component;
  * turnover, ROI, profit and balance, plus the deposits, withdrawals and transfers the
  * balances start from.
  *
- * @phpstan-type Entry array{key: string, label: string, meta: string, amount: string, edit: string, delete: string, confirmTitle: string, confirmBody: string}
+ * @phpstan-type Entry array{key: string, label: string, meta: string, amount: Amount, edit: string, delete: string, confirmTitle: string, confirmBody: string}
  */
 #[Title('Bankroll')]
 class Index extends Component
@@ -228,6 +229,7 @@ class Index extends Component
         $transferAccounts = $this->editingTransferId === null
             ? $activeAccounts
             : $user->bookmakers()->whereKey([(int) $this->transfer->from_id, (int) $this->transfer->to_id])->get();
+        $editingBookmaker = $this->editingId === null ? null : $user->bookmakers()->find((int) $this->bookmaker_id);
         $from = $transferAccounts->find((int) $this->transfer->from_id);
         $to = $transferAccounts->find((int) $this->transfer->to_id);
 
@@ -239,8 +241,8 @@ class Index extends Component
                 'entries' => array_map(fn (BookmakerBankroll $row): array => [
                     'row' => $row,
                     'figures' => FiguresDisplay::fromFigures($row->figures),
-                    'deposited' => Money::format($row->deposits, $row->figures->currency),
-                    'withdrawn' => Money::format($row->withdrawals, $row->figures->currency),
+                    'deposited' => Amount::of($row->deposits, $row->figures->currency),
+                    'withdrawn' => Amount::of($row->withdrawals, $row->figures->currency),
                     'transfers' => $row->transfersIn === 0 && $row->transfersOut === 0 ? null : 'Transferred in '.Money::format($row->transfersIn, $row->figures->currency).' · out '.Money::format($row->transfersOut, $row->figures->currency),
                     'isExpanded' => $row === $expanded,
                 ], $group['items']),
@@ -249,7 +251,9 @@ class Index extends Component
             'entries' => $expanded === null ? null : $this->entriesOf($user, $expanded->bookmakerId),
             'activeAccounts' => $activeAccounts,
             'activeAccountsByType' => AccountType::group($activeAccounts, fn (Bookmaker $account): AccountType => $account->type),
-            'editingBookmaker' => $this->editingId === null ? null : $user->bookmakers()->find((int) $this->bookmaker_id),
+            'editingBookmaker' => $editingBookmaker,
+            // The Amount field's currency follows the account chosen in the form.
+            'transactionCurrency' => ($editingBookmaker ?? $activeAccounts->firstWhere('id', (int) $this->bookmaker_id))?->currency,
             // A transfer needs a second active account to go to.
             'canTransfer' => $activeAccounts->count() > 1,
             'transferFrom' => $from,
@@ -296,7 +300,7 @@ class Index extends Component
                     'key' => "transaction-{$transaction->id}",
                     'label' => $transaction->type->label(),
                     'meta' => $meta($transaction),
-                    'amount' => Money::format($transaction->type === TransactionType::Deposit ? $transaction->amount : -$transaction->amount, $transaction->currency, signed: true),
+                    'amount' => Amount::of($transaction->type === TransactionType::Deposit ? $transaction->amount : -$transaction->amount, $transaction->currency, signed: true),
                     'edit' => "editTransaction({$transaction->id})",
                     'delete' => "deleteTransaction({$transaction->id})",
                     'confirmTitle' => 'Delete this '.mb_strtolower($transaction->type->label()).'?',
@@ -319,8 +323,8 @@ class Index extends Component
                     'label' => $isOut ? "Transfer to {$transfer->toBookmaker->name}" : "Transfer from {$transfer->fromBookmaker->name}",
                     'meta' => $meta($transfer),
                     'amount' => $isOut
-                        ? Money::format(-$transfer->amount_out, $transfer->currency_out, signed: true)
-                        : Money::format($transfer->amount_in, $transfer->currency_in, signed: true),
+                        ? Amount::of(-$transfer->amount_out, $transfer->currency_out, signed: true)
+                        : Amount::of($transfer->amount_in, $transfer->currency_in, signed: true),
                     'edit' => "editTransfer({$transfer->id})",
                     'delete' => "deleteTransfer({$transfer->id})",
                     'confirmTitle' => 'Delete this transfer?',

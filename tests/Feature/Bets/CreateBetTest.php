@@ -407,6 +407,7 @@ class CreateBetTest extends TestCase
             ->set('selections.0.odds', '1,95')
             ->set('stake', '200')
             ->assertSee(['€390.00', '+€190.00'])
+            ->assertSeeHtml('<span class="whitespace-nowrap tabular-nums text-profit text-base font-semibold">+€190.00</span>')
             ->set('is_free_bet', true)
             ->assertSee(['€190.00', '+€190.00'])
             ->assertDontSee('€390.00');

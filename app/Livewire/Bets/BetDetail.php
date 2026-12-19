@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Bets;
 
+use App\Domain\Amount;
 use App\Domain\BetValue;
 use App\Domain\ClosingLineValue;
 use App\Domain\Currency;
@@ -28,13 +29,13 @@ final readonly class BetDetail
 {
     /**
      * @param  bool  $isCashedOut  settled by a cash out: it pays the cash-out amount, whatever the results
-     * @param  array{label: string, profit: string, profitInBase: string|null, payout: string, isManual: bool, calculatedPayout: string, tone: 'profit'|'loss'|'even'}|null  $result  null while the bet is open
-     * @param  array{payout: string, profit: string}|null  $potential  what an open bet pays if every pending selection wins
+     * @param  array{label: string, profit: Amount, payout: Amount, isManual: bool, calculatedPayout: Amount}|null  $result  null while the bet is open
+     * @param  array{payout: Amount, profit: Amount}|null  $potential  what an open bet pays if every pending selection wins
      * @param  list<array{id: int, pick: string, meta: string, startsAt: string|null, odds: string, hasResult: bool, buttons: list<array{result: string, label: string, isPressed: bool, tone: 'won'|'lost'|'void'}>, closingOdds: string|null, clv: array{label: string, tone: 'profit'|'loss'|'even'}|null}>  $selections
      * @param  array{percent: string, tone: 'profit'|'loss'|'even'}|null  $clv  the bet's CLV, when every selection has closing odds
      * @param  list<array{label: string, value: string}>  $facts
      * @param  string|null  $confirmResultChange  the warning to confirm before a result changes, while the payout was entered by hand
-     * @param  list<array{at: string, amount: string, stake: string}>  $partialCashOuts  oldest first: when, the amount taken and the part of the stake it cashed out
+     * @param  list<array{at: string, amount: Amount, stake: Amount}>  $partialCashOuts  oldest first: when, the amount taken and the part of the stake it cashed out
      * @param  string|null  $stakeOn  the stake still on, once part of the bet was cashed out
      * @param  string|null  $cashOutAmount  what the bookmaker paid for the cash out, while cashed out
      */
@@ -82,8 +83,8 @@ final readonly class BetDetail
                 : null,
             partialCashOuts: array_values($bet->partialCashOuts->map(fn (PartialCashOut $part): array => [
                 'at' => self::formatDateTime($part->cashed_out_at, $localTime),
-                'amount' => Money::format($part->amount, $bet->currency),
-                'stake' => Money::format($part->stake, $bet->currency),
+                'amount' => Amount::of($part->amount, $bet->currency),
+                'stake' => Amount::of($part->stake, $bet->currency),
             ])->all()),
             stakeOn: $stakeOn,
             cashOutAmount: $bet->cash_out_amount === null ? null : Money::format($bet->cash_out_amount, $bet->currency),
@@ -119,7 +120,7 @@ final readonly class BetDetail
 
     /**
      * @param  list<Leg>  $legs
-     * @return array{label: string, profit: string, profitInBase: string|null, payout: string, isManual: bool, calculatedPayout: string, tone: 'profit'|'loss'|'even'}|null
+     * @return array{label: string, profit: Amount, payout: Amount, isManual: bool, calculatedPayout: Amount}|null
      */
     private static function result(Bet $bet, Currency $baseCurrency, SettlementCalculator $calculator, array $legs, CashedOut $cashedOut): ?array
     {
@@ -132,22 +133,16 @@ final readonly class BetDetail
 
         return [
             'label' => $bet->isCashedOut() ? 'Cashed out' : ($single?->label() ?? 'Settled'),
-            'profit' => Money::format($bet->profit, $bet->currency, signed: true),
-            'profitInBase' => $bet->currency === $baseCurrency ? null : '≈ '.Money::format(Money::convert($bet->profit, $bet->exchange_rate), $baseCurrency, signed: true),
-            'payout' => Money::format($bet->payout, $bet->currency),
+            'profit' => Amount::withBase($bet->profit, $bet->currency, $bet->exchange_rate, $baseCurrency, signed: true),
+            'payout' => Amount::of($bet->payout, $bet->currency),
             'isManual' => $bet->payout_is_manual,
-            'calculatedPayout' => Money::format($calculated, $bet->currency),
-            'tone' => match (true) {
-                $bet->profit > 0 => 'profit',
-                $bet->profit < 0 => 'loss',
-                default => 'even',
-            },
+            'calculatedPayout' => Amount::of($calculated, $bet->currency),
         ];
     }
 
     /**
      * @param  list<Leg>  $legs
-     * @return array{payout: string, profit: string}|null
+     * @return array{payout: Amount, profit: Amount}|null
      */
     private static function potential(Bet $bet, SettlementCalculator $calculator, array $legs, CashedOut $cashedOut): ?array
     {
@@ -158,8 +153,8 @@ final readonly class BetDetail
         $settlement = $calculator->ifPendingWin($bet->stake, $bet->is_free_bet, $legs, $cashedOut);
 
         return [
-            'payout' => Money::format($settlement->payout, $bet->currency),
-            'profit' => Money::format($settlement->profit, $bet->currency, signed: true),
+            'payout' => Amount::of($settlement->payout, $bet->currency),
+            'profit' => Amount::of($settlement->profit, $bet->currency, signed: true),
         ];
     }
 

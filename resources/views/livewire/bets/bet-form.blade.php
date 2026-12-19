@@ -28,10 +28,10 @@
             @if ($settlement !== null)
                 <section class="flex flex-col gap-1 rounded-[18px] border border-line bg-surface p-4 text-sm">
                     @if ($settlement['isCashedOut'])
-                        <p class="text-[15px] font-medium">Cashed out · payout {{ $settlement['payout'] }} · profit {{ $settlement['profit'] }}</p>
+                        <p class="text-[15px] font-medium">Cashed out · payout {{ $settlement['payout']->text }} · profit {{ $settlement['profit']->text }}</p>
                         <p class="text-muted">Results don't change the payout of a cashed-out bet. Changing the stake or free bet changes its profit.</p>
                     @else
-                        <p class="text-[15px] font-medium">Settled · payout {{ $settlement['payout'] }} · profit {{ $settlement['profit'] }}</p>
+                        <p class="text-[15px] font-medium">Settled · payout {{ $settlement['payout']->text }} · profit {{ $settlement['profit']->text }}</p>
                         <p class="text-muted">Changing the stake, odds, results or selections settles the bet again when you save.</p>
                     @endif
                     @if ($settlement['isManual'])
@@ -344,11 +344,19 @@
             <section class="flex flex-col gap-2 rounded-[18px] bg-accent-soft p-4 text-accent-soft-content" aria-live="polite">
                 <div class="flex items-baseline justify-between gap-3">
                     <span class="text-sm font-medium">{{ $preview['label'] ?? 'Payout if it wins' }}</span>
-                    <span class="text-xl font-semibold">{{ $preview['payout'] ?? '—' }}</span>
+                    @if ($preview !== null)
+                        <x-money :amount="$preview['payout']" class="text-xl font-semibold" />
+                    @else
+                        <span class="text-xl font-semibold">—</span>
+                    @endif
                 </div>
                 <div class="flex items-baseline justify-between gap-3">
                     <span class="text-sm font-medium">Profit</span>
-                    <span class="text-base font-semibold">{{ $preview['profit'] ?? '—' }}</span>
+                    @if ($preview !== null)
+                        <x-money :amount="$preview['profit']" class="text-base font-semibold" />
+                    @else
+                        <span class="text-base font-semibold">—</span>
+                    @endif
                 </div>
             </section>
 

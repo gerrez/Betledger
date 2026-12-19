@@ -132,6 +132,7 @@ class BetLedgerImportTest extends TestCase
             ->assertSee('20 Nov 2026 18:30')
             ->assertSee('stake '.Money::format(10000, Currency::Dkk))
             ->assertSee('Won')
+            ->assertSeeHtml('text-profit')
             ->assertSee('Open')
             ->assertSee('Imported before (sportmarket:123).')
             ->assertSee('Import 2 bets');

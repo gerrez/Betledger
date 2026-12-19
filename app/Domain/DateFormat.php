@@ -44,7 +44,7 @@ enum DateFormat: string
         $isIso = preg_match('/^\d{4}-\d{2}-\d{2}$/', $input) === 1;
 
         if ($this === self::YearMonthDay || $isIso) {
-            $yearFirst = preg_match('/^(\d{4})[\/.-]?(\d{1,2})[\/.-]?(\d{1,2})$/', $input, $matches) === 1;
+            $yearFirst = preg_match('/^(?|(\d{4})[\/.-](\d{1,2})[\/.-](\d{1,2})|(\d{4})(\d{2})(\d{2}))$/', $input, $matches) === 1;
 
             return $yearFirst ? self::isoDate((int) $matches[1], (int) $matches[2], (int) $matches[3]) : null;
         }

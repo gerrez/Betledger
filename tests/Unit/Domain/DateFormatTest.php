@@ -39,6 +39,8 @@ class DateFormatTest extends TestCase
             'yyyy-mm-dd, one-digit month and day' => [$ymd, '2026-2-1', '2026-02-01'],
             'yyyy-mm-dd, no separators' => [$ymd, '20261219', '2026-12-19'],
             'yyyy-mm-dd, day first' => [$ymd, '19/12/2026', null],
+            'yyyy-mm-dd, unfinished without separators' => [$ymd, '202612', null],
+            'yyyy-mm-dd, seven digits' => [$ymd, '2026121', null],
             'yyyy-mm-dd, 31 April' => [$ymd, '2026-04-31', null],
             'mm/dd/yyyy' => [$mdy, '12/19/2026', '2026-12-19'],
             'mm/dd/yyyy, no separators' => [$mdy, '12192026', '2026-12-19'],

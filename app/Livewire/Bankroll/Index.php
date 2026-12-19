@@ -68,12 +68,14 @@ class Index extends Component
      */
     public function addTransaction(int $bookmakerId, string $type): void
     {
+        $user = $this->user();
+
         $this->resetValidation();
         $this->editingId = null;
         $this->bookmaker_id = (string) $bookmakerId;
         $this->type = TransactionType::tryFrom($type)->value ?? '';
         $this->amount = '';
-        $this->occurred_on = $this->user()->date_format->format($this->user()->localTime()->today());
+        $this->occurred_on = $user->date_format->format($user->localTime()->today());
         $this->note = '';
         $this->showForm = true;
     }

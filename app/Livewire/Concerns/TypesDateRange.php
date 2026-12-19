@@ -72,7 +72,7 @@ trait TypesDateRange
         $iso = $dateFormat->parse($value);
 
         if ($iso === null) {
-            $this->addError($field, "Enter a real date, like {$dateFormat->format(now())}.");
+            $this->addError($field, "Enter a real date, like {$dateFormat->format($this->typedDateUser()->localTime()->today())}.");
         }
 
         return $iso ?? $current;
@@ -80,10 +80,15 @@ trait TypesDateRange
 
     private function typedDateFormat(): DateFormat
     {
+        return $this->typedDateUser()->date_format;
+    }
+
+    private function typedDateUser(): User
+    {
         $user = Auth::user();
 
         abort_unless($user instanceof User, 403);
 
-        return $user->date_format;
+        return $user;
     }
 }

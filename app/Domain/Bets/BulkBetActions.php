@@ -25,15 +25,39 @@ final class BulkBetActions
 
     /**
      * Delete the bets: they move to Settings → Deleted bets (soft delete) with their
-     * selections, teams and tags, and can be restored until they are pruned.
+     * selections, teams and tags, and can be restored until they are pruned. Returns the
+     * ids of the bets it deleted, so that restore() can undo it.
+     *
+     * @param  list<int>  $betIds
+     * @return list<int>
+     */
+    public function delete(User $user, array $betIds): array
+    {
+        return DB::transaction(function () use ($user, $betIds): array {
+            $deleted = [];
+
+            $this->eachChunk($betIds, function (array $chunk) use ($user, &$deleted): int {
+                $ids = array_values(array_map(intval(...), $this->bets($user, $chunk)->pluck('id')->all()));
+                $deleted = [...$deleted, ...$ids];
+
+                return (int) $this->bets($user, $ids)->delete();
+            });
+
+            return $deleted;
+        });
+    }
+
+    /**
+     * Bring back deleted bets, undoing delete(). Bets that aren't deleted are left as they
+     * are and not counted.
      *
      * @param  list<int>  $betIds
      */
-    public function delete(User $user, array $betIds): int
+    public function restore(User $user, array $betIds): int
     {
         return DB::transaction(fn (): int => $this->eachChunk(
             $betIds,
-            fn (array $chunk): int => (int) $this->bets($user, $chunk)->delete(),
+            fn (array $chunk): int => (int) $user->bets()->onlyTrashed()->whereKey($chunk)->restore(),
         ));
     }
 

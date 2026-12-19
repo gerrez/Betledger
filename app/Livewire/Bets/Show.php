@@ -365,7 +365,7 @@ class Show extends Component
 
         $this->bet->delete();
 
-        session()->flash('status', 'Bet deleted. You can restore it from Settings → Deleted bets for '.Bet::DAYS_KEPT_DELETED.' days.');
+        Feedback::deleted([$this->bet->id])->flash();
 
         $this->redirect($this->listUrl(), navigate: true);
     }

@@ -62,7 +62,7 @@ class BulkActionsTest extends TestCase
             ->call('deleteSelected')
             ->assertSet('selecting', false)
             ->assertSet('selected', [])
-            ->assertSee(['2 bets deleted. You can restore them from Settings → Deleted bets for 30 days.', 'Celtic v Rangers'])
+            ->assertSee(['2 bets deleted.', 'They stay in Settings → Deleted bets for 30 days.', 'Undo', 'Celtic v Rangers'])
             ->assertDontSee(['Arsenal v Chelsea', 'Everton v Leeds']);
 
         $this->assertSame([$celtic->id], $this->user->bets()->pluck('id')->all());
@@ -200,7 +200,7 @@ class BulkActionsTest extends TestCase
             ->call('startSelecting')
             ->set('selected', [(string) $theirs->id, (string) $own->id])
             ->call('deleteSelected')
-            ->assertSee('1 bet deleted.');
+            ->assertSee('Bet deleted.');
 
         $this->assertSoftDeleted($own);
         $this->assertNotSoftDeleted($theirs);
@@ -250,7 +250,7 @@ class BulkActionsTest extends TestCase
             ->call('selectAllMatching')
             ->call('deleteSelected')
             ->assertSet('importBatch', '')
-            ->assertSee(['1 bet deleted.', 'Entered by hand'])
+            ->assertSee(['Bet deleted.', 'Entered by hand'])
             ->assertDontSee('Imported 27 Nov');
     }
 

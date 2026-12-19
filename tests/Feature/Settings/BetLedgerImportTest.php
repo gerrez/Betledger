@@ -6,6 +6,7 @@ use App\Domain\Bets\SettleBet;
 use App\Domain\Currency;
 use App\Domain\Money;
 use App\Domain\Settlement\SelectionResult;
+use App\Livewire\Bets\Feedback;
 use App\Livewire\Settings\Import;
 use App\Models\Bet;
 use App\Models\Bookmaker;
@@ -149,7 +150,7 @@ class BetLedgerImportTest extends TestCase
         $batch = $owner->bets()->whereNotNull('import_batch')->value('import_batch');
         $this->assertIsString($batch);
         $component->assertRedirect(route('bets.index', ['status' => 'all', 'batch' => $batch]));
-        $this->assertSame('Imported 2 bets. To undo the import, choose Select, then Select all and Delete.', session('status'));
+        $this->assertEquals(Feedback::imported($batch, 2), Feedback::fromSession());
 
         // Bets entered by hand have no reference, so importing the file again adds them again.
         $this->assertSame(5, $owner->bets()->count());

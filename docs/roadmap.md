@@ -660,7 +660,7 @@ screenshots at 375, 768 and 1280 px in the PR.
         from. In Select mode the whole card toggles the bet. A list opened from
         Statistics shows a "← Back to statistics" chip.
       - Feature tests for the redirect targets.
-- [ ] **8.5 One feedback pattern with Undo.** Delete, import and "Save and add another"
+- [x] **8.5 One feedback pattern with Undo.** Delete, import and "Save and add another"
       tell you where to go to undo them instead of offering Undo (D6, D7, C7).
       - One banner component, "What happened · Undo", used after settle, delete, bulk
         delete, import and save. Undoing a delete restores the bet from Deleted bets.

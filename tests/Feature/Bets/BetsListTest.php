@@ -4,6 +4,7 @@ namespace Tests\Feature\Bets;
 
 use App\Domain\Currency;
 use App\Domain\Settlement\SelectionResult;
+use App\Livewire\Bets\Feedback;
 use App\Livewire\Bets\Index;
 use App\Models\Bet;
 use App\Models\Bookmaker;
@@ -260,15 +261,15 @@ class BetsListTest extends TestCase
             ->assertSee(route('bets.show', $oldest));
     }
 
-    public function test_the_message_from_saving_a_bet_is_shown(): void
+    public function test_the_banner_from_the_previous_page_is_shown(): void
     {
         $bet = Bet::factory()->create();
 
         $this->actingAs($bet->user)
-            ->withSession(['status' => 'Bet saved.'])
+            ->withSession(['feedback' => Feedback::deleted([$bet->id])->toLivewire()])
             ->get(route('bets.index'))
             ->assertOk()
-            ->assertSee('Bet saved.');
+            ->assertSee(['Bet deleted.', 'It stays in Settings → Deleted bets for 30 days.', 'Undo']);
     }
 
     public function test_users_only_see_their_own_bets_bookmakers_and_sports(): void

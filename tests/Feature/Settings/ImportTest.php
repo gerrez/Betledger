@@ -5,6 +5,7 @@ namespace Tests\Feature\Settings;
 use App\Domain\BetStatus;
 use App\Domain\Currency;
 use App\Domain\Settlement\SelectionResult;
+use App\Livewire\Bets\Feedback;
 use App\Livewire\Bets\Index;
 use App\Livewire\Settings\DeletedBets;
 use App\Livewire\Settings\Import;
@@ -92,7 +93,7 @@ class ImportTest extends TestCase
         $this->assertIsString($batches[0]);
         $component->assertRedirect(route('bets.index', ['status' => 'settled', 'batch' => $batches[0]]));
 
-        $this->assertSame('Imported 16 bets. To undo the import, choose Select, then Select all and Delete; to import the file again after that, delete the bets for good in Settings → Deleted bets.', session('status'));
+        $this->assertEquals(Feedback::imported($batches[0], 16, 'To import the file again after undoing it, delete its bets for good in Settings → Deleted bets.'), Feedback::fromSession());
         $this->assertSame(self::IMPORTABLE_ORDERS, $user->bets()->count());
         $this->assertSame(self::IMPORTABLE_ORDERS, $sportmarket->bets()->where('status', BetStatus::Settled)->count());
 

@@ -12,13 +12,7 @@
         </a>
     @endif
 
-    @if (session('status'))
-        <flux:callout variant="success" icon="check-circle" class="mb-4" :heading="session('status')" />
-    @endif
-
-    @if ($notice !== null)
-        <flux:callout variant="success" icon="check-circle" class="mb-4" :heading="$notice" />
-    @endif
+    <x-feedback-banner :feedback="$feedback" class="mb-4" />
 
     @if (! $hasBets)
         <section class="rounded-[20px] border border-line bg-surface p-5">
@@ -264,10 +258,11 @@
                         @endif
 
                         @if ($card->lastResult !== null && ! $selecting)
-                            <div class="flex items-center gap-3 rounded-xl bg-canvas px-3 py-2.5">
-                                <span class="grow text-sm font-semibold">{{ $card->lastResult }}</span>
-                                <button type="button" wire:click="undo({{ $card->id }})" class="h-11 shrink-0 rounded-[10px] border border-ink/12 bg-surface px-3.5 text-sm font-medium text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">Undo</button>
-                            </div>
+                            <x-banner tone="even" :message="$card->lastResult">
+                                <x-slot:actions>
+                                    <x-banner.action wire:click="undo({{ $card->id }})">Undo</x-banner.action>
+                                </x-slot:actions>
+                            </x-banner>
                         @endif
 
                         @if ($card->settle !== null && ! $selecting)
@@ -298,21 +293,15 @@
                                 <span class="text-[13px] text-muted">Payout {{ $card->result['payout'] }}</span>
                             </div>
                         @elseif ($card->result !== null)
-                            <div @class([
-                                'flex items-center gap-3 rounded-xl px-3 py-2.5',
-                                'bg-profit-soft text-profit' => $card->result['profit']->tone === 'profit',
-                                'bg-loss-soft text-loss' => $card->result['profit']->tone === 'loss',
-                                'bg-canvas text-ink' => $card->result['profit']->tone === 'even',
-                            ])>
-                                <div class="flex grow flex-col gap-0.5">
-                                    <span class="text-sm font-semibold">{{ $card->result['label'] }}</span>
-                                    <span class="text-[13px]">Payout {{ $card->result['payout'] }} · profit <x-money :amount="$card->result['profit']" /></span>
-                                </div>
+                            <x-banner :tone="$card->result['profit']->tone" :message="$card->result['label']">
+                                <x-slot:note>Payout {{ $card->result['payout'] }} · profit <x-money :amount="$card->result['profit']" /></x-slot:note>
 
                                 @if ($card->canUndo && ! $selecting)
-                                    <button type="button" wire:click="undo({{ $card->id }})" class="h-11 shrink-0 rounded-[10px] border border-ink/12 bg-surface px-3.5 text-sm font-medium text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">Undo</button>
+                                    <x-slot:actions>
+                                        <x-banner.action wire:click="undo({{ $card->id }})">Undo</x-banner.action>
+                                    </x-slot:actions>
                                 @endif
-                            </div>
+                            </x-banner>
                         @endif
                     </article>
                 @endforeach

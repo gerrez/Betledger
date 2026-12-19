@@ -19,7 +19,7 @@
     </header>
 
     @if (session('status'))
-        <flux:callout variant="success" icon="check-circle" :heading="session('status')" />
+        <x-banner role="status" :message="session('status')" />
     @endif
 
     <section class="flex flex-col gap-2 rounded-[20px] bg-surface p-5 shadow-[0_1px_2px_rgba(22,21,31,0.04),0_6px_20px_rgba(22,21,31,0.05)] dark:border dark:border-line">

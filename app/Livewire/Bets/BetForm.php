@@ -17,6 +17,8 @@ use App\Domain\Settlement\CashedOut;
 use App\Domain\Settlement\Leg;
 use App\Domain\Settlement\SelectionResult;
 use App\Domain\Settlement\SettlementCalculator;
+use App\Domain\Setup\SetupProgress;
+use App\Domain\Setup\SetupStep;
 use App\Domain\TimeOfDay;
 use App\Models\Bet;
 use App\Models\Bookmaker;
@@ -304,6 +306,7 @@ abstract class BetForm extends Component
             'bet' => $this->editedBet(),
             'closeUrl' => $this->closeUrl(),
             'bookmakers' => $this->availableBookmakers(),
+            'setupStep' => $this->availableBookmakers()->isEmpty() ? $this->setupStepWithoutBookmakers($user) : null,
             'bookmaker' => $bookmaker,
             'baseCurrency' => $user->base_currency,
             'dateFormat' => $user->date_format,
@@ -921,6 +924,16 @@ abstract class BetForm extends Component
             ->where(fn ($query) => $query->where('is_active', true)->orWhere('id', $this->editedBet()?->bookmaker_id))
             ->orderBy('name')
             ->get());
+    }
+
+    /**
+     * Where the empty form sends a user without an active bookmaker: the first setup step
+     * while it isn't done, otherwise the Accounts page (a user whose bookmakers are all
+     * inactive has done the second step, but still needs one to bet at).
+     */
+    protected function setupStepWithoutBookmakers(User $user): SetupStep
+    {
+        return SetupProgress::of($user)->nextStep() === SetupStep::Preferences ? SetupStep::Preferences : SetupStep::Bookmaker;
     }
 
     protected function user(): User

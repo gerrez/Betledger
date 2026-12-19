@@ -43,6 +43,19 @@ class Index extends Component
     /** Whether the edited account's currency is fixed (shown read-only; save() checks again). */
     public bool $currencyLocked = false;
 
+    /** Whether to offer "Record your first bet": just after a user's first bookmaker is saved (8.8). */
+    public bool $offerFirstBet = false;
+
+    /**
+     * The setup card's "Add a bookmaker" (`?new=bookmaker`) opens the form straight away.
+     */
+    public function mount(): void
+    {
+        if (request()->query('new') === AccountType::Bookmaker->value) {
+            $this->create();
+        }
+    }
+
     /**
      * Open an empty form for a new account, a bookmaker unless the user picks another type.
      */
@@ -158,6 +171,8 @@ class Index extends Component
         ]);
 
         if ($editing === null) {
+            // Bets are only placed at bookmakers, so a first bookmaker means no bets yet.
+            $this->offerFirstBet = $validated['type'] === AccountType::Bookmaker->value && $this->user()->bookmakers()->holdingBets()->doesntExist();
             $this->user()->bookmakers()->create($validated);
         } else {
             $editing->update($validated);

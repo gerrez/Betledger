@@ -34,13 +34,13 @@ class OverviewPageTest extends TestCase
         $this->bet365 = Bookmaker::factory()->for($this->user)->inCurrency(Currency::Gbp, '1.17')->create(['name' => 'Bet365']);
     }
 
-    public function test_without_bets_the_page_invites_the_user_to_record_one(): void
+    public function test_without_bets_the_page_shows_the_setup_card(): void
     {
         $this->actingAs($this->user);
 
         $this->get(route('dashboard'))
             ->assertOk()
-            ->assertSee(['Overview', 'No bets yet', route('bets.create')])
+            ->assertSee(['Overview', 'Set up BetLedger', route('bets.create')])
             ->assertDontSee(['Profit this month', 'Open bets']);
     }
 

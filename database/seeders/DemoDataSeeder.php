@@ -36,6 +36,9 @@ class DemoDataSeeder extends Seeder
 
     public const OTHER_EMAIL = 'other@example.com';
 
+    /** An empty account, to try the setup card a new account sees on Home (8.8). */
+    public const NEW_EMAIL = 'new@example.com';
+
     public const PASSWORD = 'password';
 
     public function run(): void
@@ -47,17 +50,18 @@ class DemoDataSeeder extends Seeder
         }
 
         DB::transaction(function (): void {
-            User::query()->whereIn('email', [self::DEMO_EMAIL, self::OTHER_EMAIL])->delete();
+            User::query()->whereIn('email', [self::DEMO_EMAIL, self::OTHER_EMAIL, self::NEW_EMAIL])->delete();
 
             // Two time zones side by side: the demo account shows Danish local times.
             $this->seedDemoUser($this->createUser('Demo', self::DEMO_EMAIL, 'Europe/Copenhagen'));
             $this->seedOtherUser($this->createUser('Other User', self::OTHER_EMAIL, 'UTC'));
+            $this->createUser('New User', self::NEW_EMAIL, 'UTC', preferencesConfirmed: false);
         });
 
-        $this->command->info('Log in as '.self::DEMO_EMAIL.' (or '.self::OTHER_EMAIL.') with password "'.self::PASSWORD.'".');
+        $this->command->info('Log in as '.self::DEMO_EMAIL.' (or '.self::OTHER_EMAIL.', or '.self::NEW_EMAIL.' to see a new account) with password "'.self::PASSWORD.'".');
     }
 
-    private function createUser(string $name, string $email, string $timezone): User
+    private function createUser(string $name, string $email, string $timezone, bool $preferencesConfirmed = true): User
     {
         $user = new User;
         $user->forceFill([
@@ -67,6 +71,7 @@ class DemoDataSeeder extends Seeder
             'email_verified_at' => now(),
             'base_currency' => Currency::Eur,
             'timezone' => $timezone,
+            'preferences_confirmed_at' => $preferencesConfirmed ? now() : null,
         ])->save();
 
         return $user;

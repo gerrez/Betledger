@@ -694,7 +694,7 @@ screenshots at 375, 768 and 1280 px in the PR.
 
 ### First run
 
-- [ ] **8.8 First-run setup.** A new account gets EUR as its base currency without
+- [x] **8.8 First-run setup.** A new account gets EUR as its base currency without
       being asked, and the currency locks after the first bet. The empty states send a
       new user round in a loop (A1, A2).
       - Registration, or a first-run step, asks for the base currency and time zone.

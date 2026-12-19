@@ -77,6 +77,12 @@ class DemoDataSeederTest extends TestCase
         $this->assertSame(1, $other->bets()->count());
         $this->assertSame(2, $other->bankrollTransactions()->count());
         $this->assertSame(1, $other->bankrollTransfers()->count());
+
+        $new = User::query()->where('email', DemoDataSeeder::NEW_EMAIL)->sole();
+        $this->assertNull($new->preferences_confirmed_at);
+        $this->assertFalse($new->bookmakers()->exists());
+        $this->assertFalse($new->bets()->exists());
+        $this->assertNotNull($demo->preferences_confirmed_at);
     }
 
     public function test_running_it_again_starts_the_demo_accounts_over(): void
@@ -92,7 +98,7 @@ class DemoDataSeederTest extends TestCase
         $demo = User::query()->where('email', DemoDataSeeder::DEMO_EMAIL)->sole();
         $this->assertSame(3, $demo->tags()->count());
         $this->assertFalse($demo->markets()->where('name', 'Added while testing')->exists());
-        $this->assertSame(3, User::query()->count());
+        $this->assertSame(4, User::query()->count());
         $this->assertModelExists($someoneElse);
     }
 

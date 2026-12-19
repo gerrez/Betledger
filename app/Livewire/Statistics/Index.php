@@ -6,6 +6,7 @@ use App\Domain\BetStatus;
 use App\Domain\BetType;
 use App\Domain\Navigation\RememberedFilters;
 use App\Domain\Navigation\ReturnTo;
+use App\Domain\Setup\SetupProgress;
 use App\Domain\Statistics\BreakdownRow;
 use App\Domain\Statistics\BreakdownSort;
 use App\Domain\Statistics\Dimension;
@@ -204,11 +205,14 @@ class Index extends Component
         $totals = TotalsDisplay::fromTotals($calculator->totals($bets), $currency);
         $moreDimensions = array_values(array_filter(Dimension::cases(), fn (Dimension $option): bool => ! in_array($option, self::MAIN_DIMENSIONS, true)));
 
+        $hasBets = $bets !== [] || $user->bets()->exists();
+
         return view('livewire.statistics.index', [
             'dateFormat' => $user->date_format,
             'pageUrl' => $this->pageUrl(),
             'currency' => $currency,
-            'hasBets' => $bets !== [] || $user->bets()->exists(),
+            'hasBets' => $hasBets,
+            'setupStep' => $hasBets ? null : SetupProgress::of($user)->nextStep(),
             'hasMatchingBets' => $bets !== [],
             'isFiltered' => $this->isFiltered(),
             'ranges' => DateRange::cases(),

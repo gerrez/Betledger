@@ -64,6 +64,37 @@ final readonly class LocalTime
     }
 
     /**
+     * The zone a browser reports (`Intl.DateTimeFormat().resolvedOptions().timeZone`) as
+     * one of identifiers(), or null when it isn't one. Browsers use ICU's names, which
+     * keep some zones under their old IANA name.
+     */
+    public static function fromBrowser(string $timezone): ?string
+    {
+        $timezone = self::RENAMED_IN_IANA[$timezone] ?? $timezone;
+
+        return in_array($timezone, self::identifiers(), true) ? $timezone : null;
+    }
+
+    /**
+     * Old zone names that browsers still report, and the IANA name that replaced them.
+     */
+    private const RENAMED_IN_IANA = [
+        'America/Buenos_Aires' => 'America/Argentina/Buenos_Aires',
+        'America/Godthab' => 'America/Nuuk',
+        'America/Indianapolis' => 'America/Indiana/Indianapolis',
+        'America/Louisville' => 'America/Kentucky/Louisville',
+        'Asia/Calcutta' => 'Asia/Kolkata',
+        'Asia/Katmandu' => 'Asia/Kathmandu',
+        'Asia/Rangoon' => 'Asia/Yangon',
+        'Asia/Saigon' => 'Asia/Ho_Chi_Minh',
+        'Atlantic/Faeroe' => 'Atlantic/Faroe',
+        'Europe/Kiev' => 'Europe/Kyiv',
+        'Pacific/Enderbury' => 'Pacific/Kanton',
+        'Pacific/Ponape' => 'Pacific/Pohnpei',
+        'Pacific/Truk' => 'Pacific/Chuuk',
+    ];
+
+    /**
      * A zone name for people: "America/Argentina/Buenos_Aires" reads
      * "America/Argentina/Buenos Aires".
      */

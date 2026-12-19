@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Laravel\Sanctum\HasApiTokens;
@@ -21,6 +22,7 @@ use LogicException;
  * @property Currency $base_currency
  * @property string $timezone an IANA time zone name (LocalTime::identifiers()); stored times stay UTC
  * @property DateFormat $date_format how numeric dates are shown and typed
+ * @property Carbon|null $preferences_confirmed_at when the user confirmed base currency and time zone (Home setup card, 8.8)
  */
 class User extends Authenticatable // implements MustVerifyEmail
 {
@@ -72,6 +74,7 @@ class User extends Authenticatable // implements MustVerifyEmail
             'password' => 'hashed',
             'base_currency' => Currency::class,
             'date_format' => DateFormat::class,
+            'preferences_confirmed_at' => 'datetime',
         ];
     }
 
@@ -197,6 +200,18 @@ class User extends Authenticatable // implements MustVerifyEmail
                 ->where('currency', $currency)
                 ->update(['exchange_rate' => ExchangeRate::SAME_CURRENCY]);
         });
+    }
+
+    /**
+     * Mark the base currency and time zone as chosen by the user, which ticks the first
+     * step of the Home setup card. The first confirmation is the one kept.
+     */
+    public function confirmPreferences(): void
+    {
+        if ($this->preferences_confirmed_at === null) {
+            $this->preferences_confirmed_at = now();
+            $this->save();
+        }
     }
 
     /**

@@ -82,6 +82,24 @@ class CreateUserCommandTest extends TestCase
         $this->assertDatabaseCount('users', 0);
     }
 
+    public function test_the_base_currency_can_be_chosen_and_still_needs_confirming_on_home(): void
+    {
+        $this->createUser(['--currency' => 'DKK'])->assertSuccessful();
+
+        $user = User::sole();
+        $this->assertSame(Currency::Dkk, $user->base_currency);
+        $this->assertNull($user->preferences_confirmed_at);
+    }
+
+    public function test_an_unknown_currency_is_refused(): void
+    {
+        $this->createUser(['--currency' => 'XYZ'])
+            ->expectsOutput('The selected currency is invalid.')
+            ->assertFailed();
+
+        $this->assertDatabaseCount('users', 0);
+    }
+
     /**
      * Runs the command, typing the password and then the confirmation.
      *

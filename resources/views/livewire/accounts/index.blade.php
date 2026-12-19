@@ -5,6 +5,16 @@
         <flux:button variant="primary" icon="plus" wire:click="create" class="shrink-0">Add</flux:button>
     </div>
 
+    @if ($offerFirstBet)
+        <flux:callout variant="success" icon="check-circle" class="mb-5" heading="Bookmaker added">
+            <flux:callout.text>Next, record a bet you placed there.</flux:callout.text>
+
+            <x-slot name="actions">
+                <flux:button :href="route('bets.create')" wire:navigate variant="primary" size="sm" icon="plus">Record your first bet</flux:button>
+            </x-slot>
+        </flux:callout>
+    @endif
+
     @if ($groups === [])
         <section class="rounded-[20px] border border-line bg-surface p-5">
             <p class="text-[15px] font-medium">No accounts yet</p>

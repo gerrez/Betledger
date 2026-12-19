@@ -6,6 +6,8 @@
             @endforeach
         </flux:radio.group>
 
+        <flux:error name="date_format" />
+
         <div class="flex items-center gap-4">
             <flux:button variant="primary" type="submit">{{ __('Save') }}</flux:button>
 

@@ -34,8 +34,10 @@
                             @else
                                 <form
                                     wire:submit="confirmPreferences"
-                                    x-data
-                                    x-init="$wire.suggestTimezone(Intl.DateTimeFormat().resolvedOptions().timeZone ?? '')"
+                                    @if ($suggestsTimezone)
+                                        x-data
+                                        x-init="$wire.suggestTimezone(Intl.DateTimeFormat().resolvedOptions().timeZone ?? '')"
+                                    @endif
                                     class="mt-2 flex max-w-md flex-col gap-4"
                                 >
                                     <p class="text-sm text-muted">Statistics are shown in your base currency. It can’t be changed once you have recorded a bet.</p>

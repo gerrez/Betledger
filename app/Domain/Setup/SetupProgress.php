@@ -34,7 +34,8 @@ final readonly class SetupProgress
     public function isDone(SetupStep $step): bool
     {
         return match ($step) {
-            SetupStep::Preferences => $this->preferencesConfirmed,
+            // Once setup is complete the first step no longer asks for anything.
+            SetupStep::Preferences => $this->preferencesConfirmed || $this->isComplete(),
             SetupStep::Bookmaker => $this->hasBookmaker,
             SetupStep::FirstBet => $this->hasBet,
         };
@@ -46,10 +47,6 @@ final readonly class SetupProgress
      */
     public function nextStep(): ?SetupStep
     {
-        if ($this->isComplete()) {
-            return null;
-        }
-
         foreach (SetupStep::cases() as $step) {
             if (! $this->isDone($step)) {
                 return $step;

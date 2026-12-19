@@ -6,7 +6,7 @@ use App\Domain\Currency;
 use App\Domain\LocalTime;
 use App\Domain\Setup\SetupProgress;
 use App\Domain\Setup\SetupStep;
-use App\Livewire\Settings\BaseCurrency;
+use App\Livewire\Concerns\ValidatesPreferences;
 use App\Models\User;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Auth;
@@ -19,6 +19,11 @@ use Livewire\Component;
  */
 class SetupCard extends Component
 {
+    use ValidatesPreferences;
+
+    /** The zone a new account starts with; the browser's zone may replace it. */
+    private const DEFAULT_TIMEZONE = 'UTC';
+
     public string $currency = '';
 
     public string $timezone = '';
@@ -39,7 +44,7 @@ class SetupCard extends Component
     {
         $suggestion = LocalTime::fromBrowser($timezone);
 
-        if ($suggestion !== null && $this->timezone === 'UTC' && $this->user()->preferences_confirmed_at === null) {
+        if ($suggestion !== null && $this->timezone === self::DEFAULT_TIMEZONE && $this->user()->preferences_confirmed_at === null) {
             $this->timezone = $suggestion;
         }
     }
@@ -50,11 +55,9 @@ class SetupCard extends Component
     public function confirmPreferences(): void
     {
         $user = $this->user();
+        [$timezoneRules, $timezoneMessages] = $this->timezoneValidation('timezone');
 
-        $validated = $this->validate(
-            ['currency' => BaseCurrency::currencyRules($user), 'timezone' => BaseCurrency::timezoneRules()],
-            BaseCurrency::timezoneMessages('timezone'),
-        );
+        $validated = $this->validate(['currency' => $this->currencyRules($user), ...$timezoneRules], $timezoneMessages);
 
         $user->changeBaseCurrency(Currency::from($validated['currency']));
         $user->timezone = $validated['timezone'];
@@ -67,6 +70,7 @@ class SetupCard extends Component
         $user = $this->user();
         $progress = SetupProgress::of($user);
         $nextStep = $progress->nextStep();
+        $preferencesOpen = ! $progress->isDone(SetupStep::Preferences);
 
         return view('livewire.overview.setup-card', [
             'steps' => array_map(fn (SetupStep $step): array => [
@@ -75,7 +79,9 @@ class SetupCard extends Component
                 'current' => $step === $nextStep,
             ], SetupStep::cases()),
             'currencies' => Currency::cases(),
-            'timezones' => BaseCurrency::timezoneOptions(),
+            // The ~420 zones are only needed while the form is shown.
+            'timezones' => $preferencesOpen ? LocalTime::options() : [],
+            'suggestsTimezone' => $preferencesOpen && $this->timezone === self::DEFAULT_TIMEZONE,
             'preferencesSummary' => $user->base_currency->value.' · '.LocalTime::label($user->timezone),
             'canChangeCurrency' => $user->canChangeBaseCurrency(),
         ]);

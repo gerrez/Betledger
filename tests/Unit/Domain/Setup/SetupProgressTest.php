@@ -38,5 +38,6 @@ class SetupProgressTest extends TestCase
         $this->assertTrue($progress->isDone(SetupStep::Preferences));
         $this->assertFalse($progress->isDone(SetupStep::Bookmaker));
         $this->assertTrue($progress->isDone(SetupStep::FirstBet));
+        $this->assertTrue((new SetupProgress(false, true, true))->isDone(SetupStep::Preferences), 'complete without confirming');
     }
 }

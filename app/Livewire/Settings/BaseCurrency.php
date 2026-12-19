@@ -4,11 +4,9 @@ namespace App\Livewire\Settings;
 
 use App\Domain\Currency;
 use App\Domain\LocalTime;
-use App\Models\User;
-use Closure;
+use App\Livewire\Concerns\ValidatesPreferences;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Validation\Rule;
 use Livewire\Component;
 
 /**
@@ -18,59 +16,11 @@ use Livewire\Component;
  */
 class BaseCurrency extends Component
 {
+    use ValidatesPreferences;
+
     public string $base_currency = '';
 
     public string $timezone = '';
-
-    /**
-     * The rules for a base currency the user may choose: any supported one while they have
-     * no bets, otherwise only the one they have.
-     *
-     * @return list<mixed>
-     */
-    public static function currencyRules(User $user): array
-    {
-        return [
-            'required',
-            Rule::enum(Currency::class),
-            function (string $attribute, string $value, Closure $fail) use ($user): void {
-                if ($value !== $user->base_currency->value && ! $user->canChangeBaseCurrency()) {
-                    $fail('The base currency can’t be changed once you have recorded bets.');
-                }
-            },
-        ];
-    }
-
-    /**
-     * @return list<string>
-     */
-    public static function timezoneRules(): array
-    {
-        return ['required', 'string', 'timezone:all'];
-    }
-
-    /**
-     * The messages for timezoneRules() on the given field.
-     *
-     * @return array<string, string>
-     */
-    public static function timezoneMessages(string $field): array
-    {
-        return [
-            "{$field}.required" => 'Choose a time zone.',
-            'timezone' => 'Choose a time zone from the list.',
-        ];
-    }
-
-    /**
-     * The time zones to choose from, labelled with spaces for underscores.
-     *
-     * @return list<array{value: string, label: string}>
-     */
-    public static function timezoneOptions(): array
-    {
-        return array_map(fn (string $timezone): array => ['value' => $timezone, 'label' => LocalTime::label($timezone)], LocalTime::identifiers());
-    }
 
     /**
      * Mount the component.
@@ -90,7 +40,7 @@ class BaseCurrency extends Component
     {
         $user = Auth::user();
 
-        $validated = $this->validate(['base_currency' => self::currencyRules($user)]);
+        $validated = $this->validate(['base_currency' => $this->currencyRules($user)]);
 
         $user->changeBaseCurrency(Currency::from($validated['base_currency']));
         $user->confirmPreferences();
@@ -104,10 +54,7 @@ class BaseCurrency extends Component
      */
     public function updateTimezone(): void
     {
-        $validated = $this->validate(
-            ['timezone' => self::timezoneRules()],
-            self::timezoneMessages('timezone'),
-        );
+        $validated = $this->validate(...$this->timezoneValidation('timezone'));
 
         $user = Auth::user();
         $user->timezone = $validated['timezone'];
@@ -122,7 +69,7 @@ class BaseCurrency extends Component
         return view('livewire.settings.base-currency', [
             'currencies' => Currency::cases(),
             'canChange' => Auth::user()->canChangeBaseCurrency(),
-            'timezones' => self::timezoneOptions(),
+            'timezones' => LocalTime::options(),
         ]);
     }
 }

@@ -1,6 +1,6 @@
 <section aria-labelledby="setup-heading" class="rounded-[20px] border border-line bg-surface p-5">
     <h2 id="setup-heading" class="text-[17px] font-semibold">Set up BetLedger</h2>
-    <p class="mt-1 text-sm text-muted">Three steps, then your month at a glance shows up here.</p>
+    <p class="mt-1 text-sm text-muted">Three quick steps and you’re ready to record your bets.</p>
 
     <ol class="mt-4 flex flex-col gap-4">
         @foreach ($steps as ['step' => $step, 'done' => $done, 'current' => $current])

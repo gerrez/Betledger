@@ -122,7 +122,14 @@
                 @endif
             </div>
 
-            @if ($isNarrowed && $cards->isNotEmpty())
+            @if ($summary !== null)
+                <p class="text-[13px] text-muted" aria-live="polite">
+                    <span class="whitespace-nowrap">{{ $summary['count'] }}</span>
+                    <span class="whitespace-nowrap">· turnover <x-money :amount="$summary['totals']->turnover" /></span>
+                    <span class="whitespace-nowrap">· profit <x-money :amount="$summary['totals']->profit" class="font-semibold" /></span>
+                    <span class="whitespace-nowrap">· ROI <span @class(['tabular-nums', 'text-profit' => $summary['totals']->roiTone === 'profit', 'text-loss' => $summary['totals']->roiTone === 'loss'])>{{ $summary['totals']->roi }}</span></span>
+                </p>
+            @elseif ($isNarrowed && $cards->isNotEmpty())
                 <p class="text-[13px] text-muted" aria-live="polite">{{ $matchCount }}</p>
             @endif
 
@@ -206,9 +213,14 @@
                                     <span class="text-[13px] text-muted">{{ $card->meta }}</span>
                                 </div>
 
-                                <div class="flex shrink-0 flex-col items-end gap-0.5">
-                                    <x-money :amount="$card->stake" class="text-base font-semibold" />
-                                    <span class="text-[13px] text-muted">@ {{ $card->totalOdds }}</span>
+                                <div class="flex shrink-0 flex-col items-end gap-0.5 text-right">
+                                    @if ($card->leadsWithProfit)
+                                        <span><span class="sr-only">Profit </span><x-money :amount="$card->result['profit']" class="text-base font-semibold" /></span>
+                                        <span class="text-[13px] whitespace-nowrap text-muted">{{ $card->stake->text }} @ {{ $card->totalOdds }}</span>
+                                    @else
+                                        <x-money :amount="$card->stake" class="text-base font-semibold" />
+                                        <span class="text-[13px] text-muted">@ {{ $card->totalOdds }}</span>
+                                    @endif
                                 </div>
                             </{{ $selecting ? 'div' : 'a' }}>
                         </div>
@@ -275,7 +287,17 @@
                             </div>
                         @endif
 
-                        @if ($card->result !== null)
+                        @if ($card->leadsWithProfit)
+                            <div class="flex items-center gap-2">
+                                <span @class([
+                                    'rounded-full px-2.5 py-1 text-xs font-semibold',
+                                    'bg-profit-soft text-profit' => $card->result['profit']->tone === 'profit',
+                                    'bg-loss-soft text-loss' => $card->result['profit']->tone === 'loss',
+                                    'bg-canvas text-ink' => $card->result['profit']->tone === 'even',
+                                ])>{{ $card->result['chip'] }}</span>
+                                <span class="text-[13px] text-muted">Payout {{ $card->result['payout'] }}</span>
+                            </div>
+                        @elseif ($card->result !== null)
                             <div @class([
                                 'flex items-center gap-3 rounded-xl px-3 py-2.5',
                                 'bg-profit-soft text-profit' => $card->result['profit']->tone === 'profit',

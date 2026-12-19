@@ -109,8 +109,8 @@ class InlineSettleTest extends TestCase
 
         Livewire::withQueryParams(['status' => 'all'])
             ->test(Index::class)
-            ->assertSee(['Settled earlier', 'Settled: Won', '2-fold accumulator'])
-            ->assertDontSee(['How did it go?', 'Settle the', 'Undo']);
+            ->assertSee(['Settled earlier', 'Won', 'Payout', '2-fold accumulator'])
+            ->assertDontSee(['How did it go?', 'Settle the', 'Undo', 'Settled:']);
     }
 
     public function test_a_new_tab_filter_order_or_page_lets_settled_bets_go_and_forgets_undo(): void
@@ -124,8 +124,8 @@ class InlineSettleTest extends TestCase
             ->assertSee('No open bets')
             ->assertDontSee('Arsenal v Chelsea')
             ->set('status', 'settled')
-            ->assertSee(['Arsenal v Chelsea', 'Settled: Won'])
-            ->assertDontSee('Undo')
+            ->assertSee(['Arsenal v Chelsea', 'Won', 'Payout'])
+            ->assertDontSee(['Undo', 'Settled: Won'])
             ->assertSet('undoable', [])
             ->assertSet('pinned', []);
     }

@@ -683,7 +683,7 @@ screenshots at 375, 768 and 1280 px in the PR.
       preview, Bankroll and Accounts, Deleted bets and the import preview. The bankroll
       transaction's Amount field gets the account's currency as a suffix, updated when
       the account changes (G4).
-- [ ] **8.7 Settled bets lead with profit, and lists have totals.** On a settled card the
+- [x] **8.7 Settled bets lead with profit, and lists have totals.** On a settled card the
       profit is a small line inside a large coloured block, and a filtered list has no
       total (D3, D4).
       - Settled cards show the signed profit as the main number, with a small result

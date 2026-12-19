@@ -21,10 +21,11 @@ final readonly class BetCard
 {
     /**
      * @param  list<array{pick: string, event: string, odds: string, status: string, tone: 'won'|'lost'|'void'|'pending'}>  $legs
-     * @param  array{label: string, payout: string, profit: Amount}|null  $result  null while the bet is open
+     * @param  array{label: string, chip: string, payout: string, profit: Amount}|null  $result  null while the bet is open; label is the large block's heading, chip the small result chip's
      * @param  array{selection: int, prompt: string}|null  $settle  the pending selection an open bet offers result buttons for
      * @param  string|null  $lastResult  the undoable result of a selection that left the bet open
      * @param  bool  $canUndo  whether the card offers to undo the latest result set from the bets list
+     * @param  bool  $leadsWithProfit  whether the card shows the signed profit as its main number with a result chip: a settled bet, unless it was just settled and can be undone, when the large result block shows instead
      */
     private function __construct(
         public int $id,
@@ -39,6 +40,7 @@ final readonly class BetCard
         public ?array $settle,
         public ?string $lastResult,
         public bool $canUndo,
+        public bool $leadsWithProfit,
     ) {}
 
     /**
@@ -64,6 +66,7 @@ final readonly class BetCard
                     ? 'placed '.self::formatTime($localTime->toLocal($bet->placed_at), $now)
                     : self::formatTime($localTime->toLocal($first->event_starts_at), $now),
             ];
+        $result = self::result($bet, $baseCurrency, $undoable);
 
         return new self(
             id: $bet->id,
@@ -74,10 +77,11 @@ final readonly class BetCard
             isFreeBet: $bet->is_free_bet,
             isAccumulator: $isAccumulator,
             legs: array_values($selections->map(fn (Selection $selection): array => self::leg($selection, $localTime, $now))->all()),
-            result: self::result($bet, $baseCurrency, $undoable),
+            result: $result,
             settle: self::settle($bet),
             lastResult: $undoable !== null && ! $bet->isSettled() ? $undoable->pick.': '.$undoable->result?->label() : null,
             canUndo: $undoable !== null,
+            leadsWithProfit: $result !== null && $undoable === null,
         );
     }
 
@@ -127,7 +131,7 @@ final readonly class BetCard
     }
 
     /**
-     * @return array{label: string, payout: string, profit: Amount}|null
+     * @return array{label: string, chip: string, payout: string, profit: Amount}|null
      */
     private static function result(Bet $bet, Currency $baseCurrency, ?Selection $undoable): ?array
     {
@@ -135,8 +139,11 @@ final readonly class BetCard
             return null;
         }
 
+        $cashedOut = $bet->isCashedOut() ? 'Cashed out' : null;
+
         return [
-            'label' => $bet->isCashedOut() ? 'Cashed out' : self::settledLabel($bet->selections, $undoable?->result),
+            'label' => $cashedOut ?? self::settledLabel($bet->selections, $undoable?->result),
+            'chip' => $cashedOut ?? self::resultChip($bet->selections, $bet->profit),
             'payout' => Money::format($bet->payout, $bet->currency),
             'profit' => Amount::withBase($bet->profit, $bet->currency, $bet->exchange_rate, $baseCurrency, signed: true),
         ];
@@ -163,6 +170,26 @@ final readonly class BetCard
         $leg = $selections->contains(fn (Selection $selection): bool => $selection->result === null) ? 'Leg' : 'Final leg';
 
         return $leg.' '.mb_strtolower($undoable->label()).' · bet settled';
+    }
+
+    /**
+     * The result chip of a settled bet: a single's result ("½ Won"). An accumulator is
+     * "Won" when it made a profit, "Void" when every selection was void, else "Lost" (a
+     * loss, or a free bet that came back with nothing).
+     *
+     * @param  Collection<int, Selection>  $selections
+     */
+    private static function resultChip(Collection $selections, int $profit): string
+    {
+        if ($selections->count() === 1) {
+            return $selections->firstOrFail()->result?->label() ?? 'Settled';
+        }
+
+        return match (true) {
+            $profit > 0 => SelectionResult::Won->label(),
+            $selections->every(fn (Selection $selection): bool => $selection->result === SelectionResult::Void) => SelectionResult::Void->label(),
+            default => SelectionResult::Lost->label(),
+        };
     }
 
     /**

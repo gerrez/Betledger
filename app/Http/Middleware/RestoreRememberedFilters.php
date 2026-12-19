@@ -25,6 +25,9 @@ class RestoreRememberedFilters
             $query = $this->remembered->recall($user, $page);
 
             if ($query !== []) {
+                // Keep what the previous page flashed (the feedback banner) for the page redirected to.
+                $request->session()->reflash();
+
                 return redirect()->to($request->url().'?'.http_build_query($query));
             }
         }

@@ -21,8 +21,7 @@
         </section>
     @else
         <form wire:submit="save" class="flex flex-col gap-3">
-            {{-- Only the New bet form (App\Livewire\Bets\Create) reports a save. --}}
-            <x-feedback-banner :feedback="$feedback ?? null" />
+            <x-feedback-banner :feedback="$feedback" />
 
             @if ($settlement !== null)
                 <section class="flex flex-col gap-1 rounded-[18px] border border-line bg-surface p-4 text-sm">

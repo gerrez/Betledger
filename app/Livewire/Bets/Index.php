@@ -32,7 +32,6 @@ use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
-use Illuminate\Support\Str;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\Title;
 use Livewire\Attributes\Url;
@@ -396,7 +395,7 @@ class Index extends Component
         $changed = $actions->addTag($user, $tag, $this->selectedIds($user));
 
         Flux::modal('bulk-tag')->close();
-        $this->finishBulkAction(Feedback::plain("Tag {$tag->name} added to ".self::betCount($changed).'.'));
+        $this->finishBulkAction(Feedback::plain("Tag {$tag->name} added to ".Feedback::betCount($changed).'.'));
     }
 
     /**
@@ -414,7 +413,7 @@ class Index extends Component
         $changed = $actions->removeTag($user, $tag, $this->selectedIds($user));
 
         Flux::modal('bulk-tag')->close();
-        $this->finishBulkAction(Feedback::plain("Tag {$tag->name} removed from ".self::betCount($changed).'.'));
+        $this->finishBulkAction(Feedback::plain("Tag {$tag->name} removed from ".Feedback::betCount($changed).'.'));
     }
 
     public function render(RememberedFilters $remembered, StatisticsQuery $statistics, StatisticsCalculator $calculator): View
@@ -452,7 +451,7 @@ class Index extends Component
             'hasBets' => $user->bets()->exists(),
             'chips' => $chips,
             'isNarrowed' => $isSearching || $isFiltered,
-            'matchCount' => self::betCount($bets->total()),
+            'matchCount' => Feedback::betCount($bets->total()),
             'summary' => $this->summary($user, $tab, $bets->total(), $statistics, $calculator),
             'emptyMessage' => match ($tab) {
                 BetListTab::Open => 'No open bets',
@@ -480,11 +479,11 @@ class Index extends Component
             'types' => self::typeLabels(),
             'importBatches' => array_map(fn (ImportBatch $batch): array => [
                 'id' => $batch->id,
-                'label' => $localTime->toLocal($batch->importedAt)->format('j M Y H:i').' · '.self::betCount($batch->betCount),
+                'label' => $localTime->toLocal($batch->importedAt)->format('j M Y H:i').' · '.Feedback::betCount($batch->betCount),
             ], $importBatches),
             'tickedIds' => $tickedIds,
             'hasSelection' => $this->selectsAllMatching || $tickedCount > 0,
-            'selectedCount' => self::betCount($this->selectsAllMatching ? $bets->total() : $tickedCount),
+            'selectedCount' => Feedback::betCount($this->selectsAllMatching ? $bets->total() : $tickedCount),
             'matchingTotal' => $bets->total(),
         ]);
     }
@@ -582,8 +581,8 @@ class Index extends Component
 
         return [
             'count' => $tab === BetListTab::All && $totals->settledBets !== $matching
-                ? self::betCount($matching).", {$totals->settledBets} settled"
-                : self::betCount($totals->settledBets),
+                ? Feedback::betCount($matching).", {$totals->settledBets} settled"
+                : Feedback::betCount($totals->settledBets),
             'totals' => $totals,
         ];
     }
@@ -837,14 +836,6 @@ class Index extends Component
     }
 
     /**
-     * "1 bet", "12 bets".
-     */
-    private static function betCount(int $count): string
-    {
-        return $count.' '.Str::plural('bet', $count);
-    }
-
-    /**
      * @return array<string, string>
      */
     private static function typeLabels(): array
@@ -910,7 +901,7 @@ class Index extends Component
         };
     }
 
-    private function user(): User
+    protected function user(): User
     {
         $user = Auth::user();
 

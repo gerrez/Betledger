@@ -36,15 +36,25 @@ final class BulkBetActions
         return DB::transaction(function () use ($user, $betIds): array {
             $deleted = [];
 
-            $this->eachChunk($betIds, function (array $chunk) use ($user, &$deleted): int {
-                $ids = array_values(array_map(intval(...), $this->bets($user, $chunk)->pluck('id')->all()));
-                $deleted = [...$deleted, ...$ids];
-
-                return (int) $this->bets($user, $ids)->delete();
-            });
+            foreach (array_chunk(array_values(array_unique($betIds)), self::CHUNK_SIZE) as $chunk) {
+                $ids = array_map(intval(...), $this->bets($user, $chunk)->pluck('id')->all());
+                $this->bets($user, $ids)->delete();
+                array_push($deleted, ...$ids);
+            }
 
             return $deleted;
         });
+    }
+
+    /**
+     * Delete every bet of one of the user's imports (`bets.import_batch`), as delete()
+     * does, returning their ids.
+     *
+     * @return list<int>
+     */
+    public function deleteImport(User $user, string $batch): array
+    {
+        return $this->delete($user, array_map(intval(...), $user->bets()->where('import_batch', $batch)->pluck('id')->all()));
     }
 
     /**

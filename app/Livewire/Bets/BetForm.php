@@ -18,6 +18,7 @@ use App\Domain\Settlement\Leg;
 use App\Domain\Settlement\SelectionResult;
 use App\Domain\Settlement\SettlementCalculator;
 use App\Domain\TimeOfDay;
+use App\Livewire\Concerns\OffersUndo;
 use App\Models\Bet;
 use App\Models\Bookmaker;
 use App\Models\Selection;
@@ -42,6 +43,8 @@ use Livewire\Component;
  */
 abstract class BetForm extends Component
 {
+    use OffersUndo;
+
     /** The most selections an accumulator may have. */
     public const MAX_SELECTIONS = 20;
 

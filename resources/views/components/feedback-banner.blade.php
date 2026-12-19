@@ -8,24 +8,22 @@
 
 @if ($feedback !== null)
     <x-banner role="status" :message="$feedback->message" :note="$feedback->note" {{ $attributes }}>
-        @if ($feedback->viewUrl !== null || $feedback->undo !== null)
-            <x-slot:actions>
-                @if ($feedback->viewUrl !== null)
-                    <x-banner.action :href="$feedback->viewUrl">View</x-banner.action>
-                @endif
+        <x-slot:actions>
+            @if ($feedback->viewUrl !== null)
+                <x-banner.action :href="$feedback->viewUrl">View</x-banner.action>
+            @endif
 
-                @if ($feedback->confirm !== null)
-                    <x-banner.action
-                        wire:click="undoFeedback"
-                        data-confirm="You can restore them from Settings → Deleted bets for {{ \App\Models\Bet::DAYS_KEPT_DELETED }} days."
-                        data-confirm-title="Delete {{ $feedback->confirm }}?"
-                        data-confirm-button="Delete {{ $feedback->confirm }}"
-                        data-confirm-danger
-                    >Undo this import</x-banner.action>
-                @elseif ($feedback->undo !== null)
-                    <x-banner.action wire:click="undoFeedback">Undo</x-banner.action>
-                @endif
-            </x-slot:actions>
-        @endif
+            @if ($feedback->undo === \App\Livewire\Bets\Feedback::DELETE_IMPORT)
+                <x-banner.action
+                    wire:click="undoFeedback"
+                    data-confirm="You can restore them from Settings → Deleted bets for {{ \App\Models\Bet::DAYS_KEPT_DELETED }} days."
+                    data-confirm-title="Delete {{ \App\Livewire\Bets\Feedback::betCount($feedback->count) }}?"
+                    data-confirm-button="Delete {{ \App\Livewire\Bets\Feedback::betCount($feedback->count) }}"
+                    data-confirm-danger
+                >Undo this import</x-banner.action>
+            @elseif ($feedback->undo !== null)
+                <x-banner.action wire:click="undoFeedback">Undo</x-banner.action>
+            @endif
+        </x-slot:actions>
     </x-banner>
 @endif

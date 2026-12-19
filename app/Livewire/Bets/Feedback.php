@@ -28,7 +28,7 @@ final readonly class Feedback implements Wireable
     /**
      * @param  self::RESTORE|self::DELETE|self::DELETE_IMPORT|null  $undo  what Undo does, if anything
      * @param  list<int>  $betIds  the bets Undo restores or deletes
-     * @param  string|null  $confirm  what the confirmation before Undo names ("16 bets"); null for none
+     * @param  int  $count  how many bets the import has, for the confirmation before Undo
      */
     private function __construct(
         public string $message,
@@ -37,7 +37,7 @@ final readonly class Feedback implements Wireable
         public ?string $undo = null,
         public array $betIds = [],
         public ?string $importBatch = null,
-        public ?string $confirm = null,
+        public int $count = 0,
     ) {}
 
     /**
@@ -62,7 +62,7 @@ final readonly class Feedback implements Wireable
         }
 
         return new self(
-            message: $count === 1 ? 'Bet deleted.' : "{$count} bets deleted.",
+            message: $count === 1 ? 'Bet deleted.' : self::betCount($count).' deleted.',
             note: ($count === 1 ? 'It stays' : 'They stay').' in Settings → Deleted bets for '.Bet::DAYS_KEPT_DELETED.' days.',
             undo: self::RESTORE,
             betIds: $betIds,
@@ -77,7 +77,7 @@ final readonly class Feedback implements Wireable
         return new self(match ($count) {
             0 => 'Nothing was restored.',
             1 => 'Bet restored.',
-            default => "{$count} bets restored.",
+            default => self::betCount($count).' restored.',
         });
     }
 
@@ -106,13 +106,20 @@ final readonly class Feedback implements Wireable
     public static function imported(string $batch, int $count, ?string $note = null): self
     {
         return new self(
-            message: 'Imported '.$count.' '.Str::plural('bet', $count).'.',
+            message: 'Imported '.self::betCount($count).'.',
             note: $note,
             undo: self::DELETE_IMPORT,
-            betIds: [],
             importBatch: $batch,
-            confirm: $count.' '.Str::plural('bet', $count),
+            count: $count,
         );
+    }
+
+    /**
+     * "1 bet", "12 bets".
+     */
+    public static function betCount(int $count): string
+    {
+        return $count.' '.Str::plural('bet', $count);
     }
 
     /**
@@ -134,26 +141,18 @@ final readonly class Feedback implements Wireable
     }
 
     /**
-     * @return array{message: string, note: ?string, viewUrl: ?string, undo: ?string, betIds: list<int>, importBatch: ?string, confirm: ?string}
+     * @return array<string, mixed>
      */
     public function toLivewire(): array
     {
-        return [
-            'message' => $this->message,
-            'note' => $this->note,
-            'viewUrl' => $this->viewUrl,
-            'undo' => $this->undo,
-            'betIds' => $this->betIds,
-            'importBatch' => $this->importBatch,
-            'confirm' => $this->confirm,
-        ];
+        return get_object_vars($this);
     }
 
     /**
-     * @param  array{message: string, note: ?string, viewUrl: ?string, undo: self::RESTORE|self::DELETE|self::DELETE_IMPORT|null, betIds: list<int>, importBatch: ?string, confirm: ?string}  $value
+     * @param  array{message: string, note: ?string, viewUrl: ?string, undo: self::RESTORE|self::DELETE|self::DELETE_IMPORT|null, betIds: list<int>, importBatch: ?string, count: int}  $value
      */
     public static function fromLivewire($value): self
     {
-        return new self($value['message'], $value['note'], $value['viewUrl'], $value['undo'], $value['betIds'], $value['importBatch'], $value['confirm']);
+        return new self(...$value);
     }
 }

@@ -18,9 +18,7 @@
         >Edit</a>
     </header>
 
-    @if (session('status'))
-        <x-banner role="status" :message="session('status')" />
-    @endif
+    <x-feedback-banner :feedback="$feedback" />
 
     <section class="flex flex-col gap-2 rounded-[20px] bg-surface p-5 shadow-[0_1px_2px_rgba(22,21,31,0.04),0_6px_20px_rgba(22,21,31,0.05)] dark:border dark:border-line">
         <div class="flex flex-wrap gap-2">

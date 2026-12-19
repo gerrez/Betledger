@@ -5,7 +5,6 @@ namespace App\Livewire\Concerns;
 use App\Domain\Bets\BulkBetActions;
 use App\Livewire\Bets\Feedback;
 use App\Models\User;
-use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Locked;
 
 /**
@@ -36,17 +35,12 @@ trait OffersUndo
             return;
         }
 
-        $user = Auth::user();
-
-        abort_unless($user instanceof User, 403);
+        $user = $this->user();
 
         $this->feedback = match ($feedback->undo) {
             Feedback::RESTORE => Feedback::restored($actions->restore($user, $feedback->betIds)),
             Feedback::DELETE => Feedback::deleted($actions->delete($user, $feedback->betIds)),
-            Feedback::DELETE_IMPORT => Feedback::deleted($actions->delete(
-                $user,
-                array_values(array_map(intval(...), $user->bets()->where('import_batch', $feedback->importBatch)->pluck('id')->all())),
-            )),
+            Feedback::DELETE_IMPORT => Feedback::deleted($actions->deleteImport($user, $feedback->importBatch ?? '')),
         };
 
         $this->afterUndo();
@@ -56,4 +50,6 @@ trait OffersUndo
      * Bring the page up to date after an Undo, which may have deleted or restored bets.
      */
     protected function afterUndo(): void {}
+
+    abstract protected function user(): User;
 }

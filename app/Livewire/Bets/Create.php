@@ -3,7 +3,6 @@
 namespace App\Livewire\Bets;
 
 use App\Domain\Bets\RecordBet;
-use App\Livewire\Concerns\OffersUndo;
 use App\Models\Bet;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Facades\Gate;
@@ -15,8 +14,6 @@ use Livewire\Attributes\Title;
 #[Title('New bet')]
 class Create extends BetForm
 {
-    use OffersUndo;
-
     /**
      * Start from a copy of the bet in `?from`, else from the bookmaker and sport of the
      * user's latest bet. The form holds no placed time: see `placedAt()`.

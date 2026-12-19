@@ -546,7 +546,7 @@ class Index extends Component
         return ctype_digit($value) ? (int) $value : null;
     }
 
-    private function user(): User
+    protected function user(): User
     {
         $user = Auth::user();
 

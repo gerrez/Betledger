@@ -380,8 +380,8 @@
 
                 <div class="flex flex-col gap-2">
                     <div class="grid grid-cols-2 gap-3">
-                        <flux:input type="date" wire:model.live="from" label="From" :max="$to !== '' ? $to : null" />
-                        <flux:input type="date" wire:model.live="to" label="To" :min="$from !== '' ? $from : null" />
+                        <x-date-input wire:model.change.live="fromTyped" label="From" :format="$dateFormat" :max="$to !== '' ? $to : null" />
+                        <x-date-input wire:model.change.live="toTyped" label="To" :format="$dateFormat" :min="$from !== '' ? $from : null" />
                     </div>
                     <p class="text-xs text-muted">Settled bets count on the date of their event, open bets on the day they were placed.</p>
                 </div>

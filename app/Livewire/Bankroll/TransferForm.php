@@ -42,18 +42,18 @@ class TransferForm extends Form
         $this->to_id = '';
         $this->amount_out = '';
         $this->amount_in = '';
-        $this->occurred_on = $user->localTime()->today()->toDateString();
+        $this->occurred_on = $user->date_format->format($user->localTime()->today());
         $this->note = '';
     }
 
-    public function startEditing(BankrollTransfer $transfer): void
+    public function startEditing(User $user, BankrollTransfer $transfer): void
     {
         $this->resetErrorBag();
         $this->from_id = (string) $transfer->from_bookmaker_id;
         $this->to_id = (string) $transfer->to_bookmaker_id;
         $this->amount_out = Money::fromMinorUnits($transfer->amount_out);
         $this->amount_in = $transfer->currency_in === $transfer->currency_out ? '' : Money::fromMinorUnits($transfer->amount_in);
-        $this->occurred_on = $transfer->occurred_on->toDateString();
+        $this->occurred_on = $user->date_format->format($transfer->occurred_on);
         $this->note = $transfer->note ?? '';
     }
 
@@ -97,7 +97,7 @@ class TransferForm extends Form
             $to->id,
             Money::toMinorUnits($this->amount_out),
             $twoCurrencies ? Money::toMinorUnits($this->amount_in) : null,
-            $this->occurred_on,
+            $user->date_format->toIso($this->occurred_on),
             $this->noteOrNull(),
         );
 
@@ -117,7 +117,7 @@ class TransferForm extends Form
             $transfer,
             Money::toMinorUnits($this->amount_out),
             $twoCurrencies ? Money::toMinorUnits($this->amount_in) : null,
-            $this->occurred_on,
+            $user->date_format->toIso($this->occurred_on),
             $this->noteOrNull(),
         );
     }
@@ -133,6 +133,7 @@ class TransferForm extends Form
         $this->amount_out = Decimal::fromInput($this->amount_out);
         $this->amount_in = $twoCurrencies ? Decimal::fromInput($this->amount_in) : '';
         $this->note = trim($this->note);
+        $this->occurred_on = $user->date_format->normalize($this->occurred_on);
 
         $this->validate([
             ...$accountRules,

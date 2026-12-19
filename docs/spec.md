@@ -1301,8 +1301,19 @@ of their own inactive accounts.
   one-digit days and months ("1/2/2026"), "/", "-" or "." as separators, or none
   ("19122026"), and writes a valid date back in full ("01/02/2026"). Dates that don't
   exist (31/02) are refused with "Enter a real date, like <today>". `App\Domain\DateFormat`
-  parses and formats; stored values don't change. 8.15b does the same for the other date
-  fields and the numeric dates shown on pages.
+  parses and formats; stored values don't change.
+  **Changed in 8.15b:** the same text field is used for the bets list and Statistics
+  From/To, and for the bankroll transaction and transfer date. The date is typed in the
+  user's format and kept in the field as typed. On the two filters a date that is
+  complete moves the filter when you leave the field or press Enter (or pick it in the
+  calendar), a half-typed one changes nothing and shows "Enter a real date, like
+  <today>", and an empty field means no limit. Their URLs (`from=2026-10-05`) and the
+  8.14 remembered filters stay ISO, and the field shows the URL's date in the user's
+  format; an edited URL that isn't a real date is ignored and shows an empty field. On
+  the bankroll forms the date can't be after today (the calendar stops there too). The
+  written-out dates ("14 Oct 18:30", "5 Oct 2026 – 10 Oct 2026"), the CSV export and the
+  API are not numeric dates and stay as they are; no page showed a numeric date apart
+  from the fields.
 - **"More details" in the bet form (assumed in 3.3).** Each selection has its own toggle
   for competition, market and closing odds, at the bottom of its card (a "More details"
   link beside "+ Start time" since 8.3), and the bet's
@@ -1541,6 +1552,11 @@ of their own inactive accounts.
     since a four-digit year first can't be misread, so a pasted ISO date works. The
     setting shows each format with today's date as an example. The format is stored as
     its pattern ("dd/mm/yyyy"), which is also the field's placeholder.
+  - *Date filters apply when the field is left (assumed in 8.15b).* The bets list and
+    Statistics From/To update on blur, Enter or a calendar pick rather than on every
+    keystroke, so a half-typed date doesn't flash a wrong result. A half-typed date
+    keeps the old filter and shows the error. Numeric dates shown on pages: none were
+    found besides the fields, so nothing else changed.
   - *Picks (9.1).* **Answered by the owner:** the breakdown goes by the pick exactly as
     written. "Arsenal" (as the home team) and "Home" are different bets, and grouping
     picks sensibly is up to the user. Only leading and trailing spaces are ignored; case

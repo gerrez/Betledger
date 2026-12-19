@@ -73,7 +73,7 @@ class Index extends Component
         $this->bookmaker_id = (string) $bookmakerId;
         $this->type = TransactionType::tryFrom($type)->value ?? '';
         $this->amount = '';
-        $this->occurred_on = $this->user()->localTime()->today()->toDateString();
+        $this->occurred_on = $this->user()->date_format->format($this->user()->localTime()->today());
         $this->note = '';
         $this->showForm = true;
     }
@@ -90,7 +90,7 @@ class Index extends Component
         $this->bookmaker_id = (string) $transaction->bookmaker_id;
         $this->type = $transaction->type->value;
         $this->amount = Money::fromMinorUnits($transaction->amount);
-        $this->occurred_on = $transaction->occurred_on->toDateString();
+        $this->occurred_on = $this->user()->date_format->format($transaction->occurred_on);
         $this->note = $transaction->note ?? '';
         $this->showForm = true;
     }
@@ -105,6 +105,7 @@ class Index extends Component
         $editing = $this->editingId === null ? null : $this->findTransaction($this->editingId);
 
         $this->amount = Decimal::fromInput($this->amount);
+        $this->occurred_on = $user->date_format->normalize($this->occurred_on);
         $this->note = trim($this->note);
 
         $validated = $this->validate([
@@ -129,7 +130,7 @@ class Index extends Component
         $values = [
             'type' => $type,
             'amount' => Money::toMinorUnits($validated['amount']),
-            'occurred_on' => $validated['occurred_on'],
+            'occurred_on' => $user->date_format->toIso($validated['occurred_on']),
             'note' => $this->note === '' ? null : $this->note,
         ];
 
@@ -177,7 +178,7 @@ class Index extends Component
         $transfer = $this->findTransfer($id);
 
         $this->editingTransferId = $transfer->id;
-        $this->transfer->startEditing($transfer);
+        $this->transfer->startEditing($this->user(), $transfer);
         $this->showTransferForm = true;
     }
 
@@ -261,6 +262,7 @@ class Index extends Component
             'transferInTwoCurrencies' => $from !== null && $to !== null && $from->currency !== $to->currency,
             'types' => TransactionType::cases(),
             'today' => $user->localTime()->today()->toDateString(),
+            'dateFormat' => $user->date_format,
         ]);
     }
 

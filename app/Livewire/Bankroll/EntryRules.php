@@ -30,11 +30,27 @@ final class EntryRules
     }
 
     /**
-     * @return list<string>
+     * A date typed in the user's format (8.15), that isn't after today in their time zone.
+     *
+     * @return list<mixed>
      */
     public static function occurredOn(User $user): array
     {
-        return ['required', 'date_format:Y-m-d', 'before_or_equal:'.$user->localTime()->today()->toDateString()];
+        $dateFormat = $user->date_format;
+        $today = $user->localTime()->today();
+
+        return [
+            'required',
+            function (string $attribute, mixed $value, Closure $fail) use ($dateFormat, $today): void {
+                $date = is_string($value) ? $dateFormat->parse($value) : null;
+
+                if ($date === null) {
+                    $fail("Enter a real date, like {$dateFormat->format($today)}.");
+                } elseif ($date > $today->toDateString()) {
+                    $fail('The date can’t be in the future.');
+                }
+            },
+        ];
     }
 
     /**
@@ -52,8 +68,6 @@ final class EntryRules
     {
         return [
             'occurred_on.required' => 'Enter the date.',
-            'occurred_on.date_format' => 'Enter the date as a calendar date.',
-            'occurred_on.before_or_equal' => 'The date can’t be in the future.',
             'note.max' => 'Keep the note to 255 characters.',
         ];
     }

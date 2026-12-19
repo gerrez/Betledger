@@ -16,6 +16,7 @@ use App\Domain\Statistics\OddsBand;
 use App\Domain\Statistics\StatisticsCalculator;
 use App\Domain\Statistics\StatisticsFilter;
 use App\Domain\Statistics\StatisticsQuery;
+use App\Livewire\Concerns\TypesDateRange;
 use App\Livewire\Statistics\TotalsDisplay;
 use App\Models\Bet;
 use App\Models\Competition;
@@ -48,6 +49,7 @@ use Livewire\WithPagination;
 #[Title('Bets')]
 class Index extends Component
 {
+    use TypesDateRange;
     use WithPagination;
 
     public const PER_PAGE = 20;
@@ -222,6 +224,8 @@ class Index extends Component
      */
     public function updated(string $property): void
     {
+        $property = ['fromTyped' => 'from', 'toTyped' => 'to'][$property] ?? $property;
+
         if (! in_array($property, ['status', 'sort', 'search', ...self::FILTERS], true)) {
             return;
         }
@@ -304,6 +308,7 @@ class Index extends Component
         }
 
         $this->reset(...$properties);
+        $this->clearTypedDates();
         $this->clearSelection();
         $this->resetPage();
     }
@@ -314,6 +319,7 @@ class Index extends Component
     public function clearFilters(): void
     {
         $this->reset(...self::FILTERS);
+        $this->clearTypedDates();
         $this->clearSelection();
         $this->resetPage();
     }
@@ -324,6 +330,7 @@ class Index extends Component
     public function clearAll(): void
     {
         $this->reset('search', ...self::FILTERS);
+        $this->clearTypedDates();
         $this->clearSelection();
         $this->resetPage();
     }
@@ -420,6 +427,7 @@ class Index extends Component
     public function render(RememberedFilters $remembered, StatisticsQuery $statistics, StatisticsCalculator $calculator): View
     {
         $user = $this->user();
+        $this->showTypedDates();
         $remembered->remember($user, RememberedFilters::BETS, $this->stateQuery());
         $tab = $this->tab();
         $localTime = $user->localTime();
@@ -437,6 +445,7 @@ class Index extends Component
         $back = ReturnTo::sanitize($this->back);
 
         return view('livewire.bets.index', [
+            'dateFormat' => $user->date_format,
             'listUrl' => route('bets.index', $this->listQuery($back), absolute: false),
             'statisticsUrl' => ReturnTo::isStatistics($back) ? $back : null,
             'tabs' => collect(BetListTab::cases())->mapWithKeys(fn (BetListTab $option): array => [

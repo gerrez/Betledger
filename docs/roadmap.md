@@ -777,7 +777,7 @@ screenshots at 375, 768 and 1280 px in the PR.
       format" setting under Preferences (`users.date_format`), `App\Domain\DateFormat`
       (parsing and formatting, with unit tests), the `<x-date-input>` field with its
       typed "/" and calendar button, used for the bet form's Starts and Edit's Placed.
-- [ ] **8.15b Date format: the other date fields and shown dates.** The bets list and
+- [x] **8.15b Date format: the other date fields and shown dates.** The bets list and
       Statistics From/To (their URLs and remembered filters stay ISO, 8.14), the
       bankroll transaction and transfer date (with its "not after today" limit), and
       numeric dates shown on pages, using `DateFormat` and `<x-date-input>` from 8.15a.

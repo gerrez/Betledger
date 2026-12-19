@@ -39,7 +39,7 @@ class ManageTransactionsTest extends TestCase
             ->call('addTransaction', $this->bookmaker->id, 'deposit')
             ->assertSet('bookmaker_id', (string) $this->bookmaker->id)
             ->assertSet('type', 'deposit')
-            ->assertSet('occurred_on', '2026-11-23')
+            ->assertSet('occurred_on', '23/11/2026')
             ->set('amount', '150')
             ->set('note', '  Welcome bonus  ')
             ->call('save')
@@ -52,7 +52,7 @@ class ManageTransactionsTest extends TestCase
 
         $component->call('addTransaction', $this->bookmaker->id, 'withdrawal')
             ->set('amount', '40,25')
-            ->set('occurred_on', '2026-11-20')
+            ->set('occurred_on', '20/11/2026')
             ->call('save')
             ->assertHasNoErrors()
             ->assertSet('status', 'Withdrawal added at Bet365.');
@@ -80,7 +80,7 @@ class ManageTransactionsTest extends TestCase
             ->assertSet('editingId', $transaction->id)
             ->assertSet('type', 'deposit')
             ->assertSet('amount', '100.00')
-            ->assertSet('occurred_on', '2026-11-01')
+            ->assertSet('occurred_on', '01/11/2026')
             ->assertSet('note', 'Card')
             ->set('type', 'withdrawal')
             ->set('amount', '25.5')
@@ -169,15 +169,15 @@ class ManageTransactionsTest extends TestCase
         Livewire::test(Index::class)
             ->assertSee('max="2026-11-24"', escape: false)
             ->call('addTransaction', $this->bookmaker->id, 'deposit')
-            ->assertSet('occurred_on', '2026-11-24')
+            ->assertSet('occurred_on', '24/11/2026')
             ->set('amount', '10')
             ->call('save')
             ->assertHasNoErrors()
             ->call('addTransaction', $this->bookmaker->id, 'deposit')
             ->set('amount', '10')
-            ->set('occurred_on', '2026-11-25')
+            ->set('occurred_on', '25/11/2026')
             ->call('save')
-            ->assertHasErrors(['occurred_on' => 'before_or_equal']);
+            ->assertHasErrors(['occurred_on']);
 
         $this->assertSame('2026-11-24', $this->bookmaker->bankrollTransactions()->sole()->occurred_on->toDateString());
     }
@@ -187,16 +187,16 @@ class ManageTransactionsTest extends TestCase
         Livewire::test(Index::class)
             ->call('addTransaction', $this->bookmaker->id, 'deposit')
             ->set('amount', '10')
-            ->set('occurred_on', '2026-11-24')
+            ->set('occurred_on', '24/11/2026')
             ->call('save')
-            ->assertHasErrors(['occurred_on' => 'before_or_equal'])
+            ->assertHasErrors(['occurred_on'])
             ->assertSee('The date can’t be in the future.')
             ->set('occurred_on', '')
             ->call('save')
             ->assertHasErrors(['occurred_on' => 'required'])
-            ->set('occurred_on', '23/11/2026')
+            ->set('occurred_on', '31/02/2026')
             ->call('save')
-            ->assertHasErrors(['occurred_on' => 'date_format']);
+            ->assertHasErrors(['occurred_on']);
 
         $this->assertDatabaseEmpty('bankroll_transactions');
     }

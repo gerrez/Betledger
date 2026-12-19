@@ -14,6 +14,7 @@ use App\Domain\Statistics\StatisticsCalculator;
 use App\Domain\Statistics\StatisticsFilter;
 use App\Domain\Statistics\StatisticsQuery;
 use App\Livewire\Bets\Index as BetsIndex;
+use App\Livewire\Concerns\TypesDateRange;
 use App\Models\Competition;
 use App\Models\Team;
 use App\Models\User;
@@ -35,6 +36,8 @@ use Livewire\Component;
 #[Title('Statistics')]
 class Index extends Component
 {
+    use TypesDateRange;
+
     /**
      * The breakdown table's dimensions that have their own tab; the others are under "More".
      */
@@ -157,6 +160,7 @@ class Index extends Component
 
         if ($chosen === DateRange::Custom && $this->dateRange() !== DateRange::Custom) {
             [$from, $to] = $this->days();
+            $this->clearTypedDates();
             $this->from = $from?->toDateString() ?? '';
             $this->to = $to?->toDateString() ?? '';
         }
@@ -177,6 +181,7 @@ class Index extends Component
     public function render(StatisticsQuery $query, StatisticsCalculator $calculator, RememberedFilters $remembered): View
     {
         $user = $this->user();
+        $this->showTypedDates();
         $remembered->remember($user, RememberedFilters::STATISTICS, $this->pageQuery());
         $currency = $user->base_currency;
         $dimension = $this->breakdownDimension();
@@ -200,6 +205,7 @@ class Index extends Component
         $moreDimensions = array_values(array_filter(Dimension::cases(), fn (Dimension $option): bool => ! in_array($option, self::MAIN_DIMENSIONS, true)));
 
         return view('livewire.statistics.index', [
+            'dateFormat' => $user->date_format,
             'pageUrl' => $this->pageUrl(),
             'currency' => $currency,
             'hasBets' => $bets !== [] || $user->bets()->exists(),

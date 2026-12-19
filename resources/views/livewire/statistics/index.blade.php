@@ -37,8 +37,8 @@
     @else
         @if ($isCustomRange)
             <div class="flex flex-wrap gap-3">
-                <flux:input type="date" wire:model.live="from" label="From" :max="$to !== '' ? $to : null" class="w-44" />
-                <flux:input type="date" wire:model.live="to" label="To" :min="$from !== '' ? $from : null" class="w-44" />
+                <x-date-input wire:model.change.live="fromTyped" label="From" :format="$dateFormat" :max="$to !== '' ? $to : null" class="w-44" />
+                <x-date-input wire:model.change.live="toTyped" label="To" :format="$dateFormat" :min="$from !== '' ? $from : null" class="w-44" />
             </div>
         @endif
 

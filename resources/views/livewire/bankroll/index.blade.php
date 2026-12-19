@@ -167,7 +167,7 @@
                 <flux:error name="amount" />
             </flux:field>
 
-            <flux:input wire:model="occurred_on" label="Date" type="date" :max="$today" required />
+            <x-date-input wire:model="occurred_on" label="Date" :format="$dateFormat" :max="$today" required />
 
             <flux:input wire:model="note" label="Note" description="Optional, e.g. a bonus or the payment method." maxlength="255" autocomplete="off" />
 
@@ -212,7 +212,7 @@
                 <flux:input wire:model="transfer.amount_out" :label="$transferFrom === null ? 'Amount' : 'Amount ('.$transferFrom->currency->value.')'" inputmode="decimal" autocomplete="off" required />
             @endif
 
-            <flux:input wire:model="transfer.occurred_on" label="Date" type="date" :max="$today" required />
+            <x-date-input wire:model="transfer.occurred_on" label="Date" :format="$dateFormat" :max="$today" required />
 
             <flux:input wire:model="transfer.note" label="Note" description="Optional." maxlength="255" autocomplete="off" />
 

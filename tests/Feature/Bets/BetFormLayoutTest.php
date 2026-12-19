@@ -65,7 +65,7 @@ class BetFormLayoutTest extends TestCase
             ->assertDontSeeHtml(self::START_FIELD)
             ->assertSee('Start time')
             ->call('addStartTime', 0)
-            ->assertSet('selections.0.event_starts_date', '2026-11-23')
+            ->assertSet('selections.0.event_starts_date', '23/11/2026')
             ->assertSet('selections.0.event_starts_time', '')
             ->assertSeeHtml(self::START_FIELD);
     }

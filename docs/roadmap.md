@@ -772,6 +772,15 @@ screenshots at 375, 768 and 1280 px in the PR.
         18:30") stay as they are. The CSV export and the API stay ISO 8601.
       - Tests: parsing each format, impossible dates (31/02), the setting, and the
         dates in a saved bet.
+      - Split into two PRs, since it touches every date field:
+- [x] **8.15a Date format: the setting, the domain class and the bet form.** The "Date
+      format" setting under Preferences (`users.date_format`), `App\Domain\DateFormat`
+      (parsing and formatting, with unit tests), the `<x-date-input>` field with its
+      typed "/" and calendar button, used for the bet form's Starts and Edit's Placed.
+- [ ] **8.15b Date format: the other date fields and shown dates.** The bets list and
+      Statistics From/To (their URLs and remembered filters stay ISO, 8.14), the
+      bankroll transaction and transfer date (with its "not after today" limit), and
+      numeric dates shown on pages, using `DateFormat` and `<x-date-input>` from 8.15a.
 
 ## Phase 9 — Statistics: picks and visualisation
 

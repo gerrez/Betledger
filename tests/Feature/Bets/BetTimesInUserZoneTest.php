@@ -64,9 +64,9 @@ class BetTimesInUserZoneTest extends TestCase
         $this->actingAs($this->user);
 
         Livewire::test(Edit::class, ['bet' => $bet])
-            ->assertSet('placed_date', '2026-07-01')
+            ->assertSet('placed_date', '01/07/2026')
             ->assertSet('placed_time', '00:30')
-            ->assertSet('selections.0.event_starts_date', '2026-12-01')
+            ->assertSet('selections.0.event_starts_date', '01/12/2026')
             ->assertSet('selections.0.event_starts_time', '00:15')
             ->call('save')
             ->assertHasNoErrors();

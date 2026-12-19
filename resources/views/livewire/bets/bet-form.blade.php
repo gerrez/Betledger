@@ -74,7 +74,7 @@
                 </div>
 
                 @if ($bet !== null)
-                    <flux:input wire:model="placed_date" type="date" label="Placed" required />
+                    <x-date-input wire:model="placed_date" label="Placed" :format="$dateFormat" required />
 
                     <flux:input
                         wire:model="placed_time"
@@ -222,7 +222,7 @@
 
                     @if ($showsStart[$index])
                         <div class="grid grid-cols-[minmax(0,1fr)_7rem] items-start gap-3">
-                            <flux:input wire:model="selections.{{ $index }}.event_starts_date" type="date" label="Starts" />
+                            <x-date-input wire:model="selections.{{ $index }}.event_starts_date" label="Starts" :format="$dateFormat" />
 
                             <flux:input
                                 id="starts-time-{{ $index }}"

@@ -883,7 +883,8 @@ their own × close and a save bar flush at the bottom, so they have no tab bar (
 
 **Settings (8.2):** grouped, with fewer pages. **Account** (profile, password, and a
 "Danger zone" with Reset account and Delete account), **Preferences** (currency and time
-zone, appearance), **Your data** (Import, Export, Deleted bets) and **API tokens**; on
+zone, date format, appearance), **Your data** (Import, Export, Deleted bets) and **API
+tokens**; on
 phones also **Money and lists** (Bookmakers, Bankroll, Lists) and Log out. Below 1024 px,
 `/settings` is that list and each item opens its own page with "‹ Settings" back and the
 page title, with no menu above it; Bookmakers, Bankroll and Lists have the same back link.
@@ -1292,6 +1293,16 @@ of their own inactive accounts.
   (`inputmode="numeric"`); the server still accepts "18.30", "1830" and "18:30". A
   selection without a start shows "+ Start time", which opens Starts at today's date
   (in the user's time zone) with the time to type.
+  **Changed in 8.15a:** the date is no longer `type="date"`. It is text in the user's
+  date format (Settings → Preferences: dd/mm/yyyy, the default, yyyy-mm-dd or
+  mm/dd/yyyy), with a numeric keypad. The separators fill themselves in as you type
+  ("19" → "19/", "4" → "04/"), and a calendar button opens the browser's own picker
+  (`showPicker()`), whose date is written back in the same format. The server accepts
+  one-digit days and months ("1/2/2026"), "/", "-" or "." as separators, or none
+  ("19122026"), and writes a valid date back in full ("01/02/2026"). Dates that don't
+  exist (31/02) are refused with "Enter a real date, like <today>". `App\Domain\DateFormat`
+  parses and formats; stored values don't change. 8.15b does the same for the other date
+  fields and the numeric dates shown on pages.
 - **"More details" in the bet form (assumed in 3.3).** Each selection has its own toggle
   for competition, market and closing odds, at the bottom of its card (a "More details"
   link beside "+ Start time" since 8.3), and the bet's
@@ -1525,6 +1536,11 @@ of their own inactive accounts.
     (now live) as it changes.
   - *Date format (8.15).* Default: dd/mm/yyyy for every user, changeable in Settings.
     Should new users get a default from their browser's language instead?
+  - *Typed dates (assumed in 8.15a).* Years have four digits ("19/12/26" is refused
+    rather than guessed). An ISO date ("2026-12-19") is accepted whatever the format,
+    since a four-digit year first can't be misread, so a pasted ISO date works. The
+    setting shows each format with today's date as an example. The format is stored as
+    its pattern ("dd/mm/yyyy"), which is also the field's placeholder.
   - *Picks (9.1).* **Answered by the owner:** the breakdown goes by the pick exactly as
     written. "Arsenal" (as the home team) and "Home" are different bets, and grouping
     picks sensibly is up to the user. Only leading and trailing spaces are ignored; case

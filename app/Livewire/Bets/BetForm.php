@@ -7,6 +7,7 @@ use App\Domain\Amount;
 use App\Domain\Bets\BetData;
 use App\Domain\Bets\SelectionData;
 use App\Domain\BetValue;
+use App\Domain\DateFormat;
 use App\Domain\Decimal;
 use App\Domain\ExchangeRate;
 use App\Domain\ListName;
@@ -46,9 +47,6 @@ abstract class BetForm extends Component
 
     /** The most competitions or teams `suggest()` returns. */
     public const MAX_SUGGESTIONS = 20;
-
-    /** The format of the date fields, as `<input type="date">` sends it. */
-    protected const DATE = 'Y-m-d';
 
     /** The format of the 24-hour time fields. */
     protected const TIME = 'H:i';
@@ -173,7 +171,7 @@ abstract class BetForm extends Component
         }
 
         if ($this->selections[$index]['event_starts_date'] === '') {
-            $this->selections[$index]['event_starts_date'] = $this->user()->localTime()->today()->toDateString();
+            $this->selections[$index]['event_starts_date'] = $this->dateFormat()->format($this->user()->localTime()->today());
         }
 
         $this->js("document.getElementById('starts-time-{$index}')?.focus()");
@@ -308,6 +306,7 @@ abstract class BetForm extends Component
             'bookmakers' => $this->availableBookmakers(),
             'bookmaker' => $bookmaker,
             'baseCurrency' => $user->base_currency,
+            'dateFormat' => $user->date_format,
             'isBaseCurrency' => $bookmaker?->currency === $user->base_currency,
             'stakeInBaseCurrency' => $this->stakeInBaseCurrency($bookmaker),
             'isAccumulator' => count($this->selections) > 1,
@@ -457,7 +456,7 @@ abstract class BetForm extends Component
             'selections.*.teams' => ['array'],
             'selections.*.teams.*' => ['string', 'max:255', ListName::rule()],
             'selections.*.event_name' => ['required', 'string', 'max:255'],
-            'selections.*.event_starts_date' => ['nullable', 'required_with:selections.*.event_starts_time', 'date_format:'.self::DATE],
+            'selections.*.event_starts_date' => ['nullable', 'required_with:selections.*.event_starts_time', $this->dateRule()],
             'selections.*.event_starts_time' => ['nullable', 'required_with:selections.*.event_starts_date', 'string', $this->timeRule()],
             'selections.*.pick' => ['required', 'string', 'max:255'],
             'selections.*.odds' => ['required', 'string', $odds],
@@ -481,10 +480,31 @@ abstract class BetForm extends Component
             'selections.*.pick.required' => 'Enter what you backed.',
             'selections.*.odds.required' => 'Enter the odds.',
             'selections.*.event_starts_date.required_with' => 'Enter the date too, or clear the time.',
-            'selections.*.event_starts_date.date_format' => 'Enter a valid date.',
             'selections.*.event_starts_time.required_with' => 'Enter the time too, or clear the date.',
             'selections.*.result' => 'Choose one of the results, or clear it.',
         ];
+    }
+
+    /**
+     * How the user's date fields are typed and filled (Settings → Preferences).
+     */
+    protected function dateFormat(): DateFormat
+    {
+        return $this->user()->date_format;
+    }
+
+    /**
+     * A date as typed in the user's format (see `DateFormat::parse()`).
+     */
+    protected function dateRule(): Closure
+    {
+        $dateFormat = $this->dateFormat();
+
+        return function (string $attribute, mixed $value, Closure $fail) use ($dateFormat): void {
+            if (! is_string($value) || $dateFormat->parse($value) === null) {
+                $fail("Enter a real date, like {$dateFormat->format($this->user()->localTime()->today())}.");
+            }
+        };
     }
 
     /**
@@ -517,7 +537,7 @@ abstract class BetForm extends Component
 
     /**
      * Trim the typed numbers and accept a decimal comma ("1,95"); write valid times as
-     * "HH:MM" ("1830" → "18:30").
+     * "HH:MM" ("1830" → "18:30") and valid dates in the user's format ("1/2/2026" → "01/02/2026").
      */
     protected function normalizeInput(): void
     {
@@ -530,9 +550,12 @@ abstract class BetForm extends Component
             $this->exchange_rate = ExchangeRate::SAME_CURRENCY;
         }
 
+        $dateFormat = $this->dateFormat();
+
         foreach (array_keys($this->selections) as $index) {
             $this->selections[$index]['odds'] = Decimal::fromInput($this->selections[$index]['odds']);
             $this->selections[$index]['closing_odds'] = Decimal::fromInput($this->selections[$index]['closing_odds']);
+            $this->selections[$index]['event_starts_date'] = $dateFormat->normalize($this->selections[$index]['event_starts_date']);
             $this->selections[$index]['event_starts_time'] = $this->normalizedTime($this->selections[$index]['event_starts_time']);
         }
     }
@@ -553,6 +576,7 @@ abstract class BetForm extends Component
     private function betData(): BetData
     {
         $localTime = $this->user()->localTime();
+        $dateFormat = $this->dateFormat();
 
         return new BetData(
             bookmakerId: (int) $this->bookmaker_id,
@@ -569,7 +593,7 @@ abstract class BetForm extends Component
                 market: $this->nullIfBlank($selection['market']),
                 teams: $selection['teams'],
                 eventName: $selection['event_name'],
-                eventStartsAt: $selection['event_starts_date'] === '' ? null : $localTime->toUtc($selection['event_starts_date'], $selection['event_starts_time']),
+                eventStartsAt: $selection['event_starts_date'] === '' ? null : $localTime->toUtc($dateFormat->toIso($selection['event_starts_date']), $selection['event_starts_time']),
                 pick: trim($selection['pick']),
                 odds: $selection['odds'],
                 closingOdds: $this->nullIfBlank($selection['closing_odds']),
@@ -812,6 +836,7 @@ abstract class BetForm extends Component
         $bet->load(['tipster', 'tags', 'selections.sport', 'selections.competition', 'selections.market', 'selections.teams']);
 
         $localTime = $this->user()->localTime();
+        $dateFormat = $this->dateFormat();
         $this->bookmaker_id = (string) $bet->bookmaker_id;
         $this->stake = Money::fromMinorUnits($bet->stake);
         $this->exchange_rate = Decimal::normalize($bet->exchange_rate);
@@ -829,7 +854,7 @@ abstract class BetForm extends Component
             'teams' => array_values($selection->teams->map(fn (Team $team): string => $team->name)->all()),
             'team_name' => '',
             'event_name' => $selection->event_name,
-            'event_starts_date' => $selection->event_starts_at === null ? '' : $localTime->toLocal($selection->event_starts_at)->format(self::DATE),
+            'event_starts_date' => $selection->event_starts_at === null ? '' : $dateFormat->format($localTime->toLocal($selection->event_starts_at)),
             'event_starts_time' => $selection->event_starts_at === null ? '' : $localTime->toLocal($selection->event_starts_at)->format(self::TIME),
             'pick' => $selection->pick,
             'odds' => Odds::format($selection->odds),

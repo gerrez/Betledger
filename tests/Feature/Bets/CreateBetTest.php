@@ -699,11 +699,11 @@ class CreateBetTest extends TestCase
         $this->actingAs($user);
 
         $this->fillSingle(Livewire::test(Create::class), $bookmaker)
-            ->set('selections.0.event_starts_date', '14/10/2026')
+            ->set('selections.0.event_starts_date', '31/02/2026')
             ->set('selections.0.event_starts_time', '18:30')
             ->call('save')
-            ->assertHasErrors(['selections.0.event_starts_date' => 'date_format'])
-            ->assertSee('Enter a valid date.');
+            ->assertHasErrors(['selections.0.event_starts_date'])
+            ->assertSee('Enter a real date, like ');
 
         $this->assertDatabaseCount('bets', 0);
     }

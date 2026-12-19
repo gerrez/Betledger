@@ -4,6 +4,7 @@ namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
 use App\Domain\Currency;
+use App\Domain\DateFormat;
 use App\Domain\ExchangeRate;
 use App\Domain\LocalTime;
 use Database\Factories\UserFactory;
@@ -19,6 +20,7 @@ use LogicException;
 /**
  * @property Currency $base_currency
  * @property string $timezone an IANA time zone name (LocalTime::identifiers()); stored times stay UTC
+ * @property DateFormat $date_format how numeric dates are shown and typed
  */
 class User extends Authenticatable // implements MustVerifyEmail
 {
@@ -33,6 +35,7 @@ class User extends Authenticatable // implements MustVerifyEmail
     protected $attributes = [
         'base_currency' => 'EUR',
         'timezone' => 'UTC',
+        'date_format' => 'dd/mm/yyyy',
     ];
 
     /**
@@ -68,6 +71,7 @@ class User extends Authenticatable // implements MustVerifyEmail
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'base_currency' => Currency::class,
+            'date_format' => DateFormat::class,
         ];
     }
 

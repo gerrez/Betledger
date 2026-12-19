@@ -90,7 +90,7 @@ class DuplicateBetTest extends TestCase
                 'teams' => ['Arsenal', 'Chelsea'],
                 'team_name' => '',
                 'event_name' => 'Arsenal v Chelsea',
-                'event_starts_date' => '2026-11-28',
+                'event_starts_date' => '28/11/2026',
                 'event_starts_time' => '18:30',
                 'pick' => 'Arsenal −0.25',
                 'odds' => '1.95',

@@ -7,8 +7,8 @@ use Livewire\Attributes\Title;
 use Livewire\Component;
 
 /**
- * Settings → Preferences: currency and time zone (their own component and forms) and
- * the light or dark appearance, which is kept in the browser.
+ * Settings → Preferences: currency and time zone, and the date format (their own
+ * components and forms), and the light or dark appearance, which is kept in the browser.
  */
 #[Title('Preferences')]
 class Preferences extends Component

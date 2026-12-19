@@ -98,9 +98,9 @@ class PlacedTimeTest extends TestCase
 
         Livewire::test(Edit::class, ['bet' => $bet])
             ->assertSee('Time placed')
-            ->assertSet('placed_date', '2026-11-20')
+            ->assertSet('placed_date', '20/11/2026')
             ->assertSet('placed_time', '20:00')
-            ->set('placed_date', '2026-11-19')
+            ->set('placed_date', '19/11/2026')
             ->set('placed_time', '1830')
             ->call('save')
             ->assertHasNoErrors()
@@ -134,11 +134,11 @@ class PlacedTimeTest extends TestCase
             ->set('placed_time', '')
             ->call('save')
             ->assertHasErrors(['placed_date' => 'required', 'placed_time' => 'required'])
-            ->set('placed_date', '2026-02-30')
+            ->set('placed_date', '30/02/2026')
             ->set('placed_time', '24:00')
             ->call('save')
-            ->assertHasErrors(['placed_date' => 'date_format', 'placed_time'])
-            ->assertSee(['Enter a valid date.', 'Enter a 24-hour time, like 18:30.']);
+            ->assertHasErrors(['placed_date', 'placed_time'])
+            ->assertSee(['Enter a real date, like ', 'Enter a 24-hour time, like 18:30.']);
     }
 
     private function fill(Testable $component): Testable

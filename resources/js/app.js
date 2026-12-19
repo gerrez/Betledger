@@ -532,3 +532,153 @@ document.addEventListener(
     },
     true,
 );
+
+/**
+ * Date fields (`data-date-input`, see the `date-input` component) are text in the user's
+ * format: "dd/mm/yyyy", "yyyy-mm-dd" or "mm/dd/yyyy" (8.15).
+ *
+ * @returns {{separator: string, parts: string[]}} e.g. "/" and ["d", "m", "y"]
+ */
+function dateParts(pattern) {
+    const separator = pattern.includes('/') ? '/' : '-';
+
+    return { separator, parts: pattern.split(separator).map((part) => part[0]) };
+}
+
+/**
+ * Fill in a date's separators as it is typed, like the time's colon: "19" → "19/",
+ * "19/12" → "19/12/". A first digit that can only be a day or month on its own (4–9 for a
+ * day, 2–9 for a month) is padded and closed ("4" → "04/"), a separator typed after one
+ * that was filled in is dropped, and a separator typed after one digit pads it
+ * ("1/" → "01/"). Deleting works as usual, since only typing calls this.
+ */
+function withDateSeparators(value, pattern) {
+    if (!/^[\d/.-]*$/.test(value)) {
+        return value;
+    }
+
+    const { separator, parts } = dateParts(pattern);
+    const done = [];
+    let current = '';
+
+    for (const character of value) {
+        const part = parts[done.length];
+
+        if (/\d/.test(character)) {
+            current += character;
+
+            if (current.length === 1 && ((part === 'd' && character >= '4') || (part === 'm' && character >= '2'))) {
+                current = `0${current}`;
+            }
+
+            if (current.length === (part === 'y' ? 4 : 2)) {
+                done.push(current);
+                current = '';
+            }
+        } else if (current !== '') {
+            if (part === 'y') {
+                return value;
+            }
+
+            done.push(current.padStart(2, '0'));
+            current = '';
+        }
+
+        if (done.length === parts.length) {
+            break;
+        }
+    }
+
+    const filledIn = done.join(separator);
+
+    return done.length > 0 && done.length < parts.length ? `${filledIn}${separator}${current}` : `${filledIn}${current}`;
+}
+
+/**
+ * A typed date as an ISO date for the browser's picker, or '' when it isn't one.
+ */
+function isoDate(value, pattern) {
+    const { parts } = dateParts(pattern);
+    const typed = value.trim().split(/[/.-]/);
+
+    if (typed.length !== 3) {
+        return '';
+    }
+
+    const date = Object.fromEntries(parts.map((part, index) => [part, typed[index]]));
+
+    return /^\d{4}$/.test(date.y) && /^\d{1,2}$/.test(date.m) && /^\d{1,2}$/.test(date.d) ? `${date.y}-${date.m.padStart(2, '0')}-${date.d.padStart(2, '0')}` : '';
+}
+
+/**
+ * An ISO date from the picker in the user's format.
+ */
+function typedDate(iso, pattern) {
+    const { separator, parts } = dateParts(pattern);
+    const [y, m, d] = iso.split('-');
+    const date = { y, m, d };
+
+    return parts.map((part) => date[part]).join(separator);
+}
+
+document.addEventListener(
+    'input',
+    (event) => {
+        const field = event.target;
+
+        if (
+            !(field instanceof HTMLInputElement) ||
+            !field.hasAttribute('data-date-input') ||
+            !event.inputType?.startsWith('insert') ||
+            field.selectionStart !== field.value.length
+        ) {
+            return;
+        }
+
+        const value = withDateSeparators(field.value, field.dataset.dateInput);
+
+        if (value !== field.value) {
+            field.value = value;
+            field.setSelectionRange(value.length, value.length);
+        }
+    },
+    true,
+);
+
+/**
+ * The calendar button opens the browser's own date picker (`showPicker()`), starting at
+ * the typed date; the picked date is written into the text field in the user's format.
+ */
+document.addEventListener('click', (event) => {
+    const button = event.target instanceof Element ? event.target.closest('[data-date-picker]') : null;
+    const container = button?.closest('[data-date-field]');
+
+    if (!container) {
+        return;
+    }
+
+    const field = container.querySelector('[data-date-input]');
+    const picker = container.querySelector('[data-date-picker-input]');
+
+    picker.value = isoDate(field.value, field.dataset.dateInput);
+
+    try {
+        picker.showPicker();
+    } catch {
+        field.focus();
+    }
+});
+
+document.addEventListener('change', (event) => {
+    const picker = event.target;
+
+    if (!(picker instanceof HTMLInputElement) || !picker.hasAttribute('data-date-picker-input') || picker.value === '') {
+        return;
+    }
+
+    const field = picker.closest('[data-date-field]').querySelector('[data-date-input]');
+
+    field.value = typedDate(picker.value, field.dataset.dateInput);
+    field.dispatchEvent(new Event('input', { bubbles: true }));
+    field.dispatchEvent(new Event('change', { bubbles: true }));
+});

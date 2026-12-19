@@ -34,7 +34,7 @@ class Edit extends BetForm
 
         $placedAt = $this->user()->localTime()->toLocal($bet->placed_at);
 
-        $this->placed_date = $placedAt->format(self::DATE);
+        $this->placed_date = $this->dateFormat()->format($placedAt);
         $this->placed_time = $placedAt->format(self::TIME);
     }
 
@@ -75,7 +75,7 @@ class Edit extends BetForm
      */
     protected function placedAt(): CarbonInterface
     {
-        $typed = $this->user()->localTime()->toUtc($this->placed_date, $this->placed_time);
+        $typed = $this->user()->localTime()->toUtc($this->dateFormat()->toIso($this->placed_date), $this->placed_time);
 
         return $typed->equalTo($this->bet->placed_at->copy()->startOfMinute()) ? $this->bet->placed_at : $typed;
     }
@@ -84,6 +84,7 @@ class Edit extends BetForm
     {
         parent::normalizeInput();
 
+        $this->placed_date = $this->dateFormat()->normalize($this->placed_date);
         $this->placed_time = $this->normalizedTime($this->placed_time);
     }
 
@@ -94,7 +95,7 @@ class Edit extends BetForm
     {
         return [
             ...parent::rules(),
-            'placed_date' => ['required', 'date_format:'.self::DATE],
+            'placed_date' => ['required', 'string', $this->dateRule()],
             'placed_time' => ['required', 'string', $this->timeRule()],
         ];
     }
@@ -107,7 +108,6 @@ class Edit extends BetForm
         return [
             ...parent::messages(),
             'placed_date.required' => 'Enter the date.',
-            'placed_date.date_format' => 'Enter a valid date.',
             'placed_time.required' => 'Enter the time.',
         ];
     }

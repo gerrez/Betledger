@@ -1,6 +1,8 @@
-<x-settings.layout heading="Preferences" subheading="Your currency, time zone and how the app looks.">
+<x-settings.layout heading="Preferences" subheading="Your currency, time zone, date format and how the app looks.">
     <div class="space-y-10">
         <livewire:settings.base-currency />
+
+        <livewire:settings.date-format-setting />
 
         <x-settings.section id="appearance" heading="Appearance" subheading="Light, dark, or the same as your device. Kept in this browser.">
             <flux:radio.group x-data variant="segmented" x-model="$flux.appearance" aria-label="Appearance">

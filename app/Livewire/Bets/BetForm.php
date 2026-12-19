@@ -499,11 +499,10 @@ abstract class BetForm extends Component
     protected function dateRule(): Closure
     {
         $dateFormat = $this->dateFormat();
-        $example = $dateFormat->format($this->user()->localTime()->today());
 
-        return function (string $attribute, mixed $value, Closure $fail) use ($dateFormat, $example): void {
+        return function (string $attribute, mixed $value, Closure $fail) use ($dateFormat): void {
             if (! is_string($value) || $dateFormat->parse($value) === null) {
-                $fail("Enter a real date, like {$example}.");
+                $fail("Enter a real date, like {$dateFormat->format($this->user()->localTime()->today())}.");
             }
         };
     }
@@ -551,10 +550,12 @@ abstract class BetForm extends Component
             $this->exchange_rate = ExchangeRate::SAME_CURRENCY;
         }
 
+        $dateFormat = $this->dateFormat();
+
         foreach (array_keys($this->selections) as $index) {
             $this->selections[$index]['odds'] = Decimal::fromInput($this->selections[$index]['odds']);
             $this->selections[$index]['closing_odds'] = Decimal::fromInput($this->selections[$index]['closing_odds']);
-            $this->selections[$index]['event_starts_date'] = $this->dateFormat()->normalize($this->selections[$index]['event_starts_date']);
+            $this->selections[$index]['event_starts_date'] = $dateFormat->normalize($this->selections[$index]['event_starts_date']);
             $this->selections[$index]['event_starts_time'] = $this->normalizedTime($this->selections[$index]['event_starts_time']);
         }
     }

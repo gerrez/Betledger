@@ -41,13 +41,16 @@ enum DateFormat: string
     {
         $input = trim($input);
 
-        if ($this === self::YearMonthDay || preg_match('/^\d{4}-\d{2}-\d{2}$/', $input) === 1) {
-            return preg_match('/^(\d{4})[\/.-]?(\d{1,2})[\/.-]?(\d{1,2})$/', $input, $matches) === 1
-                ? self::isoDate((int) $matches[1], (int) $matches[2], (int) $matches[3])
-                : null;
+        $isIso = preg_match('/^\d{4}-\d{2}-\d{2}$/', $input) === 1;
+
+        if ($this === self::YearMonthDay || $isIso) {
+            $yearFirst = preg_match('/^(\d{4})[\/.-]?(\d{1,2})[\/.-]?(\d{1,2})$/', $input, $matches) === 1;
+
+            return $yearFirst ? self::isoDate((int) $matches[1], (int) $matches[2], (int) $matches[3]) : null;
         }
 
-        if (preg_match('/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})$/', $input, $matches) !== 1 && preg_match('/^(\d{2})(\d{2})(\d{4})$/', $input, $matches) !== 1) {
+        // Day and month first: with separators, or eight digits without.
+        if (preg_match('/^(?|(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})|(\d{2})(\d{2})(\d{4}))$/', $input, $matches) !== 1) {
             return null;
         }
 

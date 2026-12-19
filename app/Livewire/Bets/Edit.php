@@ -95,7 +95,7 @@ class Edit extends BetForm
     {
         return [
             ...parent::rules(),
-            'placed_date' => ['required', 'string', $this->dateRule()],
+            'placed_date' => ['required', $this->dateRule()],
             'placed_time' => ['required', 'string', $this->timeRule()],
         ];
     }

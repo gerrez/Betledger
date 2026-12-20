@@ -17,6 +17,7 @@ class DateRangeTest extends TestCase
     public static function ranges(): array
     {
         return [
+            'today' => [DateRange::Today, '2026-10-21', '2026-10-21'],
             '30 days' => [DateRange::Last30Days, '2026-09-22', '2026-10-21'],
             '90 days' => [DateRange::Last90Days, '2026-07-24', '2026-10-21'],
             'this month' => [DateRange::ThisMonth, '2026-10-01', '2026-10-21'],
@@ -58,5 +59,32 @@ class DateRangeTest extends TestCase
 
         $this->assertSame("{$from} 00:00:00", $first?->toDateTimeString());
         $this->assertSame("{$to} 00:00:00", $last?->toDateTimeString());
+    }
+
+    /**
+     * @return array<string, array{string|null, string|null, string}>
+     */
+    public static function descriptions(): array
+    {
+        return [
+            'one day' => ['2026-12-20', '2026-12-20', '20 Dec 2026'],
+            'within a month' => ['2026-12-01', '2026-12-20', '1 – 20 Dec 2026'],
+            'within a year' => ['2026-08-31', '2026-11-28', '31 Aug – 28 Nov 2026'],
+            'across years' => ['2025-12-15', '2026-01-14', '15 Dec 2025 – 14 Jan 2026'],
+            'the same day in another month' => ['2026-10-05', '2026-11-05', '5 Oct – 5 Nov 2026'],
+            'the same month in another year' => ['2025-12-05', '2026-12-20', '5 Dec 2025 – 20 Dec 2026'],
+            'no end' => ['2026-12-01', null, 'From 1 Dec 2026'],
+            'no start' => [null, '2026-12-01', 'Until 1 Dec 2026'],
+            'no limits' => [null, null, 'All dates'],
+        ];
+    }
+
+    #[DataProvider('descriptions')]
+    public function test_describe_names_the_days_of_a_range(?string $from, ?string $to, string $expected): void
+    {
+        $this->assertSame($expected, DateRange::describe(
+            $from === null ? null : CarbonImmutable::parse($from),
+            $to === null ? null : CarbonImmutable::parse($to),
+        ));
     }
 }

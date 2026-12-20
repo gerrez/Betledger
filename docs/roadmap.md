@@ -704,7 +704,7 @@ screenshots at 375, 768 and 1280 px in the PR.
 
 ### Statistics and forms polish
 
-- [ ] **8.9 Statistics hierarchy and controls.** The chart comes after eight risk tiles,
+- [x] **8.9 Statistics hierarchy and controls.** The chart comes after eight risk tiles,
       the controls take a third of a phone screen, a tile is left alone on its row, you
       can't tell the headers sort, and preset ranges don't show their dates (F3, F4,
       F6, F7, F9). The owner wants the range in a dropdown and a "Today" option.

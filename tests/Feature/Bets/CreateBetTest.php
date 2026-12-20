@@ -561,16 +561,17 @@ class CreateBetTest extends TestCase
     public static function invalidOdds(): array
     {
         return [
-            'exactly 1' => ['1.00'],
-            'below 1' => ['0.95'],
-            'more than three decimals' => ['1.9524'],
-            'not a number' => ['evens'],
-            'fraction' => ['5/2'],
+            'exactly 1' => ['1.00', 'Odds must be above 1, like 1.95.'],
+            'below 1' => ['0.95', 'Odds must be above 1, like 1.95.'],
+            'more than three decimals' => ['1.9524', 'Odds can have at most 3 decimals, like 1.95.'],
+            'too large' => ['12345678', 'Odds can’t be above 9,999,999.999.'],
+            'not a number' => ['evens', 'Enter the odds as a number, like 1.95.'],
+            'fraction' => ['5/2', 'Enter the odds as a number, like 1.95.'],
         ];
     }
 
     #[DataProvider('invalidOdds')]
-    public function test_odds_must_be_above_1(string $odds): void
+    public function test_odds_errors_name_the_problem(string $odds, string $message): void
     {
         $user = User::factory()->create();
         $bookmaker = Bookmaker::factory()->for($user)->create();
@@ -580,7 +581,7 @@ class CreateBetTest extends TestCase
             ->set('selections.0.odds', $odds)
             ->call('save')
             ->assertHasErrors(['selections.0.odds'])
-            ->assertSee('Enter odds above 1, like 1.95 (up to 3 decimals).');
+            ->assertSee($message);
 
         $this->assertDatabaseCount('bets', 0);
     }
@@ -609,15 +610,15 @@ class CreateBetTest extends TestCase
 
         $component = Livewire::test(Create::class)
             ->call('useAccumulator')
-            ->assertDontSeeHtml(['wire:model="selections.0.competition"', 'wire:model="selections.1.competition"', 'wire:model="tipster"']);
+            ->assertDontSeeHtml(['wire:model="selections.0.competition"', 'wire:model="selections.1.competition"', 'wire:model.blur="tipster"']);
 
         $component->call('toggleSelectionDetails', 1)
             ->assertSet('selections.1.show_details', true)
-            ->assertSeeHtml(['wire:model="selections.1.competition"', 'wire:model="selections.1.closing_odds"'])
-            ->assertDontSeeHtml(['wire:model="selections.0.competition"', 'wire:model="tipster"']);
+            ->assertSeeHtml(['wire:model="selections.1.competition"', 'wire:model.blur="selections.1.closing_odds"'])
+            ->assertDontSeeHtml(['wire:model="selections.0.competition"', 'wire:model.blur="tipster"']);
 
         $component->set('showDetails', true)
-            ->assertSeeHtml('wire:model="tipster"')
+            ->assertSeeHtml('wire:model.blur="tipster"')
             ->assertDontSeeHtml('wire:model="selections.0.competition"');
 
         $component->call('toggleSelectionDetails', 1)
@@ -739,16 +740,16 @@ class CreateBetTest extends TestCase
     public static function invalidStakes(): array
     {
         return [
-            'zero' => ['0'],
-            'negative' => ['-10'],
-            'more than two decimals' => ['10.505'],
-            'thousands separator' => ['1,000.00'],
-            'absurdly large' => ['1000000000'],
+            'zero' => ['0', 'The stake must be above 0.'],
+            'negative' => ['-10', 'Enter the stake as a number, like 25 or 25.50.'],
+            'more than two decimals' => ['10.505', 'The stake can have at most 2 decimals, like 25.50.'],
+            'thousands separator' => ['1,000.00', 'Enter the stake as a number, like 25 or 25.50.'],
+            'absurdly large' => ['1000000000', 'The stake is too large.'],
         ];
     }
 
     #[DataProvider('invalidStakes')]
-    public function test_the_stake_must_be_above_0(string $stake): void
+    public function test_stake_errors_name_the_problem(string $stake, string $message): void
     {
         $user = User::factory()->create();
         $bookmaker = Bookmaker::factory()->for($user)->create();
@@ -758,7 +759,7 @@ class CreateBetTest extends TestCase
             ->set('stake', $stake)
             ->call('save')
             ->assertHasErrors(['stake'])
-            ->assertSee('Enter the stake as an amount above 0, like 25 or 25.50.');
+            ->assertSee($message);
 
         $this->assertDatabaseCount('bets', 0);
     }

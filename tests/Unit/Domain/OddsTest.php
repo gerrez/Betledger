@@ -21,6 +21,25 @@ class OddsTest extends TestCase
         $this->assertFalse(Odds::isValid(''));
     }
 
+    public function test_the_selection_odds_problem_names_what_is_wrong_and_agrees_with_the_validity_check(): void
+    {
+        $this->assertNull(Odds::selectionOddsProblem('1.95'));
+        $this->assertNull(Odds::selectionOddsProblem('1.001'));
+        $this->assertNull(Odds::selectionOddsProblem('9999999.999'));
+
+        $this->assertSame('Odds must be above 1, like 1.95.', Odds::selectionOddsProblem('1'));
+        $this->assertSame('Odds must be above 1, like 1.95.', Odds::selectionOddsProblem('0.95'));
+        $this->assertSame('Odds can have at most 3 decimals, like 1.95.', Odds::selectionOddsProblem('1.9524'));
+        $this->assertSame('Odds can’t be above 9,999,999.999.', Odds::selectionOddsProblem('12345678'));
+        $this->assertSame('Enter the odds as a number, like 1.95.', Odds::selectionOddsProblem('evens'));
+        $this->assertSame('Enter the odds as a number, like 1.95.', Odds::selectionOddsProblem('1,95'));
+        $this->assertSame('Enter the odds as a number, like 1.95.', Odds::selectionOddsProblem(''));
+
+        foreach (['1.95', '1', '0.95', '1.9524', '12345678', 'evens', '1,95', '', '-2', '5/2'] as $odds) {
+            $this->assertSame(Odds::isValidSelectionOdds($odds), Odds::selectionOddsProblem($odds) === null, $odds);
+        }
+    }
+
     public function test_total_odds_of_a_single_are_its_odds_to_four_places(): void
     {
         $this->assertSame('2.1000', Odds::total(['2.10']));

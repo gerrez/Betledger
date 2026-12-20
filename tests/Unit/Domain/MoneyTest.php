@@ -119,6 +119,26 @@ class MoneyTest extends TestCase
         $this->assertFalse(Money::isValidStake(''));
     }
 
+    public function test_the_stake_problem_names_what_is_wrong_and_agrees_with_the_validity_check(): void
+    {
+        $this->assertNull(Money::stakeProblem('25'));
+        $this->assertNull(Money::stakeProblem('0.01'));
+        $this->assertNull(Money::stakeProblem('999999999.99'));
+
+        $this->assertSame('The stake must be above 0.', Money::stakeProblem('0'));
+        $this->assertSame('The stake must be above 0.', Money::stakeProblem('0.00'));
+        $this->assertSame('The stake can have at most 2 decimals, like 25.50.', Money::stakeProblem('10.555'));
+        $this->assertSame('The stake can have at most 2 decimals, like 25.50.', Money::stakeProblem('0.001'));
+        $this->assertSame('The stake is too large.', Money::stakeProblem('1000000000'));
+        $this->assertSame('Enter the stake as a number, like 25 or 25.50.', Money::stakeProblem('-5'));
+        $this->assertSame('Enter the stake as a number, like 25 or 25.50.', Money::stakeProblem('25,50'));
+        $this->assertSame('Enter the stake as a number, like 25 or 25.50.', Money::stakeProblem(''));
+
+        foreach (['25', '0', '0.00', '10.555', '1000000000', '-5', '25,50', '', '25.5', '.5', '25.'] as $stake) {
+            $this->assertSame(Money::isValidStake($stake), Money::stakeProblem($stake) === null, $stake);
+        }
+    }
+
     public function test_validates_payouts_entered_by_hand(): void
     {
         foreach (['0', '0.5', '389.50', '999999999999.99'] as $payout) {

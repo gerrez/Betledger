@@ -724,6 +724,17 @@ screenshots at 375, 768 and 1280 px in the PR.
         the field is corrected. The first error scrolls into view above the sticky
         bar. The stake and odds messages name the real problem (too many decimals, or
         not above 0).
+      - Split into 8.10a (the bet form) and 8.10b (every other form).
+      - [x] **8.10a The bet form.** `novalidate`, the app's own required-field messages,
+        errors that clear or update as a field changes, the first error scrolled into
+        view, and the stake and odds messages (also used for closing odds on the bet
+        page). The scroll listener (`scroll-to-first-error` in `app.js`) and
+        `Money::stakeProblem()` / `Odds::selectionOddsProblem()` are there for 8.10b.
+      - [ ] **8.10b The other forms.** `novalidate` and the same behaviour on the
+        registration, login, password, settings, accounts, bankroll, lists, bet page
+        (closing odds, cash out, payout) and import forms, with the registration
+        confirmation error under the confirm field and "At least 8 characters" as help
+        text (A4). Check each component's rules cover every field that has `required`.
 - [ ] **8.11 Clear result states on the bet detail page.** A selected Lost or Void looks
       almost unselected, and the header differs between singles and accumulators (E1,
       E2).

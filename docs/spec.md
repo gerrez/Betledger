@@ -966,6 +966,26 @@ a bet card right after settling (8.7) is the same banner in the result's colour.
   server (a locked property, or the flashed session after a redirect), never sent by the
   browser.
 
+### Form validation (8.10)
+
+The bet form (New bet and Edit bet) turns off the browser's validation (`novalidate`), so
+every error is the app's own, in English, under its field, and all of them show at once.
+
+- **After a failed save** the form dispatches `scroll-to-first-error`; the first error is
+  scrolled to the middle of the screen, which keeps it clear of the sticky save bar.
+- **A field that shows an error is checked again as it changes** (`BetForm::updated()`):
+  the error goes when the value is fixed, or changes to the problem that is left. Fields
+  typed as text check when you leave them; stake, odds and probability check while you
+  type. A decimal comma counts ("1,95").
+- **Messages name the problem.** Stake: "Enter the stake as a number…", "at most 2
+  decimals", "too large", "must be above 0". Odds: "Enter the odds as a number…", "at most
+  3 decimals", "can’t be above 9,999,999.999", "must be above 1". They come from
+  `Money::stakeProblem()` and `Odds::selectionOddsProblem()`.
+- **The payout preview** says "Enter valid odds and a stake to see the payout." while it
+  can't be calculated.
+
+Other forms follow in 8.10b.
+
 ### Remembered filters (8.14)
 
 The bets list and Statistics remember the state they were last left in
@@ -1941,6 +1961,16 @@ of their own inactive accounts.
     profit or ROI (as on Statistics), so the count says how many of the bets are settled.
   - *Just settled keeps the stake as the headline.* While the large block with Undo
     shows, the card's main number stays the stake, so the card doesn't change twice.
+- **Consistent validation, bet form first (assumed in 8.10a).** See "Form validation
+  (8.10)" under Screens and visual design. Assumed:
+  - *Split.* The bet form is 8.10a; the other forms (and the registration points of A4)
+    are 8.10b, so each PR stays reviewable.
+  - *Scroll to the middle, not the top.* The first error is centred on screen rather than
+    measured against the sticky bar's height.
+  - *Checking on leaving the field.* Text fields that show an error are checked when you
+    leave them, not on every key; stake, odds and probability already update as you type.
+  - *C3 as a hint.* The payout preview shows a one-line hint instead of repeating the
+    field's error.
 - **Feedback banner with Undo (assumed in 8.5).** See "Feedback banner with Undo (8.5)"
   under Screens and visual design. Assumed:
   - *Undoing a save deletes the bet softly.* It goes to Settings → Deleted bets like any

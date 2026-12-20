@@ -114,17 +114,17 @@ class QuickClosingOddsTest extends TestCase
     public static function invalidClosingOdds(): array
     {
         return [
-            'exactly 1' => ['1'],
-            'below 1' => ['0.95'],
-            'four decimals' => ['1.8805'],
-            'eight digits' => ['12345678'],
-            'not a number' => ['abc'],
-            'two decimal commas' => ['1,8,8'],
+            'exactly 1' => ['1', 'Odds must be above 1, like 1.95.'],
+            'below 1' => ['0.95', 'Odds must be above 1, like 1.95.'],
+            'four decimals' => ['1.8805', 'Odds can have at most 3 decimals, like 1.95.'],
+            'eight digits' => ['12345678', 'Odds can’t be above 9,999,999.999.'],
+            'not a number' => ['abc', 'Enter the odds as a number, like 1.95.'],
+            'two decimal commas' => ['1,8,8', 'Enter the odds as a number, like 1.95.'],
         ];
     }
 
     #[DataProvider('invalidClosingOdds')]
-    public function test_invalid_closing_odds_are_refused(string $closingOdds): void
+    public function test_invalid_closing_odds_are_refused(string $closingOdds, string $message): void
     {
         $bet = Bet::factory()->forBookmaker($this->bookmaker)->single('1.95')->create();
         $selection = $bet->selections()->firstOrFail();
@@ -135,7 +135,7 @@ class QuickClosingOddsTest extends TestCase
             ->set('closingOdds', $closingOdds)
             ->call('saveClosingOdds')
             ->assertHasErrors('closingOdds')
-            ->assertSee('Enter odds above 1, like 1.95 (up to 3 decimals).')
+            ->assertSee($message)
             ->assertSet('editingClosingOddsFor', $selection->id);
 
         $this->assertSame('1.880', $selection->refresh()->closing_odds);

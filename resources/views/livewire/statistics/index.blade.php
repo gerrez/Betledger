@@ -70,10 +70,10 @@
     @else
         @if (! $hasMatchingBets)
             <section class="rounded-[20px] border border-line bg-surface p-5">
-                <p class="text-[15px] font-medium">{{ $isFiltered ? 'No bets match these filters' : 'No bets in this date range' }}</p>
+                <p class="text-[15px] font-medium">{{ $chips !== [] ? 'No bets match these filters' : 'No bets in this date range' }}</p>
                 <p class="mt-1 text-sm text-muted">Settled bets count by the date of their event, open bets by the day they were placed.</p>
 
-                @if ($isFiltered)
+                @if ($chips !== [])
                     <flux:button size="sm" wire:click="clearFilters" class="mt-3">Clear filters</flux:button>
                 @endif
             </section>

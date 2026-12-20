@@ -68,7 +68,7 @@ class DateRangeTest extends TestCase
     {
         return [
             'one day' => ['2026-12-20', '2026-12-20', '20 Dec 2026'],
-            'within a month' => ['2026-12-01', '2026-12-20', '1 – 20 Dec 2026'],
+            'within a month' => ['2026-12-01', '2026-12-20', '1 Dec – 20 Dec 2026'],
             'within a year' => ['2026-08-31', '2026-11-28', '31 Aug – 28 Nov 2026'],
             'across years' => ['2025-12-15', '2026-01-14', '15 Dec 2025 – 14 Jan 2026'],
             'the same day in another month' => ['2026-10-05', '2026-11-05', '5 Oct – 5 Nov 2026'],

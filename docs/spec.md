@@ -1599,9 +1599,10 @@ of their own inactive accounts.
   - *Another user's bet (8.12).* **Answered by the owner:** 404, so the page doesn't
     confirm that the record exists.
   - *Statistics range picker (assumed in 8.9).* The button names the range ("90 days",
-    "Custom" without the ellipsis). The dates under it are short ("31 Aug – 28 Nov 2026",
-    "1 – 20 Dec 2026", one date for Today); a range without limits (All time, or Custom with
-    both dates empty) shows "All dates", and Custom with one date "From …" or "Until …".
+    "Custom" without the ellipsis). The dates under it are short, with the year once as in
+    the Risk panel ("31 Aug – 28 Nov 2026", one date for Today); a range without limits
+    (All time, or Custom with both dates empty) shows "All dates", and Custom with one
+    date "From …" or "Until …".
     The demo data gets no bet for today, so Today on the demo account is usually empty.
   - *Statistics filters sheet (assumed in 8.9).* "Include free bets" is a checkbox at the
     bottom of the sheet and shows as a "No free bets" chip when off. "Clear filters" (in

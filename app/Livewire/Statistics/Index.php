@@ -48,8 +48,6 @@ class Index extends Component
      */
     public const MAIN_DIMENSIONS = [Dimension::Sport, Dimension::Bookmaker, Dimension::Tipster, Dimension::BetType];
 
-    private const TYPES = [BetType::Single->value => 'Singles', BetType::Accumulator->value => 'Accumulators'];
-
     /**
      * The properties the filters sheet sets; each chip removes one of them.
      */
@@ -204,8 +202,9 @@ class Index extends Component
         $remembered->remember($user, RememberedFilters::STATISTICS, $this->pageQuery());
         $currency = $user->base_currency;
         $dimension = $this->breakdownDimension();
-        $bets = $query->bets($user, $this->filter());
-        $settledBetsQuery = [...BetsIndex::queryFor($this->filter(BetStatus::Settled)), ReturnTo::PARAM => $this->pageUrl()];
+        $days = $this->days();
+        $bets = $query->bets($user, $this->filter(days: $days));
+        $settledBetsQuery = [...BetsIndex::queryFor($this->filter(BetStatus::Settled, $days)), ReturnTo::PARAM => $this->pageUrl()];
         $display = function (BreakdownRow|OddsBandRow $row) use ($dimension, $currency, $settledBetsQuery): array {
             $totals = TotalsDisplay::fromTotals($row->totals, $currency, withSymbol: false);
 
@@ -240,19 +239,18 @@ class Index extends Component
             'currency' => $currency,
             'hasBets' => $bets !== [] || $user->bets()->exists(),
             'hasMatchingBets' => $bets !== [],
-            'isFiltered' => $chips !== [],
             'chips' => $chips,
             'matchCount' => Feedback::betCount(count($bets)),
             'ranges' => DateRange::cases(),
             'selectedRange' => $selectedRange,
             'rangeLabel' => $selectedRange === DateRange::Custom ? 'Custom' : $selectedRange->label(),
-            'rangeDates' => DateRange::describe(...$this->days()),
+            'rangeDates' => DateRange::describe(...$days),
             'isCustomRange' => $selectedRange === DateRange::Custom,
             'includesFreeBets' => $this->includesFreeBets(),
             'totals' => $totals,
             'kpis' => $this->kpis($totals),
             'riskTiles' => RiskDisplay::tiles($calculator->risk($bets), $currency),
-            'profitChart' => ProfitChart::fromSeries($calculator->profitOverTime($bets, ...$this->days()), $currency),
+            'profitChart' => ProfitChart::fromSeries($calculator->profitOverTime($bets, ...$days), $currency),
             'clvSummary' => $this->clvSummary($totals),
             'breakdownBy' => $dimension,
             'mainDimensions' => self::MAIN_DIMENSIONS,
@@ -275,7 +273,7 @@ class Index extends Component
             'markets' => $lists['market'],
             'tipsters' => $lists['tipster'],
             'tags' => $lists['tag'],
-            'types' => self::TYPES,
+            'types' => BetsIndex::typeLabels(),
         ]);
     }
 
@@ -303,7 +301,7 @@ class Index extends Component
         $type = BetType::tryFrom($this->type);
 
         if ($type !== null) {
-            $chips[] = ['filter' => 'type', 'label' => self::TYPES[$type->value]];
+            $chips[] = ['filter' => 'type', 'label' => BetsIndex::typeLabels()[$type->value]];
         }
 
         if (! $this->includesFreeBets()) {

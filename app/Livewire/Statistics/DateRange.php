@@ -62,8 +62,8 @@ enum DateRange: string
 
     /**
      * The days a range covers, for under the range picker: "20 Dec 2026" for one day,
-     * "1 – 20 Dec 2026", "31 Aug – 28 Nov 2026", "15 Dec 2025 – 14 Jan 2026", "From …" or
-     * "Until …" with one limit, and "All dates" with none.
+     * "31 Aug – 28 Nov 2026" (the year once, as in the Risk panel), "15 Dec 2025 – 14 Jan
+     * 2026", "From …" or "Until …" with one limit, and "All dates" with none.
      */
     public static function describe(?CarbonImmutable $from, ?CarbonImmutable $to): string
     {
@@ -72,7 +72,6 @@ enum DateRange: string
             $to === null => 'From '.$from->format('j M Y'),
             $from === null => 'Until '.$to->format('j M Y'),
             $from->isSameDay($to) => $to->format('j M Y'),
-            $from->isSameMonth($to) => $from->format('j').' – '.$to->format('j M Y'),
             $from->isSameYear($to) => $from->format('j M').' – '.$to->format('j M Y'),
             default => $from->format('j M Y').' – '.$to->format('j M Y'),
         };

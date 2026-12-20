@@ -25,15 +25,49 @@ final class BulkBetActions
 
     /**
      * Delete the bets: they move to Settings → Deleted bets (soft delete) with their
-     * selections, teams and tags, and can be restored until they are pruned.
+     * selections, teams and tags, and can be restored until they are pruned. Returns the
+     * ids of the bets it deleted, so that restore() can undo it.
+     *
+     * @param  list<int>  $betIds
+     * @return list<int>
+     */
+    public function delete(User $user, array $betIds): array
+    {
+        return DB::transaction(function () use ($user, $betIds): array {
+            $deleted = [];
+
+            foreach (array_chunk(array_values(array_unique($betIds)), self::CHUNK_SIZE) as $chunk) {
+                $ids = array_map(intval(...), $this->bets($user, $chunk)->pluck('id')->all());
+                $this->bets($user, $ids)->delete();
+                array_push($deleted, ...$ids);
+            }
+
+            return $deleted;
+        });
+    }
+
+    /**
+     * Delete every bet of one of the user's imports (`bets.import_batch`), as delete()
+     * does, returning their ids.
+     *
+     * @return list<int>
+     */
+    public function deleteImport(User $user, string $batch): array
+    {
+        return $this->delete($user, array_map(intval(...), $user->bets()->where('import_batch', $batch)->pluck('id')->all()));
+    }
+
+    /**
+     * Bring back deleted bets, undoing delete(). Bets that aren't deleted are left as they
+     * are and not counted.
      *
      * @param  list<int>  $betIds
      */
-    public function delete(User $user, array $betIds): int
+    public function restore(User $user, array $betIds): int
     {
         return DB::transaction(fn (): int => $this->eachChunk(
             $betIds,
-            fn (array $chunk): int => (int) $this->bets($user, $chunk)->delete(),
+            fn (array $chunk): int => (int) $user->bets()->onlyTrashed()->whereKey($chunk)->restore(),
         ));
     }
 

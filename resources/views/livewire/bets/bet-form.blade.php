@@ -21,9 +21,7 @@
         </section>
     @else
         <form wire:submit="save" class="flex flex-col gap-3">
-            @if (session('status'))
-                <flux:callout variant="success" icon="check-circle" :heading="session('status')" />
-            @endif
+            <x-feedback-banner :feedback="$feedback" />
 
             @if ($settlement !== null)
                 <section class="flex flex-col gap-1 rounded-[18px] border border-line bg-surface p-4 text-sm">

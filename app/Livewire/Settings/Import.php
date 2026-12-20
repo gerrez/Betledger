@@ -20,6 +20,7 @@ use App\Domain\Import\Sportmarket\RecordOrders;
 use App\Domain\Import\Sportmarket\SportmarketImport;
 use App\Domain\LocalTime;
 use App\Domain\Odds;
+use App\Livewire\Bets\Feedback;
 use App\Models\Bookmaker;
 use App\Models\User;
 use Illuminate\Contracts\View\View;
@@ -136,8 +137,7 @@ class Import extends Component
         }
 
         // Only Sportmarket orders are recognised when the file is imported again.
-        session()->flash('status', ($created === 1 ? 'Imported 1 bet.' : "Imported {$created} bets.").' To undo the import, choose Select, then Select all and Delete'
-            .($this->isBetLedger() ? '.' : '; to import the file again after that, delete the bets for good in Settings → Deleted bets.'));
+        Feedback::imported($batch->id, $created, $this->isBetLedger() ? null : 'To import the file again after undoing it, delete its bets for good in Settings → Deleted bets.')->flash();
 
         $this->redirectRoute('bets.index', [
             'status' => $this->isBetLedger() ? 'all' : 'settled',

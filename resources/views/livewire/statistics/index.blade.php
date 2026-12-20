@@ -27,6 +27,9 @@
         @endif
     </div>
 
+    {{-- After deleting a bet opened from Statistics. --}}
+    <x-feedback-banner :feedback="$feedback" />
+
     @if (! $hasBets)
         <section class="rounded-[20px] border border-line bg-surface p-5">
             <p class="text-[15px] font-medium">No statistics yet</p>

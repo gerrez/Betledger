@@ -43,7 +43,7 @@ class SaveAndAddAnotherTest extends TestCase
             ->call('saveAndAddAnother')
             ->assertHasNoErrors()
             ->assertNoRedirect()
-            ->assertSee('Bet saved.')
+            ->assertSee(['Saved Arsenal −0.25 @ 1.95', 'View', 'Undo'])
             ->assertSet('bookmaker_id', (string) $bookmaker->id)
             ->assertSet('tipster', 'Own model')
             ->assertSet('tags', ['value'])

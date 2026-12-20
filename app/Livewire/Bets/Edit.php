@@ -53,7 +53,7 @@ class Edit extends BetForm
 
         $recordBet->update($this->bet, $this->validatedBetData());
 
-        session()->flash('status', 'Bet updated.');
+        Feedback::plain('Bet updated.')->flash();
 
         $this->redirectRoute('bets.show', ['bet' => $this->bet, ...$this->backQuery()], navigate: true);
     }

@@ -15,6 +15,7 @@ use App\Domain\Statistics\StatisticsCalculator;
 use App\Domain\Statistics\StatisticsFilter;
 use App\Domain\Statistics\StatisticsQuery;
 use App\Livewire\Bets\Index as BetsIndex;
+use App\Livewire\Concerns\OffersUndo;
 use App\Livewire\Concerns\TypesDateRange;
 use App\Models\Competition;
 use App\Models\Team;
@@ -37,6 +38,7 @@ use Livewire\Component;
 #[Title('Statistics')]
 class Index extends Component
 {
+    use OffersUndo;
     use TypesDateRange;
 
     /**
@@ -548,7 +550,7 @@ class Index extends Component
         return ctype_digit($value) ? (int) $value : null;
     }
 
-    private function user(): User
+    protected function user(): User
     {
         $user = Auth::user();
 

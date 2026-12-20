@@ -17,6 +17,7 @@ use App\Domain\Statistics\OddsBand;
 use App\Domain\Statistics\StatisticsCalculator;
 use App\Domain\Statistics\StatisticsFilter;
 use App\Domain\Statistics\StatisticsQuery;
+use App\Livewire\Concerns\OffersUndo;
 use App\Livewire\Concerns\TypesDateRange;
 use App\Livewire\Statistics\TotalsDisplay;
 use App\Models\Bet;
@@ -32,7 +33,6 @@ use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
-use Illuminate\Support\Str;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\Title;
 use Livewire\Attributes\Url;
@@ -50,6 +50,7 @@ use Livewire\WithPagination;
 #[Title('Bets')]
 class Index extends Component
 {
+    use OffersUndo;
     use TypesDateRange;
     use WithPagination;
 
@@ -192,12 +193,6 @@ class Index extends Component
      * The id of the tag to add to or remove from the selected bets.
      */
     public string $bulkTag = '';
-
-    /**
-     * What the last bulk action did ("3 bets deleted."), shown until the next one.
-     */
-    #[Locked]
-    public ?string $notice = null;
 
     /**
      * The latest result set from this page on each bet, which its card offers to undo:
@@ -343,7 +338,7 @@ class Index extends Component
     {
         $this->clearSelection();
         $this->selecting = true;
-        $this->notice = null;
+        $this->feedback = null;
     }
 
     /**
@@ -382,11 +377,8 @@ class Index extends Component
         $user = $this->user();
         $deleted = $actions->delete($user, $this->selectedIds($user));
 
-        if ($this->importBatch !== '' && $user->bets()->where('import_batch', $this->importBatch)->doesntExist()) {
-            $this->reset('importBatch');
-        }
-
-        $this->finishBulkAction(Str::ucfirst(self::betCount($deleted)).' deleted. You can restore them from Settings → Deleted bets for '.Bet::DAYS_KEPT_DELETED.' days.');
+        $this->forgetEmptyImportBatch($user);
+        $this->finishBulkAction(Feedback::deleted($deleted));
     }
 
     /**
@@ -404,7 +396,7 @@ class Index extends Component
         $changed = $actions->addTag($user, $tag, $this->selectedIds($user));
 
         Flux::modal('bulk-tag')->close();
-        $this->finishBulkAction("Tag {$tag->name} added to ".self::betCount($changed).'.');
+        $this->finishBulkAction(Feedback::plain("Tag {$tag->name} added to ".Feedback::betCount($changed).'.'));
     }
 
     /**
@@ -422,7 +414,7 @@ class Index extends Component
         $changed = $actions->removeTag($user, $tag, $this->selectedIds($user));
 
         Flux::modal('bulk-tag')->close();
-        $this->finishBulkAction("Tag {$tag->name} removed from ".self::betCount($changed).'.');
+        $this->finishBulkAction(Feedback::plain("Tag {$tag->name} removed from ".Feedback::betCount($changed).'.'));
     }
 
     public function render(RememberedFilters $remembered, StatisticsQuery $statistics, StatisticsCalculator $calculator): View
@@ -463,7 +455,7 @@ class Index extends Component
             'setupStep' => $hasBets ? null : SetupProgress::of($user)->nextStep(),
             'chips' => $chips,
             'isNarrowed' => $isSearching || $isFiltered,
-            'matchCount' => self::betCount($bets->total()),
+            'matchCount' => Feedback::betCount($bets->total()),
             'summary' => $this->summary($user, $tab, $bets->total(), $statistics, $calculator),
             'emptyMessage' => match ($tab) {
                 BetListTab::Open => 'No open bets',
@@ -491,11 +483,11 @@ class Index extends Component
             'types' => self::typeLabels(),
             'importBatches' => array_map(fn (ImportBatch $batch): array => [
                 'id' => $batch->id,
-                'label' => $localTime->toLocal($batch->importedAt)->format('j M Y H:i').' · '.self::betCount($batch->betCount),
+                'label' => $localTime->toLocal($batch->importedAt)->format('j M Y H:i').' · '.Feedback::betCount($batch->betCount),
             ], $importBatches),
             'tickedIds' => $tickedIds,
             'hasSelection' => $this->selectsAllMatching || $tickedCount > 0,
-            'selectedCount' => self::betCount($this->selectsAllMatching ? $bets->total() : $tickedCount),
+            'selectedCount' => Feedback::betCount($this->selectsAllMatching ? $bets->total() : $tickedCount),
             'matchingTotal' => $bets->total(),
         ]);
     }
@@ -593,8 +585,8 @@ class Index extends Component
 
         return [
             'count' => $tab === BetListTab::All && $totals->settledBets !== $matching
-                ? self::betCount($matching).", {$totals->settledBets} settled"
-                : self::betCount($totals->settledBets),
+                ? Feedback::betCount($matching).", {$totals->settledBets} settled"
+                : Feedback::betCount($totals->settledBets),
             'totals' => $totals,
         ];
     }
@@ -815,21 +807,36 @@ class Index extends Component
      * Leave the Select mode after a bulk action and say what it did. The page starts again
      * at page 1 and forgets what could be undone, as bets may have gone.
      */
-    private function finishBulkAction(string $notice): void
+    private function finishBulkAction(Feedback $feedback): void
     {
         $this->stopSelecting();
         $this->undoable = [];
         $this->pinned = [];
-        $this->notice = $notice;
+        $this->feedback = $feedback;
         $this->resetPage();
     }
 
     /**
-     * "1 bet", "12 bets".
+     * After an Undo, the page shows the bets as they are now, on the same page and with
+     * the same filters, so the user keeps their place.
      */
-    private static function betCount(int $count): string
+    protected function afterUndo(): void
     {
-        return $count.' '.Str::plural('bet', $count);
+        $this->forgetEmptyImportBatch($this->user());
+        $this->clearSelection();
+        $this->undoable = [];
+        $this->pinned = [];
+    }
+
+    /**
+     * Clear an import batch filter whose bets are all gone, as nothing is left of that
+     * import.
+     */
+    private function forgetEmptyImportBatch(User $user): void
+    {
+        if ($this->importBatch !== '' && $user->bets()->where('import_batch', $this->importBatch)->doesntExist()) {
+            $this->reset('importBatch');
+        }
     }
 
     /**
@@ -898,7 +905,7 @@ class Index extends Component
         };
     }
 
-    private function user(): User
+    protected function user(): User
     {
         $user = Auth::user();
 

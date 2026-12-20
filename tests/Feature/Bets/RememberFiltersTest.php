@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Bets;
 
+use App\Livewire\Bets\Feedback;
 use App\Livewire\Bets\Index;
 use App\Livewire\Statistics\Index as StatisticsIndex;
 use App\Models\Bet;
@@ -52,6 +53,21 @@ class RememberFiltersTest extends TestCase
         $this->get(route('dashboard'))->assertOk();
 
         $this->get('/bets')->assertRedirect("/bets?status=settled&sort=oldest&search=arsenal&sport={$this->sport->id}&tipster=none&free=exclude&closing=missing");
+    }
+
+    public function test_the_banner_from_the_previous_page_survives_the_redirect_to_the_remembered_list(): void
+    {
+        $bet = Bet::factory()->create(['user_id' => $this->user->id]);
+        $this->get("/bets?sport={$this->sport->id}")->assertOk();
+
+        // As after the request that flashed it (e.g. Save bet), which redirected to /bets.
+        Feedback::deleted([$bet->id])->flash();
+        session()->ageFlashData();
+
+        $this->get('/bets')
+            ->assertRedirect("/bets?sport={$this->sport->id}");
+
+        $this->get("/bets?sport={$this->sport->id}")->assertSee(['Bet deleted.', 'Undo']);
     }
 
     public function test_the_bets_list_does_not_remember_its_page_or_where_it_was_opened_from(): void

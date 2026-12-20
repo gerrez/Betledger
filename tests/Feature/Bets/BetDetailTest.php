@@ -5,6 +5,7 @@ namespace Tests\Feature\Bets;
 use App\Domain\BetStatus;
 use App\Domain\Currency;
 use App\Domain\Settlement\SelectionResult;
+use App\Livewire\Bets\Feedback;
 use App\Livewire\Bets\Show;
 use App\Models\Bet;
 use App\Models\Bookmaker;
@@ -295,7 +296,7 @@ class BetDetailTest extends TestCase
 
         $this->assertSoftDeleted($bet);
         $this->assertSame($selectionCount, Selection::query()->where('bet_id', $bet->id)->count());
-        $this->assertSame('Bet deleted. You can restore it from Settings → Deleted bets for 30 days.', session('status'));
+        $this->assertEquals(Feedback::deleted([$bet->id]), Feedback::fromSession());
         $this->get(route('bets.show', $bet))->assertNotFound();
     }
 

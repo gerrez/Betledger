@@ -631,9 +631,9 @@ can't have) is imported as **lost** with payout 0, and its notes and the preview
 
 **Undoing an import (6.15).** Every bet of one confirmed import gets the same
 `import_batch`. After importing, the page goes to the bets list (Settled tab) filtered to
-that import, with "Imported n bets. To undo the import, choose Select, then Select all
-and Delete." The Filters sheet has an "Import" field listing the user's imports that
-still have bets, newest first ("27 Nov 2026 14:03 · 16 bets", the time the import was
+that import, with "Imported n bets." and **Undo this import** (8.5: the bulk-delete
+confirmation, then every bet of the import is deleted; see "Feedback banner with Undo"). The Filters sheet has an "Import" field
+listing the user's imports that still have bets, newest first ("27 Nov 2026 14:03 · 16 bets", the time the import was
 confirmed, in the user's time zone). Since 6.11 the deleted bets go to Settings → Deleted
 bets and still hold their `external_ref`; deleting them for good there ("Delete all for
 good") frees it, so the file can be imported again. The message after importing says so.
@@ -940,6 +940,31 @@ in its `back` URL parameter (`App\Domain\Navigation\ReturnTo`: only a relative U
   same filters (base currency; free bet stakes are not turnover, their profit counts).
   On All the count reads "12 bets, 8 settled" when some are open. The Open tab, and a
   list with no settled bets, keep the plain "n bets" line (shown while narrowed).
+
+### Feedback banner with Undo (8.5)
+
+One banner, `<x-banner>` ("What happened · Undo"), reports a change: a heading, an
+optional note, and View or Undo on the right. A page-level change uses
+`<x-feedback-banner>` (green, with a tick, announced to screen readers); the large block on
+a bet card right after settling (8.7) is the same banner in the result's colour.
+
+- **Delete** (the bet page, or Select → Delete): "Bet deleted." / "3 bets deleted." with
+  "It stays (They stay) in Settings → Deleted bets for 30 days." **Undo** restores exactly
+  those bets, on the list (or Statistics) the user came back to, with its tab, filters and
+  page.
+- **Save** (Save bet, which goes to the bets list, and Save and add another, which stays on
+  the form): "Saved Arsenal −0.25 @ 1.95 · €10.00" (the pick, or "3-fold accumulator",
+  total odds and stake) with **View** and **Undo**. Undo deletes the bet, giving the delete
+  banner, whose Undo restores it.
+- **Import:** "Imported 16 bets." (for Sportmarket with "To import the file again after
+  undoing it, delete its bets for good in Settings → Deleted bets.") and **Undo this
+  import**, which opens the bulk-delete confirmation ("Delete 16 bets?") and then deletes
+  every bet of that import, giving the delete banner.
+- Tag changes from Select mode use the banner without Undo; so does "Bet updated."
+- The banner stays until the next bulk action or Select. Undo goes through the user's own
+  bets only (`BulkBetActions::delete()` / `restore()`), and what it undoes is held on the
+  server (a locked property, or the flashed session after a redirect), never sent by the
+  browser.
 
 ### Remembered filters (8.14)
 
@@ -1916,3 +1941,13 @@ of their own inactive accounts.
     profit or ROI (as on Statistics), so the count says how many of the bets are settled.
   - *Just settled keeps the stake as the headline.* While the large block with Undo
     shows, the card's main number stays the stake, so the card doesn't change twice.
+- **Feedback banner with Undo (assumed in 8.5).** See "Feedback banner with Undo (8.5)"
+  under Screens and visual design. Assumed:
+  - *Undoing a save deletes the bet softly.* It goes to Settings → Deleted bets like any
+    deleted bet, and the delete banner offers Undo, rather than being deleted for good.
+  - *No Undo on the import filter chip.* The review (D7) also suggested "Undo this import"
+    on the import-batch chip; the task names only the banner, so the chip keeps its ✕.
+  - *No Undo for an edit.* "Bet updated." uses the banner without Undo; undoing an edit
+    would mean keeping the bet's previous version.
+  - *How long Undo is offered.* Until the next bulk action, Select or leaving the page,
+    not for a fixed time.

@@ -10,6 +10,7 @@ use App\Domain\Navigation\ReturnTo;
 use App\Domain\Odds;
 use App\Domain\Settlement\SelectionResult;
 use App\Domain\Settlement\SettlementCalculator;
+use App\Livewire\Concerns\OffersUndo;
 use App\Models\Bet;
 use App\Models\Selection;
 use App\Models\User;
@@ -28,6 +29,7 @@ use Livewire\Component;
 #[Title('Bet')]
 class Show extends Component
 {
+    use OffersUndo;
     use ReturnsToList;
 
     #[Locked]
@@ -365,7 +367,7 @@ class Show extends Component
 
         $this->bet->delete();
 
-        session()->flash('status', 'Bet deleted. You can restore it from Settings → Deleted bets for '.Bet::DAYS_KEPT_DELETED.' days.');
+        Feedback::deleted([$this->bet->id])->flash();
 
         $this->redirect($this->listUrl(), navigate: true);
     }
@@ -408,7 +410,7 @@ class Show extends Component
         return $this->bet->selections()->findOrFail($selectionId)->setRelation('bet', $this->bet);
     }
 
-    private function user(): User
+    protected function user(): User
     {
         $user = Auth::user();
 

@@ -36,9 +36,7 @@ class Create extends BetForm
 
     public function save(RecordBet $recordBet): void
     {
-        $recordBet->handle($this->user(), $this->validatedBetData());
-
-        session()->flash('status', 'Bet saved.');
+        Feedback::saved($recordBet->handle($this->user(), $this->validatedBetData()))->flash();
 
         $this->redirectRoute('bets.index', navigate: true);
     }
@@ -50,7 +48,7 @@ class Create extends BetForm
      */
     public function saveAndAddAnother(RecordBet $recordBet): void
     {
-        $recordBet->handle($this->user(), $this->validatedBetData());
+        $bet = $recordBet->handle($this->user(), $this->validatedBetData());
 
         $this->stake = '';
         $this->is_free_bet = false;
@@ -63,7 +61,7 @@ class Create extends BetForm
             'show_details' => $selection['competition'] !== '',
         ], $this->selections);
 
-        session()->now('status', 'Bet saved.');
+        $this->feedback = Feedback::saved($bet);
 
         $this->js('window.scrollTo(0, 0); history.replaceState(history.state, "", location.pathname)');
     }

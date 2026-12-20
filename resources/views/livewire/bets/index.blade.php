@@ -19,7 +19,7 @@
             <p class="text-[15px] font-medium">No bets yet</p>
             <p class="mt-1 text-sm text-muted">Record the bets you place and they show up here, ready to settle when the result is in.</p>
 
-            <flux:button :href="route('bets.create')" wire:navigate variant="primary" icon="plus" class="mt-4">New bet</flux:button>
+            <x-setup-step-button :step="$setupStep" class="mt-4" />
         </section>
     @else
         <div class="flex flex-col gap-3.5">

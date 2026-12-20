@@ -19,12 +19,7 @@
     @endif
 
     @if (! $hasBets)
-        <section class="rounded-[20px] border border-line bg-surface p-5">
-            <p class="text-[15px] font-medium">No bets yet</p>
-            <p class="mt-1 text-sm text-muted">Record the bets you place, settle them when the results are in, and your month at a glance shows up here.</p>
-
-            <flux:button :href="route('bets.create')" wire:navigate variant="primary" icon="plus" class="mt-4">New bet</flux:button>
-        </section>
+        <livewire:overview.setup-card />
     @else
         <div class="flex flex-col gap-5 lg:grid lg:grid-cols-2 lg:items-start">
             <section class="flex flex-col gap-3.5 rounded-[20px] bg-surface p-5 shadow-[0_1px_2px_rgba(22,21,31,0.04),0_6px_20px_rgba(22,21,31,0.05)] dark:border dark:border-line lg:col-start-1 lg:row-start-2">

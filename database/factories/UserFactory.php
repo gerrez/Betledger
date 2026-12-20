@@ -35,6 +35,16 @@ class UserFactory extends Factory
     }
 
     /**
+     * A user who has confirmed their base currency and time zone (the setup card's first step).
+     */
+    public function preferencesConfirmed(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'preferences_confirmed_at' => now(),
+        ]);
+    }
+
+    /**
      * Indicate that the model's email address should be unverified.
      */
     public function unverified(): static

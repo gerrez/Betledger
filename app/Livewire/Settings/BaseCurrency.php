@@ -4,19 +4,20 @@ namespace App\Livewire\Settings;
 
 use App\Domain\Currency;
 use App\Domain\LocalTime;
-use Closure;
+use App\Livewire\Concerns\ValidatesPreferences;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Validation\Rule;
 use Livewire\Component;
 
 /**
  * The currency and time zone section of Settings → Preferences: two forms, each with its
  * own Save button. The base currency is locked once the user has bets; the time zone can
- * always change.
+ * always change. Saving either counts as the first step of the Home setup card.
  */
 class BaseCurrency extends Component
 {
+    use ValidatesPreferences;
+
     public string $base_currency = '';
 
     public string $timezone = '';
@@ -39,19 +40,10 @@ class BaseCurrency extends Component
     {
         $user = Auth::user();
 
-        $validated = $this->validate([
-            'base_currency' => [
-                'required',
-                Rule::enum(Currency::class),
-                function (string $attribute, string $value, Closure $fail) use ($user): void {
-                    if ($value !== $user->base_currency->value && ! $user->canChangeBaseCurrency()) {
-                        $fail('The base currency can’t be changed once you have recorded bets.');
-                    }
-                },
-            ],
-        ]);
+        $validated = $this->validate(['base_currency' => $this->currencyRules($user)]);
 
         $user->changeBaseCurrency(Currency::from($validated['base_currency']));
+        $user->confirmPreferences();
 
         $this->dispatch('base-currency-updated');
     }
@@ -62,16 +54,12 @@ class BaseCurrency extends Component
      */
     public function updateTimezone(): void
     {
-        $validated = $this->validate([
-            'timezone' => ['required', 'string', 'timezone:all'],
-        ], [
-            'timezone.required' => 'Choose a time zone.',
-            'timezone.timezone' => 'Choose a time zone from the list.',
-        ]);
+        $validated = $this->validate(...$this->timezoneValidation('timezone'));
 
         $user = Auth::user();
         $user->timezone = $validated['timezone'];
         $user->save();
+        $user->confirmPreferences();
 
         $this->dispatch('timezone-updated');
     }
@@ -81,7 +69,7 @@ class BaseCurrency extends Component
         return view('livewire.settings.base-currency', [
             'currencies' => Currency::cases(),
             'canChange' => Auth::user()->canChangeBaseCurrency(),
-            'timezones' => array_map(fn (string $timezone): array => ['value' => $timezone, 'label' => LocalTime::label($timezone)], LocalTime::identifiers()),
+            'timezones' => LocalTime::options(),
         ]);
     }
 }

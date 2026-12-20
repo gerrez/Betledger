@@ -91,11 +91,12 @@ Then open <http://localhost:8000> and sign in. The app has no registration page;
 create an account with (it asks for the password)
 
 ```bash
-php artisan user:create you@example.com "Your Name" --timezone=Europe/Copenhagen
+php artisan user:create you@example.com "Your Name" --timezone=Europe/Copenhagen --currency=DKK
 ```
 
 (without a terminal, e.g. in a host's command runner, it generates a password and
-prints it once)
+prints it once). `--timezone` defaults to UTC and `--currency` to EUR; either way, on the
+first sign-in Home asks the user to confirm both before they add a bookmaker.
 
 or load the demo accounts:
 
@@ -103,7 +104,8 @@ or load the demo accounts:
 php artisan db:seed
 ```
 
-This creates `demo@example.com` (bookmakers and lists to try things with) and
-`other@example.com` (a second user whose data the demo user must never see), both with the
-password `password`. Running it again resets both accounts to the demo data; other
-accounts are left alone. It does nothing in production.
+This creates `demo@example.com` (bookmakers and lists to try things with),
+`other@example.com` (a second user whose data the demo user must never see) and
+`new@example.com` (an empty account, to see the setup card a new user gets on Home), all
+with the password `password`. Running it again resets these accounts to the demo data;
+other accounts are left alone. It does nothing in production.

@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Domain\Currency;
 use App\Domain\LocalTime;
 use App\Models\User;
 use Illuminate\Console\Command;
@@ -23,7 +24,8 @@ class CreateUser extends Command
     protected $signature = 'user:create
         {email : The address the user signs in with}
         {name : The name shown in the app}
-        {--timezone=UTC : The user\'s IANA time zone, e.g. Europe/Copenhagen}';
+        {--timezone=UTC : The user\'s IANA time zone, e.g. Europe/Copenhagen}
+        {--currency=EUR : The user\'s base currency, e.g. DKK (they can still change it until their first bet)}';
 
     /**
      * @var string
@@ -41,6 +43,7 @@ class CreateUser extends Command
             'email' => $this->argument('email'),
             'name' => $this->argument('name'),
             'timezone' => $this->option('timezone'),
+            'currency' => $this->option('currency'),
             'password' => $password,
             'password_confirmation' => $generatedPassword ?? $this->secret('Password again'),
         ];
@@ -49,6 +52,7 @@ class CreateUser extends Command
             'email' => ['required', 'string', 'lowercase', 'email', 'max:255', Rule::unique(User::class)],
             'name' => ['required', 'string', 'max:255'],
             'timezone' => ['required', Rule::in(LocalTime::identifiers())],
+            'currency' => ['required', Rule::enum(Currency::class)],
             'password' => ['required', 'string', 'confirmed', Password::defaults()],
         ]);
 
@@ -64,6 +68,7 @@ class CreateUser extends Command
         // The owner vouches for the address, so the account counts as verified.
         $user->forceFill([
             ...$validator->safe()->only(['email', 'name', 'timezone', 'password']),
+            'base_currency' => Currency::from($validator->safe()->string('currency')->value()),
             'email_verified_at' => now(),
         ])->save();
 

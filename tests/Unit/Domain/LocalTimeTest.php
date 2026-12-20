@@ -131,4 +131,20 @@ class LocalTimeTest extends TestCase
     {
         $this->assertSame('America/Argentina/Buenos Aires', LocalTime::label('America/Argentina/Buenos_Aires'));
     }
+
+    public function test_a_browsers_zone_becomes_its_current_name(): void
+    {
+        $this->assertSame('Europe/Copenhagen', LocalTime::fromBrowser('Europe/Copenhagen'));
+        $this->assertSame('Atlantic/Faroe', LocalTime::fromBrowser('Atlantic/Faeroe'));
+        $this->assertSame('Asia/Kolkata', LocalTime::fromBrowser('Asia/Calcutta'));
+        $this->assertNull(LocalTime::fromBrowser('Mars/Olympus_Mons'));
+        $this->assertNull(LocalTime::fromBrowser(''));
+    }
+
+    public function test_every_renamed_zone_maps_to_a_zone_users_can_choose(): void
+    {
+        foreach (['America/Buenos_Aires', 'America/Godthab', 'America/Indianapolis', 'America/Louisville', 'Asia/Katmandu', 'Asia/Rangoon', 'Asia/Saigon', 'Europe/Kiev', 'Pacific/Enderbury', 'Pacific/Ponape', 'Pacific/Truk'] as $oldName) {
+            $this->assertNotNull(LocalTime::fromBrowser($oldName), $oldName);
+        }
+    }
 }

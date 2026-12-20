@@ -17,6 +17,7 @@ use App\Domain\Settlement\CashedOut;
 use App\Domain\Settlement\Leg;
 use App\Domain\Settlement\SelectionResult;
 use App\Domain\Settlement\SettlementCalculator;
+use App\Domain\Setup\SetupStep;
 use App\Domain\TimeOfDay;
 use App\Livewire\Concerns\OffersUndo;
 use App\Models\Bet;
@@ -307,6 +308,13 @@ abstract class BetForm extends Component
             'bet' => $this->editedBet(),
             'closeUrl' => $this->closeUrl(),
             'bookmakers' => $this->availableBookmakers(),
+            // Without an active bookmaker the form sends the user to the first setup step, or to
+            // Accounts once it is done (also when every bookmaker they have is inactive).
+            'setupStep' => match (true) {
+                $this->availableBookmakers()->isNotEmpty() => null,
+                $user->preferences_confirmed_at === null => SetupStep::Preferences,
+                default => SetupStep::Bookmaker,
+            },
             'bookmaker' => $bookmaker,
             'baseCurrency' => $user->base_currency,
             'dateFormat' => $user->date_format,

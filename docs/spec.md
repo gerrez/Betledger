@@ -15,8 +15,9 @@ how they are actually performing.
 
 - Accounts: login, password reset, profile (from the starter kit), plus a **base
   currency** setting. The app is private: there is no registration page, and the owner
-  creates each account with `php artisan user:create <email> <name> [--timezone=…]`,
-  which asks for the password (6.12).
+  creates each account with `php artisan user:create <email> <name> [--timezone=…]
+  [--currency=…]`, which asks for the password (6.12). On the first sign-in, Home asks
+  for the base currency and time zone (see "First-run setup (8.8)").
 - **Bookmakers** with their own currency and a fixed exchange rate to the base currency.
 - **Bets**: singles and accumulators (parlays), entered manually, optionally flagged as
   **free bets**.
@@ -1000,6 +1001,32 @@ another user's record with `denyAsNotFound()` (`App\Policies\Concerns\HidesOther
 403 is left for things the user owns but can't do, such as adding a transaction to one
 of their own inactive accounts.
 
+### First-run setup (8.8)
+
+The app has no registration page (6.12), so the first-run step comes after the first
+sign-in. While an account has no bookmaker or no bet, Home shows a **Set up BetLedger**
+card (`App\Livewire\Overview\SetupCard`) in place of the month figures, with three steps
+(`App\Domain\Setup\SetupStep`, progress in `SetupProgress`):
+
+1. **Choose your currency and time zone.** A form on the card, filled in with the
+   account's base currency and time zone (or the browser's zone while the account still
+   has the default UTC). **Save and continue** saves both and stamps
+   `users.preferences_confirmed_at`. Saving either section of Settings → Preferences
+   ticks this step too. Once done, the step shows "DKK · Europe/Copenhagen" with a
+   **Change** link to Preferences while the currency can still change.
+2. **Add a bookmaker** (a wallet or virtual account doesn't count). The button opens the
+   Accounts page with the Add form open (`/accounts?new=bookmaker`). Saving the first
+   bookmaker shows "Bookmaker added" there with **Record your first bet**.
+3. **Record your first bet**, the bet form.
+
+Done steps get a tick and the next step the primary button; later steps can still be
+taken first. The card goes away once there is a bookmaker and a bet, even if step 1
+was never confirmed. The empty states of Bets, Statistics and the bet form (without an
+active bookmaker) show the button of the first step that isn't done
+(`x-setup-step-button`): **Set up BetLedger** (to Home), **Add a bookmaker**, or **New
+bet**. `php artisan user:create` takes `--currency` (default EUR) besides `--timezone`;
+the user still confirms both on the card.
+
 ## Open questions
 
 <!-- Owner decisions still pending, plus assumptions Claude sessions had to make. -->
@@ -1951,3 +1978,23 @@ of their own inactive accounts.
     would mean keeping the bet's previous version.
   - *How long Undo is offered.* Until the next bulk action, Select or leaving the page,
     not for a fixed time.
+- **First-run setup (assumed in 8.8).** See "First-run setup (8.8)" under Screens and
+  visual design. Assumed:
+  - *A first-run step, not registration.* The app stays private (owner, 6.12), so the
+    currency and time zone are asked on Home after the first sign-in, as the setup
+    card's first step, rather than on a sign-up form.
+  - *Confirmed means saved once.* Step 1 is done when the user saves it on the card or
+    saves either Preferences section, even without changing anything. Accounts that
+    already had a bookmaker or a bet when this shipped count as confirmed.
+    `user:create --currency` sets the currency but doesn't tick the step: the user
+    still confirms it.
+  - *Steps aren't enforced.* A user can add a bookmaker or record a bet before step 1;
+    the card only points at the first step that isn't done. It goes away once there is
+    a bookmaker and a bet, so an account whose currency was never confirmed (it locks
+    with the first bet) loses the reminder then.
+  - *The browser's zone is a suggestion.* It fills the card's time zone only while the
+    account has the default UTC; nothing is saved until the user presses Save.
+  - *Inactive bookmakers count as added.* The card treats step 2 as done; the bet form
+    without an active bookmaker still sends the user to Accounts.
+  - *Not done here:* the review's "Change" link in the Add bookmaker dialog (A1). The
+    dialog already says the base currency is the one with a rate of 1.

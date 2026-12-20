@@ -11,6 +11,7 @@ use App\Domain\BetType;
 use App\Domain\Navigation\RememberedFilters;
 use App\Domain\Navigation\ReturnTo;
 use App\Domain\Settlement\SelectionResult;
+use App\Domain\Setup\SetupProgress;
 use App\Domain\Statistics\Dimension;
 use App\Domain\Statistics\OddsBand;
 use App\Domain\Statistics\StatisticsCalculator;
@@ -436,6 +437,8 @@ class Index extends Component
 
         $back = ReturnTo::sanitize($this->back);
 
+        $hasBets = $user->bets()->exists();
+
         return view('livewire.bets.index', [
             'dateFormat' => $user->date_format,
             'listUrl' => route('bets.index', $this->listQuery($back), absolute: false),
@@ -448,7 +451,8 @@ class Index extends Component
             'bets' => $bets,
             'results' => SelectionResult::cases(),
             'cards' => $shown->map(fn (Bet $bet): BetCard => BetCard::fromBet($bet, $localTime, $user->base_currency, $this->undoableSelection($bet))),
-            'hasBets' => $user->bets()->exists(),
+            'hasBets' => $hasBets,
+            'setupStep' => $hasBets ? null : SetupProgress::of($user)->nextStep(),
             'chips' => $chips,
             'isNarrowed' => $isSearching || $isFiltered,
             'matchCount' => Feedback::betCount($bets->total()),

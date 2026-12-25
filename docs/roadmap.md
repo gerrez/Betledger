@@ -913,7 +913,7 @@ For all of them:
         "All bets"; say so under the table, as the breakdown does. Build on
         `breakdown()` by `Dimension::Sport` over each month's bets.
       - Tests: accumulators across sports, empty cells, links, isolation.
-- [ ] **9.5 Losing runs.** Two cards, worked out in `app/Domain/Statistics`; the owner
+- [x] **9.5 Losing runs.** Two cards, worked out in `app/Domain/Statistics`; the owner
       wants both (December 2026). `StatisticsCalculator::risk()` has the rules but keeps
       no series. Bets are taken in `event_at` order, ties by bet id.
       - **Drawdown over time:** how far cumulative profit is below its best so far, 0 at a

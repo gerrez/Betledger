@@ -39,7 +39,10 @@ class DemoDataSeederTest extends TestCase
         $this->assertSame(4, $demo->markets()->count());
         $this->assertSame(2, $demo->tipsters()->count());
         $this->assertSame(3, $demo->tags()->count());
-        $this->assertSame(27, $demo->bets()->count());
+        $this->assertSame(160, $demo->bets()->count());
+        // Over a year of history and more than 100 settled bets, for the Charts page.
+        $this->assertSame(157, $demo->bets()->where('status', BetStatus::Settled)->count());
+        $this->assertTrue($demo->bets()->oldest('event_at')->firstOrFail()->event_at->lessThan(now()->subYear()));
         $this->assertSame(1, $demo->bets()->onlyTrashed()->count());
         $decidedBeforeTheMonthItWasSettled = $demo->bets()->where('status', BetStatus::Settled)->get()
             ->filter(fn (Bet $bet): bool => $bet->event_at->format('Y-m') < $bet->settled_at?->format('Y-m'));

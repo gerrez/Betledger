@@ -1,14 +1,14 @@
 <div class="max-w-2xl">
     <x-page-heading title="Bets" />
 
-    @if ($statisticsUrl !== null)
+    @if ($reportUrl !== null)
         <a
-            href="{{ $statisticsUrl }}"
+            href="{{ $reportUrl }}"
             wire:navigate
             class="mb-4 inline-flex h-11 items-center gap-1 rounded-full bg-accent-soft pr-4 pl-3 text-sm font-medium text-accent-soft-content focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent lg:h-10"
         >
             <flux:icon.arrow-left variant="micro" />
-            Back to statistics
+            {{ $reportLabel }}
         </a>
     @endif
 

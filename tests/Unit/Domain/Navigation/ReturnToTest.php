@@ -18,6 +18,7 @@ class ReturnToTest extends TestCase
             'a filtered list' => ['/bets?status=settled&search=liverpool&bookmaker=3&page=2'],
             'a list that was opened from statistics' => ['/bets?status=settled&sport=1&back=%2Fstatistics%3Frange%3D30d'],
             'statistics' => ['/statistics'],
+            'charts with filters' => ['/charts?range=year&sport=1'],
             'statistics with filters' => ['/statistics?range=30d&sport=1&by=bookmaker'],
         ];
     }
@@ -57,11 +58,24 @@ class ReturnToTest extends TestCase
         $this->assertNull(ReturnTo::sanitize($url));
     }
 
-    public function test_it_tells_statistics_from_a_bets_list(): void
+    /**
+     * @return array<string, array{string|null, string, bool}>
+     */
+    public static function labels(): array
     {
-        $this->assertTrue(ReturnTo::isStatistics('/statistics?range=30d'));
-        $this->assertFalse(ReturnTo::isStatistics('/bets?status=settled'));
-        $this->assertFalse(ReturnTo::isStatistics('https://evil.example/statistics'));
-        $this->assertFalse(ReturnTo::isStatistics(null));
+        return [
+            'statistics' => ['/statistics?range=30d', 'Back to statistics', true],
+            'charts' => ['/charts?range=year', 'Back to charts', true],
+            'a bets list' => ['/bets?status=settled', 'Back to bets', false],
+            'another site' => ['https://evil.example/statistics', 'Back to bets', false],
+            'nothing' => [null, 'Back to bets', false],
+        ];
+    }
+
+    #[DataProvider('labels')]
+    public function test_it_names_the_page_and_tells_a_report_from_a_bets_list(?string $url, string $label, bool $isReport): void
+    {
+        $this->assertSame($label, ReturnTo::label($url));
+        $this->assertSame($isReport, ReturnTo::isReport($url));
     }
 }

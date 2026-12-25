@@ -9,6 +9,7 @@ use App\Domain\Statistics\BreakdownSort;
 use App\Domain\Statistics\Dimension;
 use App\Domain\Statistics\Drawdown;
 use App\Domain\Statistics\Group;
+use App\Domain\Statistics\MonthTotals;
 use App\Domain\Statistics\OddsBand;
 use App\Domain\Statistics\OddsBandRow;
 use App\Domain\Statistics\Period;
@@ -553,6 +554,22 @@ class StatisticsCalculatorTest extends TestCase
         $this->expectException(InvalidArgumentException::class);
 
         $this->calculator->risk([$this->bet('Unibet', 1000, 1000, '2', '2.0000', null, [$this->leg('Football', 'Premier League')])]);
+    }
+
+    public function test_monthly_totals_run_from_the_first_to_the_last_month_with_settled_bets(): void
+    {
+        $months = $this->calculator->monthly([
+            $this->settled(1000, 1500, '2026-01-31 23:59'),
+            $this->open(1000, '2026-05-02'),
+            $this->settled(1000, -1000, '2025-11-30'),
+            $this->settled(3000, 500, '2026-01-01 00:00'),
+            $this->open(1000, '2026-01-05'),
+        ]);
+
+        $this->assertSame(['2025-11-01', '2025-12-01', '2026-01-01'], array_map(fn (MonthTotals $month): string => $month->start->toDateString(), $months));
+        $this->assertSame([[1, 0, -1000], [0, 0, 0], [2, 0, 2000]], array_map(fn (MonthTotals $month): array => [$month->totals->settledBets, $month->totals->openBets, $month->totals->profit], $months));
+        $this->assertSame(['-1.0000000000', null, '0.5000000000'], array_map(fn (MonthTotals $month): ?string => $month->totals->roi, $months));
+        $this->assertSame([], $this->calculator->monthly([$this->open(1000, '2026-05-02')]));
     }
 
     /**

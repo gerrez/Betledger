@@ -9,6 +9,7 @@ use App\Livewire\Bets\Create as CreateBet;
 use App\Livewire\Bets\Edit as EditBet;
 use App\Livewire\Bets\Index as BetsIndex;
 use App\Livewire\Bets\Show as ShowBet;
+use App\Livewire\Charts\Index as ChartsIndex;
 use App\Livewire\Lists\Index as ListsIndex;
 use App\Livewire\Overview\Index as Overview;
 use App\Livewire\Settings\Account;
@@ -36,6 +37,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('bets/{bet}/edit', EditBet::class)->name('bets.edit');
 
     Route::get('statistics', StatisticsIndex::class)->middleware(RestoreRememberedFilters::class.':'.RememberedFilters::STATISTICS)->name('statistics');
+    Route::get('charts', ChartsIndex::class)->middleware(RestoreRememberedFilters::class.':'.RememberedFilters::CHARTS)->name('charts');
 
     Route::get('accounts', AccountsIndex::class)->name('accounts.index');
     // Bookmakers became Accounts (4.10b); old links and bookmarks still work.

@@ -4,7 +4,7 @@ namespace App\Domain\Navigation;
 
 /**
  * Where the user came from, carried in the `back` URL parameter of the page they went on
- * to (a bet opened from the bets list or from Statistics). Only a relative URL of one of
+ * to (a bet opened from the bets list, Statistics or Charts). Only a relative URL of one of
  * the pages the user can come back from is accepted, so the parameter can't be used to
  * send anyone to another site.
  */
@@ -12,11 +12,18 @@ final class ReturnTo
 {
     public const PARAM = 'back';
 
+    private const BETS = '/bets';
+
     /**
-     * The pages one can come back from: a bets list (with its tab, search, filters, order
-     * and page) or Statistics (with its range and filters).
+     * The pages one can come back from, with what a link back to them says: a bets list
+     * (with its tab, search, filters, order and page), Statistics or Charts (with their
+     * range and filters).
      */
-    private const PATHS = ['/bets', '/statistics'];
+    private const LABELS = [
+        self::BETS => 'Back to bets',
+        '/statistics' => 'Back to statistics',
+        '/charts' => 'Back to charts',
+    ];
 
     private const MAX_LENGTH = 2000;
 
@@ -39,14 +46,29 @@ final class ReturnTo
             return null;
         }
 
-        return in_array($parts['path'] ?? '', self::PATHS, true) ? $url : null;
+        return isset(self::LABELS[$parts['path'] ?? '']) ? $url : null;
     }
 
     /**
-     * Whether the URL is one of Statistics.
+     * What a link back to the URL says, "Back to bets" for one that can't be returned to.
      */
-    public static function isStatistics(?string $url): bool
+    public static function label(?string $url): string
     {
-        return self::sanitize($url) !== null && parse_url((string) $url, PHP_URL_PATH) === '/statistics';
+        return self::LABELS[self::path($url) ?? self::BETS];
+    }
+
+    /**
+     * Whether the URL is one of a page about the bets (Statistics, Charts), not a bets list.
+     */
+    public static function isReport(?string $url): bool
+    {
+        return ! in_array(self::path($url), [null, self::BETS], true);
+    }
+
+    private static function path(?string $url): ?string
+    {
+        $url = self::sanitize($url);
+
+        return $url === null ? null : (string) parse_url($url, PHP_URL_PATH);
     }
 }

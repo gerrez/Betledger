@@ -14,6 +14,7 @@
     @else
         @include('livewire.statistics.filter-bar')
 
+        {{-- Only for the cards drawn from the bets that pass the filters. --}}
         @if (! $hasMatchingBets)
             <section class="rounded-[20px] border border-line bg-surface p-5">
                 <p class="text-[15px] font-medium">{{ $chips !== [] ? 'No settled bets match these filters' : 'No settled bets in this date range' }}</p>

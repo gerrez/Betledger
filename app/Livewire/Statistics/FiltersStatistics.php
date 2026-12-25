@@ -16,6 +16,7 @@ use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Url;
 
 /**
@@ -335,5 +336,12 @@ trait FiltersStatistics
      */
     abstract protected function pageUrl(): string;
 
-    abstract protected function user(): User;
+    protected function user(): User
+    {
+        $user = Auth::user();
+
+        abort_unless($user instanceof User, 403);
+
+        return $user;
+    }
 }

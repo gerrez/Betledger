@@ -9,9 +9,7 @@ use App\Domain\Statistics\StatisticsCalculator;
 use App\Domain\Statistics\StatisticsQuery;
 use App\Livewire\Statistics\DateRange;
 use App\Livewire\Statistics\FiltersStatistics;
-use App\Models\User;
 use Illuminate\Contracts\View\View;
-use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Title;
 use Livewire\Attributes\Url;
 use Livewire\Component;
@@ -58,14 +56,5 @@ class Index extends Component
     protected function pageUrl(): string
     {
         return route('charts', $this->filterQuery(), absolute: false);
-    }
-
-    protected function user(): User
-    {
-        $user = Auth::user();
-
-        abort_unless($user instanceof User, 403);
-
-        return $user;
     }
 }

@@ -15,7 +15,7 @@
                             <span class="text-muted">ROI</span>
                             <span @class(['font-semibold', 'text-profit' => $month['roiTone'] === 'profit', 'text-loss' => $month['roiTone'] === 'loss'])>{{ $month['roi'] }}</span>
                         </span>
-                        <span class="text-muted">{{ $month['bets'] }} {{ Str::plural('bet', $month['bets']) }}</span>
+                        <span class="text-muted">{{ $month['betCount'] }}</span>
                     @endif
                 </p>
             @endforeach
@@ -25,9 +25,9 @@
             {{-- The rows here are as high as the ones beside them: a heading, the profit plot, a heading, the ROI plot, room for the label of a clipped loss, and the months. --}}
             <div aria-hidden="true" class="flex min-w-11 shrink-0 flex-col text-right text-xs">
                 <span class="h-7 font-semibold">Profit</span>
-                <x-chart.axis :ticks="$monthly->profitTicks" class="h-[200px]" />
+                <x-chart.axis :ticks="$monthly->profitTicks" style="height: {{ $monthly::PROFIT_HEIGHT }}px" />
                 <span class="h-12 pt-4 font-semibold">ROI</span>
-                <x-chart.axis :ticks="$monthly->roiTicks" class="h-[140px]" />
+                <x-chart.axis :ticks="$monthly->roiTicks" style="height: {{ $monthly::ROI_HEIGHT }}px" />
                 <span class="mt-10 leading-4 text-muted">Bets</span>
             </div>
 
@@ -41,10 +41,10 @@
                     </div>
 
                     @foreach ([
-                        ['name' => 'Profit', 'bar' => 'profitBar', 'ticks' => $monthly->profitTicks, 'height' => $monthly::PROFIT_HEIGHT, 'class' => 'mt-7 h-[200px]'],
-                        ['name' => 'ROI', 'bar' => 'roiBar', 'ticks' => $monthly->roiTicks, 'height' => $monthly::ROI_HEIGHT, 'class' => 'mt-12 h-[140px]'],
+                        ['name' => 'Profit', 'bar' => 'profitBar', 'ticks' => $monthly->profitTicks, 'height' => $monthly::PROFIT_HEIGHT, 'class' => 'mt-7'],
+                        ['name' => 'ROI', 'bar' => 'roiBar', 'ticks' => $monthly->roiTicks, 'height' => $monthly::ROI_HEIGHT, 'class' => 'mt-12'],
                     ] as $plot)
-                        <div wire:key="plot-{{ $plot['bar'] }}" class="relative {{ $plot['class'] }}">
+                        <div wire:key="plot-{{ $plot['bar'] }}" style="height: {{ $plot['height'] }}px" class="relative {{ $plot['class'] }}">
                             <svg width="100%" height="{{ $plot['height'] }}" viewBox="0 0 1000 {{ $plot['height'] }}" preserveAspectRatio="none" role="img" aria-label="{{ $plot['name'] }} {{ $monthly->description }}" class="absolute inset-0 overflow-visible">
                                 <x-chart.gridlines :ticks="$plot['ticks']" />
                             </svg>
@@ -103,7 +103,7 @@
                 Faded months have fewer than {{ $monthly::FEW_BETS }} bets, so one result can decide them.
             @endif
             @if ($monthly->hasClippedRoi)
-                ROI bars stop at ±50%; one that goes further shows its value.
+                ROI bars stop at ±{{ intdiv($monthly::ROI_LIMIT, 100) }}%; one that goes further shows its value.
             @endif
         </p>
     @endif

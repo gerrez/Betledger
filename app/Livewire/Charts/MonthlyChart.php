@@ -8,6 +8,7 @@ use App\Domain\Decimal;
 use App\Domain\Percent;
 use App\Domain\Statistics\MonthTotals;
 use App\Domain\Statistics\Totals;
+use App\Livewire\Bets\Feedback;
 use App\Livewire\Statistics\TotalsDisplay;
 use Closure;
 
@@ -30,7 +31,7 @@ final readonly class MonthlyChart
     /**
      * @param  list<array{value: string, y: string, isZero: bool}>  $profitTicks
      * @param  list<array{value: string, y: string, isZero: bool}>  $roiTicks
-     * @param  list<array{key: string, label: string, year: string|null, name: string, bets: int, isFaded: bool, href: string|null, profit: Amount, roi: string, roiTone: 'profit'|'loss'|'even', profitBar: array{top: string, height: string, tone: 'profit'|'loss'|'even', isClipped: bool}|null, roiBar: array{top: string, height: string, tone: 'profit'|'loss'|'even', isClipped: bool}|null, clippedRoi: string|null}>  $months  left to right; a month without bets has no bars and no link, and `year` is set where the axis names it
+     * @param  list<array{key: string, label: string, year: string|null, name: string, bets: int, betCount: string, isFaded: bool, href: string|null, profit: Amount, roi: string, roiTone: 'profit'|'loss'|'even', profitBar: array{top: string, height: string, tone: 'profit'|'loss'|'even', isClipped: bool}|null, roiBar: array{top: string, height: string, tone: 'profit'|'loss'|'even', isClipped: bool}|null, clippedRoi: string|null}>  $months  left to right; a month without bets has no bars and no link, and `year` is set where the axis names it
      */
     private function __construct(
         public string $description,
@@ -68,6 +69,7 @@ final readonly class MonthlyChart
                 'year' => $index === 0 || $index === count($months) - 1 || $month->start->month === 1 ? $month->start->format('Y') : null,
                 'name' => $month->start->format('F Y'),
                 'bets' => $totals->settledBets,
+                'betCount' => Feedback::betCount($totals->settledBets),
                 'isFaded' => ! $isEmpty && $totals->settledBets < self::FEW_BETS,
                 'href' => $isEmpty ? null : $link($month->start->format('Y-m')),
                 'profit' => $totals->profit,

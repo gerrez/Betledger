@@ -14,9 +14,7 @@ use App\Domain\Statistics\StatisticsCalculator;
 use App\Domain\Statistics\StatisticsQuery;
 use App\Livewire\Bets\Index as BetsIndex;
 use App\Livewire\Concerns\OffersUndo;
-use App\Models\User;
 use Illuminate\Contracts\View\View;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Str;
 use Livewire\Attributes\Title;
 use Livewire\Attributes\Url;
@@ -331,14 +329,5 @@ class Index extends Component
     protected function defaultRange(): DateRange
     {
         return DateRange::Last90Days;
-    }
-
-    protected function user(): User
-    {
-        $user = Auth::user();
-
-        abort_unless($user instanceof User, 403);
-
-        return $user;
     }
 }

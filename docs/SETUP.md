@@ -81,6 +81,27 @@ php artisan boost:update
 Then commit the changes to `CLAUDE.md` and `.claude/skills/`. Boost only targets Claude Code
 (`boost.json` → `agents`). Keep it that way unless you start using another AI editor.
 
+## Production: run the scheduler
+
+Two daily jobs only run if the server runs Laravel's scheduler: deleting bets for good 30
+days after they were deleted, and updating exchange rates from the European Central Bank.
+On your own server, add this cron entry (with the app's folder); on Laravel Cloud, turn on
+the scheduler for the environment:
+
+```bash
+* * * * * cd /path/to/betledger && php artisan schedule:run >> /dev/null 2>&1
+```
+
+The server needs to reach `www.ecb.europa.eu` over HTTPS. To update the rates by hand:
+
+```bash
+php artisan rates:update
+```
+
+Automatic updates are on for every account in another currency than your base currency, so
+the first run replaces the rates you typed. To keep one, untick **Update rate
+automatically** on the account (Accounts → Edit) before the first run.
+
 ## Running locally
 
 ```bash

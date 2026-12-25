@@ -18,8 +18,9 @@ use Livewire\Component;
 
 /**
  * The user's accounts: bookmakers, wallets and virtual accounts (see "Account types" under
- * "Bankroll" in docs/spec.md), with their currency, rate and whether they count in the
- * total balance. The model is still called Bookmaker.
+ * "Bankroll" in docs/spec.md), with their currency, rate, whether the rate updates
+ * automatically and whether they count in the total balance. The model is still called
+ * Bookmaker.
  */
 #[Title('Accounts')]
 class Index extends Component
@@ -37,6 +38,8 @@ class Index extends Component
     public string $currency = '';
 
     public string $exchange_rate = '';
+
+    public bool $rate_updates_automatically = true;
 
     public bool $counts_in_total = true;
 
@@ -70,6 +73,7 @@ class Index extends Component
         $this->name = '';
         $this->currency = $this->user()->base_currency->value;
         $this->exchange_rate = ExchangeRate::SAME_CURRENCY;
+        $this->rate_updates_automatically = true;
         $this->counts_in_total = AccountType::Bookmaker->countsInTotalByDefault();
         $this->typeLocked = false;
         $this->currencyLocked = false;
@@ -89,6 +93,7 @@ class Index extends Component
         $this->name = $account->name;
         $this->currency = $account->currency->value;
         $this->exchange_rate = $account->formattedExchangeRate();
+        $this->rate_updates_automatically = $account->rate_updates_automatically;
         $this->counts_in_total = $account->counts_in_total;
         $this->typeLocked = ! $account->canChangeType();
         $this->currencyLocked = ! $account->canChangeCurrency();
@@ -140,7 +145,14 @@ class Index extends Component
             $this->offerFirstBet = $validated['type'] === AccountType::Bookmaker->value && $this->user()->bookmakers()->holdingBets()->doesntExist();
             $this->user()->bookmakers()->create($validated);
         } else {
-            $editing->update($validated);
+            $editing->fill($validated);
+
+            // A rate changed by hand is no longer the one the last update set.
+            if ($editing->isDirty(['currency', 'exchange_rate'])) {
+                $editing->rate_updated_on = null;
+            }
+
+            $editing->save();
         }
 
         $this->showForm = false;
@@ -204,6 +216,7 @@ class Index extends Component
                     }
                 },
             ],
+            'rate_updates_automatically' => ['boolean'],
             'counts_in_total' => ['boolean'],
         ];
     }

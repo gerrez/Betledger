@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Carbon;
 
 /**
  * One of the user's accounts: a bookmaker, a wallet or a virtual account (`$type`). The
@@ -25,6 +26,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property AccountType $type
  * @property Currency $currency
  * @property string $exchange_rate 1 unit of the currency = this many units of the user's base currency
+ * @property bool $rate_updates_automatically whether the daily ECB rates set the rate (4.7)
+ * @property Carbon|null $rate_updated_on the date of the ECB rates the rate comes from; null for a typed rate
  * @property bool $is_active
  * @property bool $counts_in_total whether its balance is part of the total balance
  */
@@ -43,6 +46,8 @@ class Bookmaker extends Model
         'type',
         'currency',
         'exchange_rate',
+        'rate_updates_automatically',
+        'rate_updated_on',
         'is_active',
         'counts_in_total',
     ];
@@ -55,6 +60,7 @@ class Bookmaker extends Model
     protected $attributes = [
         'type' => AccountType::Bookmaker->value,
         'counts_in_total' => true,
+        'rate_updates_automatically' => true,
     ];
 
     /**
@@ -68,6 +74,8 @@ class Bookmaker extends Model
             'type' => AccountType::class,
             'currency' => Currency::class,
             'exchange_rate' => 'decimal:8',
+            'rate_updates_automatically' => 'boolean',
+            'rate_updated_on' => 'date',
             'is_active' => 'boolean',
             'counts_in_total' => 'boolean',
         ];

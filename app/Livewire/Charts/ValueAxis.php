@@ -6,7 +6,6 @@ use App\Domain\Decimal;
 use App\Domain\Money;
 use App\Domain\Percent;
 use Closure;
-use Illuminate\Support\Str;
 
 /**
  * The value axis of a chart: about STEPS round steps that cover the values and always
@@ -82,7 +81,7 @@ final readonly class ValueAxis
      */
     public function moneyTicks(int $height): array
     {
-        return $this->ticks($height, fn (int $value): string => Str::beforeLast(Money::formatWithoutSymbol($value), '.'));
+        return $this->ticks($height, fn (int $value): string => Money::formatWholeUnits($value));
     }
 
     /**

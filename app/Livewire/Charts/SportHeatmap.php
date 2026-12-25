@@ -2,7 +2,6 @@
 
 namespace App\Livewire\Charts;
 
-use App\Domain\Decimal;
 use App\Domain\Money;
 use App\Domain\Percent;
 use App\Domain\Statistics\MonthTotals;
@@ -53,14 +52,8 @@ final readonly class SportHeatmap
         $all = [];
 
         foreach ($months as $index => $month) {
-            $key = $month->start->format('Y-m');
-            $columns[] = [
-                'key' => $key,
-                'label' => $month->start->format('M'),
-                'year' => $index === 0 || $index === count($months) - 1 || $month->start->month === 1 ? $month->start->format('Y') : null,
-                'name' => $month->start->format('F Y'),
-            ];
-            $all[] = $month->totals->settledBets === 0 ? null : self::cell($month->totals, $showsRoi, 0, $link($key, null));
+            $columns[] = $heading = MonthlyChart::heading($months, $index);
+            $all[] = $month->totals->settledBets === 0 ? null : self::cell($month->totals, $showsRoi, 0, $link($heading['key'], null));
         }
 
         $rows = [];
@@ -89,19 +82,14 @@ final readonly class SportHeatmap
     private static function cell(Totals $totals, bool $showsRoi, int $limit, ?string $href): array
     {
         if ($showsRoi) {
-            $value = $totals->roi === null ? 0 : Decimal::toInteger(Decimal::multiply($totals->roi, '10000'));
+            $value = MonthlyChart::roi($totals) ?? 0;
             $text = $totals->roi === null ? TotalsDisplay::NONE : Percent::format($totals->roi, signed: true, places: 0);
         } else {
             $value = $totals->profit;
             $text = Money::formatWholeUnits($totals->profit, signed: true);
         }
 
-        // The tone of the figure as shown, so one that rounds to 0 isn't coloured.
-        $tone = match (true) {
-            str_starts_with($text, '+') => 'profit',
-            str_starts_with($text, Money::MINUS) => 'loss',
-            default => 'even',
-        };
+        $tone = TotalsDisplay::tone($text);
         $level = $tone === 'even' || $limit === 0 ? 0 : min(self::LEVELS, intdiv(self::LEVELS * abs($value) + $limit - 1, $limit));
 
         return ['text' => $text, 'tone' => $tone, 'level' => $level, 'bets' => $totals->settledBets, 'href' => $href];

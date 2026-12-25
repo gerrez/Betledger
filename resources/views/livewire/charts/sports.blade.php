@@ -2,15 +2,17 @@
 <x-chart.card title="Month × sport heatmap" :caption="($heatmap->showsRoi ? 'ROI' : 'Profit in '.$currency->value).', by month of the event'">
     <div role="group" aria-label="Show in the heatmap" class="flex gap-1 self-start rounded-full bg-line p-1">
         @foreach (['profit' => 'Profit', 'roi' => 'ROI'] as $value => $label)
+            @php($isShown = ($value === 'roi') === $heatmap->showsRoi)
+
             <button
                 type="button"
                 wire:key="measure-{{ $value }}"
                 wire:click="$set('measure', '{{ $value }}')"
-                aria-pressed="{{ ($value === 'roi') === $heatmap->showsRoi ? 'true' : 'false' }}"
+                aria-pressed="{{ $isShown ? 'true' : 'false' }}"
                 @class([
                     'h-11 min-w-16 rounded-full px-3 text-[13px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent lg:h-9',
-                    'bg-surface font-semibold text-ink shadow-sm' => ($value === 'roi') === $heatmap->showsRoi,
-                    'font-medium text-muted hover:text-ink' => ($value === 'roi') !== $heatmap->showsRoi,
+                    'bg-surface font-semibold text-ink shadow-sm' => $isShown,
+                    'font-medium text-muted hover:text-ink' => ! $isShown,
                 ])
             >{{ $label }}</button>
         @endforeach

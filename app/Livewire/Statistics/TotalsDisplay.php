@@ -77,15 +77,15 @@ final readonly class TotalsDisplay
     }
 
     /**
-     * The tone of a percentage as shown, so one that rounds to 0.0% is even.
+     * The tone of a signed figure as shown, so one that rounds to 0 (0.0%) is even.
      *
      * @return 'profit'|'loss'|'even'
      */
-    private static function tone(string $percent): string
+    public static function tone(string $figure): string
     {
         return match (true) {
-            str_starts_with($percent, '+') => 'profit',
-            str_starts_with($percent, Money::MINUS) => 'loss',
+            str_starts_with($figure, '+') => 'profit',
+            str_starts_with($figure, Money::MINUS) => 'loss',
             default => 'even',
         };
     }

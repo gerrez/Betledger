@@ -13,7 +13,7 @@
             'text-loss' => $cell['level'] === 0 && $cell['tone'] === 'loss',
             'bg-ink/5' => $cell['level'] === 0 && $cell['tone'] === 'even',
         ];
-        $betCount = $cell['bets'].' '.Str::plural('bet', $cell['bets']);
+        $betCount = \App\Livewire\Bets\Feedback::betCount($cell['bets']);
     @endphp
 
     @if ($cell['href'] === null)

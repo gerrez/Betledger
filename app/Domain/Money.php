@@ -45,6 +45,22 @@ final class Money
     }
 
     /**
+     * What is wrong with an entered stake, as a message that names the actual problem
+     * (not a number, too many decimals, too large, or not above 0), or null when
+     * `isValidStake()` accepts it.
+     */
+    public static function stakeProblem(string $amount): ?string
+    {
+        return match (true) {
+            preg_match('/^\d+(\.\d+)?$/', $amount) !== 1 => 'Enter the stake as a number, like 25 or 25.50.',
+            preg_match('/\.\d{3,}$/', $amount) === 1 => 'The stake can have at most 2 decimals, like 25.50.',
+            preg_match(self::STAKE_PATTERN, $amount) !== 1 => 'The stake is too large.',
+            ! self::isValidStake($amount) => 'The stake must be above 0.',
+            default => null,
+        };
+    }
+
+    /**
      * Whether an entered payout (the amount a bookmaker actually paid) is zero or more,
      * with at most two decimals, and not absurdly large.
      */

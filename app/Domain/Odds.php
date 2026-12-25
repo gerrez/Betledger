@@ -36,6 +36,22 @@ final class Odds
     }
 
     /**
+     * What is wrong with odds as entered on a selection, as a message that names the
+     * actual problem (not a number, too many decimals, too large, or not above 1), or
+     * null when `isValidSelectionOdds()` accepts them.
+     */
+    public static function selectionOddsProblem(string $odds): ?string
+    {
+        return match (true) {
+            preg_match('/^\d+(\.\d+)?$/', $odds) !== 1 => 'Enter the odds as a number, like 1.95.',
+            preg_match('/\.\d{4,}$/', $odds) === 1 => 'Odds can have at most 3 decimals, like 1.95.',
+            preg_match(self::SELECTION_PATTERN, $odds) !== 1 => 'Odds can’t be above 9,999,999.999.',
+            ! self::isValid($odds) => 'Odds must be above 1, like 1.95.',
+            default => null,
+        };
+    }
+
+    /**
      * Whether a bet's total odds (see total()) are within MAX_TOTAL.
      */
     public static function isValidTotal(string $total): bool

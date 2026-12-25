@@ -363,11 +363,58 @@ abstract class BetForm extends Component
             $this->validate($this->rules(), $this->messages());
         } catch (ValidationException $exception) {
             $this->showDetailsWithErrors($exception);
+            $this->dispatch('scroll-to-first-error');
 
             throw $exception;
         }
 
         return $this->betData();
+    }
+
+    /**
+     * A field that shows an error is checked again when it changes, so the error goes as
+     * soon as the value is fixed, or names what is still wrong. The total odds error
+     * (`selections`) and the other half of the event's date and time pair depend on it.
+     */
+    public function updated(string $name): void
+    {
+        $fields = [$name];
+
+        if (str_starts_with($name, 'selections.')) {
+            $fields[] = 'selections';
+        }
+
+        if (preg_match('/^(selections\.\d+\.event_starts)_(date|time)$/', $name, $matches) === 1) {
+            $fields[] = $matches[1].($matches[2] === 'date' ? '_time' : '_date');
+        }
+
+        $fields = array_values(array_unique(array_filter($fields, fn (string $field): bool => $this->getErrorBag()->has($field))));
+
+        if ($fields === []) {
+            return;
+        }
+
+        $this->normalizeField($name);
+
+        foreach ($fields as $field) {
+            try {
+                $this->validateOnly($field, $this->rules(), $this->messages());
+            } catch (ValidationException $exception) {
+                $this->setErrorBag($exception->validator->getMessageBag());
+            }
+        }
+    }
+
+    /**
+     * Clean up the number just typed (see `normalizeInput()`), so "1,95" is judged as 1.95.
+     */
+    private function normalizeField(string $name): void
+    {
+        if (in_array($name, ['stake', 'exchange_rate', 'probability', 'bet_value'], true)) {
+            $this->{$name} = Decimal::fromInput($this->{$name});
+        } elseif (preg_match('/^selections\.(\d+)\.(odds|closing_odds)$/', $name, $matches) === 1 && isset($this->selections[(int) $matches[1]])) {
+            $this->selections[(int) $matches[1]][$matches[2]] = Decimal::fromInput($this->selections[(int) $matches[1]][$matches[2]]);
+        }
     }
 
     /**
@@ -377,8 +424,10 @@ abstract class BetForm extends Component
     public static function oddsRule(): Closure
     {
         return function (string $attribute, mixed $value, Closure $fail): void {
-            if (! is_string($value) || ! Odds::isValidSelectionOdds($value)) {
-                $fail('Enter odds above 1, like 1.95 (up to 3 decimals).');
+            $problem = is_string($value) ? Odds::selectionOddsProblem($value) : 'Enter the odds as a number, like 1.95.';
+
+            if ($problem !== null) {
+                $fail($problem);
             }
         };
     }
@@ -402,8 +451,10 @@ abstract class BetForm extends Component
                 'required',
                 'string',
                 function (string $attribute, mixed $value, Closure $fail): void {
-                    if (! is_string($value) || ! Money::isValidStake($value)) {
-                        $fail('Enter the stake as an amount above 0, like 25 or 25.50.');
+                    $problem = is_string($value) ? Money::stakeProblem($value) : 'Enter the stake as a number, like 25 or 25.50.';
+
+                    if ($problem !== null) {
+                        $fail($problem);
 
                         return;
                     }
@@ -484,6 +535,8 @@ abstract class BetForm extends Component
         return [
             'bookmaker_id.required' => 'Choose the bookmaker.',
             'bookmaker_id.exists' => 'Choose one of your bookmakers.',
+            'stake.required' => 'Enter the stake.',
+            'exchange_rate.required' => 'Enter the exchange rate.',
             'selections.max' => 'An accumulator can have at most '.self::MAX_SELECTIONS.' selections.',
             'selections.*.id' => 'This selection is not part of the bet. Reload the page and try again.',
             'selections.*.sport.required' => 'Enter the sport.',

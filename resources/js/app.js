@@ -682,3 +682,21 @@ document.addEventListener('change', (event) => {
     field.dispatchEvent(new Event('input', { bubbles: true }));
     field.dispatchEvent(new Event('change', { bubbles: true }));
 });
+
+/**
+ * After a failed save a form dispatches `scroll-to-first-error`; the first error message
+ * is scrolled to the middle of the screen, which keeps it clear of the sticky save bar
+ * and the header. Waits two frames so the response has been rendered.
+ */
+window.addEventListener('scroll-to-first-error', () => {
+    requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+            const error = [...document.querySelectorAll('[data-flux-error]')].find((element) => element.textContent.trim() !== '');
+
+            error?.scrollIntoView({
+                block: 'center',
+                behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+            });
+        });
+    });
+});

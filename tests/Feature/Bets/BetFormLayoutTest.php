@@ -18,9 +18,9 @@ class BetFormLayoutTest extends TestCase
 {
     use RefreshDatabase;
 
-    private const EVENT_FIELD = 'wire:model="selections.0.event_name"';
+    private const EVENT_FIELD = 'wire:model.blur="selections.0.event_name"';
 
-    private const START_FIELD = 'wire:model="selections.0.event_starts_date"';
+    private const START_FIELD = 'wire:model.blur="selections.0.event_starts_date"';
 
     private User $user;
 

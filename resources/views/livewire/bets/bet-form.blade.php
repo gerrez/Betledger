@@ -20,7 +20,7 @@
             <x-setup-step-button :step="$setupStep" class="mt-4" />
         </section>
     @else
-        <form wire:submit="save" class="flex flex-col gap-3">
+        <form wire:submit="save" class="flex flex-col gap-3" novalidate>
             <x-feedback-banner :feedback="$feedback" />
 
             @if ($settlement !== null)
@@ -72,10 +72,10 @@
                 </div>
 
                 @if ($bet !== null)
-                    <x-date-input wire:model="placed_date" label="Placed" :format="$dateFormat" required />
+                    <x-date-input wire:model.blur="placed_date" label="Placed" :format="$dateFormat" required />
 
                     <flux:input
-                        wire:model="placed_time"
+                        wire:model.blur="placed_time"
                         label="Time"
                         aria-label="Time placed (24-hour)"
                         inputmode="numeric"
@@ -102,6 +102,7 @@
                                 placeholder="Sport, e.g. Football"
                                 required
                             />
+                            <flux:error name="selections.{{ $index }}.sport" />
                         </div>
 
                         @if (count($selections) > 2)
@@ -156,7 +157,7 @@
                     </div>
 
                     <div class="grid grid-cols-[minmax(0,1fr)_7rem] items-start gap-3">
-                        <flux:input wire:model="selections.{{ $index }}.pick" label="Pick" autocomplete="off" placeholder="e.g. Arsenal −0.25" required />
+                        <flux:input wire:model.blur="selections.{{ $index }}.pick" label="Pick" autocomplete="off" placeholder="e.g. Arsenal −0.25" required />
 
                         <flux:input
                             wire:model.live.debounce.400ms="selections.{{ $index }}.odds"
@@ -171,7 +172,7 @@
 
                     @if ($derivedEventNames[$index] === null)
                         <flux:input
-                            wire:model="selections.{{ $index }}.event_name"
+                            wire:model.blur="selections.{{ $index }}.event_name"
                             label="Event"
                             autocomplete="off"
                             :placeholder="$selection['teams'] === [] ? 'e.g. Wimbledon outright, or add the teams' : 'Filled in from the teams'"
@@ -220,11 +221,11 @@
 
                     @if ($showsStart[$index])
                         <div class="grid grid-cols-[minmax(0,1fr)_7rem] items-start gap-3">
-                            <x-date-input wire:model="selections.{{ $index }}.event_starts_date" label="Starts" :format="$dateFormat" />
+                            <x-date-input wire:model.blur="selections.{{ $index }}.event_starts_date" label="Starts" :format="$dateFormat" />
 
                             <flux:input
                                 id="starts-time-{{ $index }}"
-                                wire:model="selections.{{ $index }}.event_starts_time"
+                                wire:model.blur="selections.{{ $index }}.event_starts_time"
                                 label="Time"
                                 aria-label="Start time (24-hour)"
                                 inputmode="numeric"
@@ -250,7 +251,7 @@
                             <flux:input wire:model="selections.{{ $index }}.market" label="Market" list="markets-list" autocomplete="off" />
 
                             <flux:input
-                                wire:model="selections.{{ $index }}.closing_odds"
+                                wire:model.blur="selections.{{ $index }}.closing_odds"
                                 label="Closing odds"
                                 inputmode="decimal"
                                 autocomplete="off"
@@ -356,6 +357,9 @@
                         <span class="text-base font-semibold">—</span>
                     @endif
                 </div>
+                @if ($preview === null)
+                    <p class="text-sm">Enter valid odds and a stake to see the payout.</p>
+                @endif
             </section>
 
             <button
@@ -375,7 +379,7 @@
             @if ($showDetails)
                 <section class="flex flex-col gap-3 rounded-[18px] border border-line bg-surface p-4">
                     <div class="grid grid-cols-2 gap-3">
-                        <flux:input wire:model="tipster" label="Tipster / strategy" list="tipsters-list" autocomplete="off" />
+                        <flux:input wire:model.blur="tipster" label="Tipster / strategy" list="tipsters-list" autocomplete="off" />
 
                         @if ($isBaseCurrency)
                             <flux:input label="Exchange rate" value="1" disabled />
@@ -419,7 +423,7 @@
                                 @else
                                     <flux:input
                                         wire:key="bet-value-entered"
-                                        wire:model="bet_value"
+                                        wire:model.blur="bet_value"
                                         inputmode="decimal"
                                         autocomplete="off"
                                         aria-label="Bet value"

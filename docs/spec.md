@@ -37,9 +37,7 @@ how they are actually performing.
 
 ### Later (not v1, but the model must not block them)
 
-- Each-way, system bets.
 - CSV export and import.
-- Automatic exchange rates.
 - Merging duplicate list entries (e.g. two spellings of the same team).
 
 ## Concepts
@@ -92,6 +90,9 @@ the reason, and saving another currency is refused with a validation error. The 
 editable. The **type** can't be changed once the account has bets, deleted ones included
 (`Bookmaker::canChangeType()`).
 
+Planned, not there yet: 4.7 adds an "Update rate automatically" flag (on by default) and
+the date of the last automatic update (see "Automatic exchange rates").
+
 ### Lists: `sports`, `competitions`, `teams`, `markets`, `tipsters`, `tags`
 
 | Table | Columns (besides `id`, `user_id`, timestamps) | Unique per user |
@@ -122,7 +123,7 @@ editable. The **type** can't be changed once the account has bets, deleted ones 
 | `probability` | decimal(5,2), nullable | the user's estimate of the chance the bet wins, as a percentage (`55.50` = 55.5 %), above 0 and at most 100 |
 | `bet_value` | decimal(11,2), nullable | the bet's value as a percentage; `total_odds × probability` when there is a probability, else as entered (see "Probability and bet value") |
 | `status` | enum `open`, `settled` | |
-| `settled_at` | datetime, nullable | when the result was recorded; drives the bankroll and the "Recently settled" sort, not statistics |
+| `settled_at` | datetime, nullable | when the result was recorded; drives the "Recently settled" sort and is shown on the bet page and in the CSV export and API. Statistics don't use it, and the Bankroll page shows all-time balances only |
 | `payout` | bigint, nullable | minor units, set on settlement |
 | `payout_is_manual` | bool | true when the user replaced the calculated payout with the amount actually paid |
 | `profit` | bigint, nullable | `payout − stake` (free bets: `payout`) |
@@ -570,6 +571,26 @@ schema and domain, 4.10b builds the pages.
 - An account with transfers can't change its currency. Reset account keeps transfers, like
   deposits and withdrawals.
 
+### Automatic exchange rates (4.7)
+
+*Planned, not built yet.*
+
+An account in another currency than the base currency has "Update rate automatically" (on
+by default). Once a day the app fetches the European Central Bank's reference rates and
+sets the rate of each such account: 1 unit of its currency in the base currency, via EUR
+when the base currency is not EUR, rounded half up to 8 decimals. The account shows the
+date of its last automatic update.
+
+With the box unticked, or when the ECB lists no rate for either currency, the rate is the
+one typed by hand. When ticked, a typed rate is replaced at the next update, so the first
+run replaces the rates typed on existing accounts unless they are unticked first. A failed
+fetch or a day without new rates changes nothing.
+
+A bet copies the account's current rate when saved, whatever its date, and the rate stays
+editable on the bet; saved bets are never changed. The total balance, deposits,
+withdrawals and transfers shown in the base currency use the account's current rate, so
+they follow the daily update.
+
 ## Import from Sportmarket
 
 Sportmarket is a betting broker: one **order** is filled by one or more bets at
@@ -629,6 +650,16 @@ can't have) is imported as **lost** with payout 0, and its notes and the preview
   nullable column, unique per user). A bet in Settings → Deleted bets still counts (6.11):
   deleting an imported bet must not make the next import bring it back. Deleting it for
   good frees its order.
+
+**Bets already entered by hand (6.10).** *Planned, not built yet.* Open orders are
+skipped, so a bet typed in while its order was open would be added again once the order is
+settled. An order is a **possible duplicate** when the user has a bet without
+`external_ref` at the chosen bookmaker with exactly the same stake, the same event name
+(ignoring case) and a `placed_at` at most 24 hours before or after the order's. The preview
+lists these orders in their own group, each with a link to the existing bet. They are not
+imported unless the user ticks them. The existing bet is never merged or changed. A bet
+whose event name is spelled differently from Sportmarket's is not detected. The
+BetLedger-format import has no such warning.
 
 **Undoing an import (6.15).** Every bet of one confirmed import gets the same
 `import_batch`. After importing, the page goes to the bets list (Settled tab) filtered to
@@ -1464,8 +1495,9 @@ the user still confirms both on the card.
     follow the event date, not the settlement date, and an accumulator counts on its last
     leg's start (confirmed). Built as `bets.event_at` (see the bets table): a bet without
     start times counts on its placed date; open bets are still filtered by placed date;
-    the bankroll and the "Recently settled" sort keep the settlement date; the API and
-    the CSV export are unchanged. Assumed in 6.1: an imported Sportmarket bet keeps its
+    the "Recently settled" sort keeps the settlement date (the Bankroll page shows
+    all-time balances only, so no date moves it); the API and the CSV export are
+    unchanged. Assumed in 6.1: an imported Sportmarket bet keeps its
     game date as its event date when it is edited, un-settled or settled again, because
     the export has no start time and `settled_at` changes when it is settled again; it
     only moves if the user gives a selection a start time (then the latest start
@@ -1504,8 +1536,6 @@ the user still confirms both on the card.
     `user:create` marks it verified so turning verification on later locks nobody out.
     The `verified` middleware stays on the app and API routes; it does nothing while
     verification is off.
-  - *Open Sportmarket orders (6.10).* Do you enter open Sportmarket bets by hand before
-    they are settled and imported? If not, 6.10 can be dropped.
   - *Deleted bets (6.11).* Built with the default: a deleted bet can be restored for 30
     days. Say if another period suits better (`Bet::DAYS_KEPT_DELETED`).
   - *Exchange and lay bets.* Do you place lay bets? Sportmarket picks like "AGAINST
@@ -1573,8 +1603,11 @@ the user still confirms both on the card.
       are not linked. A month links with its days in the page's range as `from`/`to`.
   - *Roadmap order.* 4.5 (merging list entries) is suggested ahead of 4.4 (cash out),
     since the import creates differently spelled entries; 4.7 (automatic exchange
-    rates) and 4.8 (each-way and system bets) are suggested last, and 4.7 could be
-    dropped because every bet already keeps its own editable rate.
+    rates) is suggested last. 4.8 (each-way and system bets) was dropped in December
+    2026. **Answered by the owner (December 2026):** keep 4.7, with daily ECB rates, a
+    per-account opt-out, the last rate kept on failure, and today's rate on backdated
+    bets. The rounding to 8 decimals and showing the last update date are assumptions
+    the owner wasn't asked about.
 - **From the December 2026 owner requests (owner).** Questions behind the tasks added to
   `docs/roadmap.md` in December 2026 (4.10–4.12, Phase 8 and Phase 9). Each task builds
   its stated default until the owner answers.
@@ -2052,3 +2085,11 @@ the user still confirms both on the card.
     without an active bookmaker still sends the user to Accounts.
   - *Not done here:* the review's "Change" link in the Add bookmaker dialog (A1). The
     dialog already says the base currency is the one with a rate of 1.
+- **Each-way and system bets (4.8, owner, December 2026).** Dropped: the owner places
+  neither, and both would add work to settlement, the bet form, export/import and the API.
+  A bet stays a single or an accumulator. If this changes, add a new roadmap task and first
+  ask how the stake is entered (per part or line, or the total), which place terms or
+  system types are needed, and what the first version must support.
+- **Editable settlement date (6.18, answered by the owner, December 2026).** Build it;
+  "now" stays the default; date and time; on the edit form and when settling; partial
+  cash-out dates are not editable. Covering a full cash out is an assumption.

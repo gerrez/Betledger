@@ -438,7 +438,7 @@ test for anything that reads or changes user data.
       - On the bets list, a "No closing odds" filter (via 6.3 if it is in, else skip)
         so the owner can work through them.
       - Tests: add, change, clear; invalid values; isolation.
-- [ ] **6.10 Import: warn about bets already entered by hand.** Duplicates are detected
+- [x] **6.10 Import: warn about bets already entered by hand.** Duplicates are detected
       only by `external_ref`. Open orders are skipped by the import, and the owner
       sometimes logs them by hand, so the same bet is added again when the settled
       order is imported later.

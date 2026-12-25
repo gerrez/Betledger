@@ -16,12 +16,14 @@ use App\Domain\Import\Sportmarket\ImportedBet as SportmarketBet;
 use App\Domain\Import\Sportmarket\ImportedOrder;
 use App\Domain\Import\Sportmarket\InvalidOrdersFile;
 use App\Domain\Import\Sportmarket\OrderOutcome;
+use App\Domain\Import\Sportmarket\PossibleDuplicates;
 use App\Domain\Import\Sportmarket\RecordOrders;
 use App\Domain\Import\Sportmarket\SportmarketImport;
 use App\Domain\LocalTime;
 use App\Domain\Odds;
 use App\Livewire\Bets\Feedback;
 use App\Livewire\Concerns\RechecksInvalidFields;
+use App\Models\Bet;
 use App\Models\Bookmaker;
 use App\Models\User;
 use Illuminate\Contracts\View\View;
@@ -37,11 +39,13 @@ use Livewire\WithFileUploads;
  * Import bets from a CSV file: a Sportmarket orders export (at the bookmaker the user
  * chooses) or BetLedger's own export (at the bookmakers it names). Upload the file,
  * preview what happens to every order or bet, then confirm. Nothing is saved before
- * confirming.
+ * confirming. A Sportmarket order that looks like a bet entered by hand is only imported
+ * when the user ticks it.
  *
  * @phpstan-type PreviewBet array{event: string, pick: string, placed: string, stake: Amount, isFreeBet: bool, result: string, profit: Amount|null, payoutNote: string|null, warning: string|null}
  * @phpstan-type PreviewItem array{key: string, title: string, reason: string}
- * @phpstan-type Preview array{summary: string, bets: list<PreviewBet>, errors: list<PreviewItem>, skipped: list<PreviewItem>}
+ * @phpstan-type PreviewDuplicate array{key: string, order: PreviewBet, url: string, existing: string}
+ * @phpstan-type Preview array{summary: string, bets: list<PreviewBet>, duplicates: list<PreviewDuplicate>, importCount: int, errors: list<PreviewItem>, skipped: list<PreviewItem>}
  */
 #[Title('Import')]
 class Import extends Component
@@ -74,6 +78,13 @@ class Import extends Component
     public bool $previewing = false;
 
     /**
+     * Ids of the possible duplicates the user ticked to import anyway.
+     *
+     * @var list<string>
+     */
+    public array $includedDuplicates = [];
+
+    /**
      * Start at the bookmaker named "Sportmarket", else the first active one.
      */
     public function mount(): void
@@ -101,6 +112,7 @@ class Import extends Component
     public function preview(): void
     {
         $this->validate();
+        $this->reset('includedDuplicates');
 
         $this->previewing = $this->isBetLedger()
             ? $this->readBets() !== null
@@ -112,7 +124,7 @@ class Import extends Component
     /**
      * Save the bets of the previewed file and show them on the bets list (filtered to this
      * import). The file is read again, so an order or bet imported in the meantime is
-     * skipped rather than created twice.
+     * skipped rather than created twice. Possible duplicates are left out unless ticked.
      */
     public function import(RecordOrders $recordOrders, RecordBets $recordBets): void
     {
@@ -123,7 +135,7 @@ class Import extends Component
             $batch = $entries === null ? null : $recordBets->handle($this->user(), $entries);
         } else {
             $orders = $this->readOrders();
-            $batch = $orders === null ? null : $recordOrders->handle($this->user(), $this->selectedBookmaker(), $orders);
+            $batch = $orders === null ? null : $recordOrders->handle($this->user(), $this->selectedBookmaker(), $this->withoutUntickedDuplicates($orders));
         }
 
         if ($batch === null) {
@@ -156,7 +168,7 @@ class Import extends Component
      */
     public function cancel(): void
     {
-        $this->reset('file', 'previewing');
+        $this->reset('file', 'previewing', 'includedDuplicates');
         $this->resetValidation();
     }
 
@@ -286,13 +298,54 @@ class Import extends Component
 
     /**
      * @param  list<ImportedOrder>  $orders
+     * @return list<ImportedOrder>
+     */
+    private function withoutUntickedDuplicates(array $orders): array
+    {
+        $duplicates = app(PossibleDuplicates::class)->find($this->user(), $this->selectedBookmaker(), $orders);
+
+        return array_values(array_filter(
+            $orders,
+            fn (ImportedOrder $order): bool => ! isset($duplicates[$order->orderId]) || in_array($order->orderId, $this->includedDuplicates, true),
+        ));
+    }
+
+    /**
+     * @param  list<ImportedOrder>  $orders
      * @return Preview
      */
     private function sportmarketPreview(array $orders): array
     {
-        $currency = $this->bookmakers()->firstWhere('id', (int) $this->bookmaker)?->currency;
+        $bookmaker = $this->selectedBookmaker();
         $localTime = $this->user()->localTime();
-        $bets = array_values(array_filter(array_map(fn (ImportedOrder $order): ?SportmarketBet => $order->bet, $orders)));
+        $existing = app(PossibleDuplicates::class)->find($this->user(), $bookmaker, $orders);
+        $bets = [];
+        $duplicates = [];
+        $ticked = 0;
+
+        foreach ($orders as $order) {
+            if ($order->bet === null) {
+                continue;
+            }
+
+            $row = $this->sportmarketRow($order->bet, $bookmaker->currency, $localTime);
+            $match = $existing[$order->orderId] ?? null;
+
+            if ($match === null) {
+                $bets[] = $row;
+
+                continue;
+            }
+
+            $ticked += in_array($order->orderId, $this->includedDuplicates, true) ? 1 : 0;
+            $duplicates[] = [
+                'key' => $order->orderId,
+                'order' => $row,
+                'url' => route('bets.show', $match),
+                'existing' => $this->existingBet($match, $localTime),
+            ];
+        }
+
         $items = fn (OrderOutcome $outcome): array => array_values(array_map(
             fn (ImportedOrder $order): array => ['key' => $order->orderId, 'title' => "Order {$order->orderId}", 'reason' => (string) $order->reason],
             array_filter($orders, fn (ImportedOrder $order): bool => $order->outcome === $outcome),
@@ -301,8 +354,10 @@ class Import extends Component
         $skipped = $items(OrderOutcome::Skip);
 
         return [
-            'summary' => $this->summary(count($orders), 'order', 'orders', count($bets), count($skipped), count($errors)),
-            'bets' => $currency === null ? [] : array_map(fn (SportmarketBet $bet): array => $this->sportmarketRow($bet, $currency, $localTime), $bets),
+            'summary' => $this->summary(count($orders), 'order', 'orders', count($bets), count($skipped), count($errors), count($duplicates)),
+            'bets' => $bets,
+            'duplicates' => $duplicates,
+            'importCount' => count($bets) + $ticked,
             'errors' => $errors,
             'skipped' => $skipped,
         ];
@@ -326,17 +381,35 @@ class Import extends Component
         return [
             'summary' => $this->summary(count($entries), 'bet', 'bets', count($bets), count($skipped), count($errors)),
             'bets' => array_map(fn (BetLedgerBet $bet): array => $this->betLedgerRow($bet, $localTime), $bets),
+            'duplicates' => [],
+            'importCount' => count($bets),
             'errors' => $errors,
             'skipped' => $skipped,
         ];
     }
 
     /**
-     * "17 orders: 16 to import, 1 skipped, 0 errors."
+     * "17 orders: 16 to import, 1 skipped, 0 errors.", with "2 possible duplicates" after
+     * "to import" when there are any.
      */
-    private function summary(int $count, string $singular, string $plural, int $bets, int $skipped, int $errors): string
+    private function summary(int $count, string $singular, string $plural, int $bets, int $skipped, int $errors, int $duplicates = 0): string
     {
-        return $count.' '.($count === 1 ? $singular : $plural).": {$bets} to import, {$skipped} skipped, {$errors} ".($errors === 1 ? 'error' : 'errors').'.';
+        $possible = $duplicates === 0 ? '' : "{$duplicates} possible ".($duplicates === 1 ? 'duplicate' : 'duplicates').', ';
+
+        return $count.' '.($count === 1 ? $singular : $plural).": {$bets} to import, {$possible}{$skipped} skipped, {$errors} ".($errors === 1 ? 'error' : 'errors').'.';
+    }
+
+    /**
+     * "Your bet: Over 2.5 @ 1.90 · 24 Dec 2026 20:00 · open", for the single a possible
+     * duplicate looks like.
+     */
+    private function existingBet(Bet $bet, LocalTime $localTime): string
+    {
+        $selection = $bet->selections->sole();
+
+        return "Your bet: {$selection->pick} @ ".Odds::format($selection->odds)
+            .' · '.$localTime->toLocal($bet->placed_at)->format('j M Y H:i')
+            .' · '.($bet->isSettled() ? 'settled' : 'open');
     }
 
     /**

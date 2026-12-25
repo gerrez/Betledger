@@ -350,7 +350,7 @@
                         <x-date-input wire:model.change.live="fromTyped" label="From" :format="$dateFormat" :max="$to !== '' ? $to : null" />
                         <x-date-input wire:model.change.live="toTyped" label="To" :format="$dateFormat" :min="$from !== '' ? $from : null" />
                     </div>
-                    <p class="text-xs text-muted">Settled bets count on the date of their event, open bets on the day they were placed.</p>
+                    <p class="text-xs text-muted">Settled bets count on the date of their event, or the day you cashed out if that was earlier; open bets on the day they were placed.</p>
                 </div>
 
                 <x-select wire:model.live="closingOdds" label="Closing odds">

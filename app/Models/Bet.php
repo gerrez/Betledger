@@ -30,6 +30,7 @@ use Illuminate\Support\Carbon;
  * @property BetType $type
  * @property Carbon $placed_at
  * @property Carbon $event_at when the bet was decided, which statistics count it on (see App\Domain\Bets\EventDate); internal, not in the API or the CSV
+ * @property Carbon|null $imported_event_at for an imported bet: the instant it was imported with (its game date), which its event date falls back on; internal, not in the API or the CSV
  * @property int $stake minor units
  * @property Currency $currency copied from the bookmaker when saved
  * @property string $exchange_rate 1 unit of the bet's currency = this many units of the user's base currency, copied from the bookmaker when saved
@@ -117,6 +118,7 @@ class Bet extends Model
             'type' => BetType::class,
             'placed_at' => 'datetime',
             'event_at' => 'datetime',
+            'imported_event_at' => 'datetime',
             'stake' => 'integer',
             'currency' => Currency::class,
             'exchange_rate' => 'decimal:8',
@@ -252,18 +254,18 @@ class Bet extends Model
     }
 
     /**
-     * Set the event date (without saving) from the placed date and the saved selections'
-     * start times. An imported bet without start times keeps the event date it was
-     * imported with (its game date).
+     * Set the event date (without saving) from the placed date, the saved selections'
+     * start times, the date an imported bet was imported with, and the settlement date of
+     * a cashed-out bet. Call it after changing any of them.
      */
     public function syncEventAt(): static
     {
         $startTimes = $this->load('selections')->selections
             ->map(fn (Selection $selection): ?Carbon => $selection->event_starts_at)
             ->all();
-        $importedAt = $this->external_ref === null ? null : $this->event_at;
+        $cashedOutAt = $this->isCashedOut() ? $this->settled_at : null;
 
-        $this->event_at = Carbon::instance(EventDate::forBet($this->placed_at, array_values($startTimes), $importedAt));
+        $this->event_at = Carbon::instance(EventDate::forBet($this->placed_at, array_values($startTimes), $this->imported_event_at, $cashedOutAt));
 
         return $this;
     }

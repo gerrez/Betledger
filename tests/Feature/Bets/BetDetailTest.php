@@ -148,30 +148,29 @@ class BetDetailTest extends TestCase
     {
         $html = $this->page($this->single(result: $result))->html();
 
-        preg_match_all('/<button[^>]*aria-pressed="(true|false)"([^>]*)>(.*?)<\/button>/s', $html, $buttons, PREG_SET_ORDER);
+        preg_match_all('/<button[^>]*aria-pressed="(true|false)"[^>]*>(.*?)<\/button>/s', $html, $buttons, PREG_SET_ORDER);
         $pressed = array_values(array_filter($buttons, fn (array $button): bool => $button[1] === 'true'));
         $others = array_values(array_filter($buttons, fn (array $button): bool => $button[1] === 'false'));
 
         $this->assertCount(1, $pressed);
         $this->assertCount(4, $others);
-        $this->assertStringContainsString($result->label(), $pressed[0][3]);
-        $this->assertStringContainsString('<svg', $pressed[0][3]);
+        $this->assertStringContainsString($result->label(), $pressed[0][2]);
+        $this->assertStringContainsString('<svg', $pressed[0][2]);
         $this->assertMatchesRegularExpression('/\bbg-(profit-soft|loss-soft|zinc-200)\b/', $pressed[0][0]);
 
         foreach ($others as $other) {
-            $this->assertStringNotContainsString('<svg', $other[3]);
+            $this->assertStringNotContainsString('<svg', $other[2]);
         }
     }
 
     /**
-     * @return array<string, array{SelectionResult}>
+     * @return iterable<string, array{SelectionResult}>
      */
-    public static function selectionResults(): array
+    public static function selectionResults(): iterable
     {
-        return array_combine(
-            array_column(SelectionResult::cases(), 'value'),
-            array_map(fn (SelectionResult $result): array => [$result], SelectionResult::cases()),
-        );
+        foreach (SelectionResult::cases() as $result) {
+            yield $result->value => [$result];
+        }
     }
 
     public function test_an_open_bet_shows_what_it_pays_if_it_wins(): void

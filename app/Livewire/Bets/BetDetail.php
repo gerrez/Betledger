@@ -67,7 +67,7 @@ final readonly class BetDetail
         $stakeOn = $cashedOut->isNothing() ? null : Money::format($cashedOut->stakeOn($bet->stake), $bet->currency);
 
         return new self(
-            title: $isAccumulator ? $selections->count().'-fold accumulator' : $selections->firstOrFail()->event_name,
+            title: BetCard::title($bet),
             isAccumulator: $isAccumulator,
             isFreeBet: $bet->is_free_bet,
             isCashedOut: $bet->isCashedOut(),

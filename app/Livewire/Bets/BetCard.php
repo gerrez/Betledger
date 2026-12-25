@@ -70,7 +70,7 @@ final readonly class BetCard
 
         return new self(
             id: $bet->id,
-            title: $isAccumulator ? $selections->count().'-fold accumulator' : $first->event_name,
+            title: self::title($bet),
             meta: implode(' · ', array_filter($meta)),
             stake: Amount::withBase($bet->stake, $bet->currency, $bet->exchange_rate, $baseCurrency),
             totalOdds: Odds::format($bet->total_odds),
@@ -83,6 +83,16 @@ final readonly class BetCard
             canUndo: $undoable !== null,
             leadsWithProfit: $result !== null && $undoable === null,
         );
+    }
+
+    /**
+     * What a bet is called: a single's event, else "3-fold accumulator".
+     */
+    public static function title(Bet $bet): string
+    {
+        $count = $bet->selections->count();
+
+        return $count > 1 ? $count.'-fold accumulator' : $bet->selections->firstOrFail()->event_name;
     }
 
     /**
@@ -139,11 +149,11 @@ final readonly class BetCard
             return null;
         }
 
-        $cashedOut = $bet->isCashedOut() ? 'Cashed out' : null;
+        $chip = self::resultChip($bet);
 
         return [
-            'label' => $cashedOut ?? self::settledLabel($bet->selections, $undoable?->result),
-            'chip' => self::resultChip($bet),
+            'label' => $bet->isCashedOut() ? $chip : self::settledLabel($bet->selections, $undoable?->result),
+            'chip' => $chip,
             'payout' => Money::format($bet->payout, $bet->currency),
             'profit' => Amount::withBase($bet->profit, $bet->currency, $bet->exchange_rate, $baseCurrency, signed: true),
         ];

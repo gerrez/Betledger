@@ -23,7 +23,7 @@ class ResetAccountForm extends Component
 
     public function resetAccount(): void
     {
-        $this->validate($this->rules(), $this->messages());
+        $this->validate();
 
         $user = $this->user();
 

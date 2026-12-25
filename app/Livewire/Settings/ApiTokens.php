@@ -26,7 +26,7 @@ class ApiTokens extends Component
 
     public function createToken(): void
     {
-        $validated = $this->validate($this->rules(), $this->messages());
+        $validated = $this->validate();
 
         $this->plainTextToken = $this->user()->createToken($validated['name'])->plainTextToken;
         $this->name = '';

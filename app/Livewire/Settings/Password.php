@@ -25,7 +25,7 @@ class Password extends Component
     public function updatePassword(): void
     {
         try {
-            $validated = $this->validate($this->rules(), $this->messages());
+            $validated = $this->validate();
         } catch (ValidationException $e) {
             $this->reset('current_password', 'password', 'password_confirmation');
 

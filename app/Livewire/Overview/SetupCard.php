@@ -57,7 +57,7 @@ class SetupCard extends Component
     public function confirmPreferences(): void
     {
         $user = $this->user();
-        $validated = $this->validate($this->rules(), $this->messages());
+        $validated = $this->validate();
 
         $user->changeBaseCurrency(Currency::from($validated['currency']));
         $user->timezone = $validated['timezone'];
@@ -72,7 +72,7 @@ class SetupCard extends Component
     {
         return [
             'currency' => $this->currencyRules($this->user()),
-            ...$this->timezoneValidation('timezone')[0],
+            ...$this->timezoneRules(),
         ];
     }
 
@@ -81,7 +81,7 @@ class SetupCard extends Component
      */
     protected function messages(): array
     {
-        return $this->timezoneValidation('timezone')[1];
+        return $this->timezoneMessages();
     }
 
     public function render(): View

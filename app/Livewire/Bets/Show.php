@@ -158,9 +158,9 @@ class Show extends Component
     {
         Gate::authorize('update', $this->bet);
 
-        $this->payout = Decimal::fromInput($this->payout);
+        $this->normalizeField('payout');
 
-        $this->validate(Arr::only($this->rules(), 'payout'), $this->messages());
+        $this->validate(Arr::only($this->rules(), 'payout'));
 
         if (! $this->bet->isSettled() || $this->bet->isCashedOut()) {
             $this->editingPayout = false;
@@ -213,9 +213,9 @@ class Show extends Component
     {
         Gate::authorize('update', $this->bet);
 
-        $this->cashOutAmount = Decimal::fromInput($this->cashOutAmount);
+        $this->normalizeField('cashOutAmount');
 
-        $this->validate(Arr::only($this->rules(), 'cashOutAmount'), $this->messages());
+        $this->validate(Arr::only($this->rules(), 'cashOutAmount'));
 
         $this->editingCashOut = false;
 
@@ -268,10 +268,10 @@ class Show extends Component
     {
         Gate::authorize('update', $this->bet);
 
-        $this->partialAmount = Decimal::fromInput($this->partialAmount);
-        $this->remainingStake = Decimal::fromInput($this->remainingStake);
+        $this->normalizeField('partialAmount');
+        $this->normalizeField('remainingStake');
 
-        $this->validate(Arr::only($this->rules(), ['partialAmount', 'remainingStake']), $this->messages());
+        $this->validate(Arr::only($this->rules(), ['partialAmount', 'remainingStake']));
 
         $this->editingPartialCashOut = false;
 
@@ -325,8 +325,8 @@ class Show extends Component
             return;
         }
 
-        $this->closingOdds = Decimal::fromInput($this->closingOdds);
-        $this->validate(Arr::only($this->rules(), 'closingOdds'), $this->messages());
+        $this->normalizeField('closingOdds');
+        $this->validate(Arr::only($this->rules(), 'closingOdds'));
 
         $recordBet->setClosingOdds($this->selection($this->editingClosingOddsFor), $this->closingOdds === '' ? null : $this->closingOdds);
         $this->editingClosingOddsFor = null;
@@ -361,18 +361,26 @@ class Show extends Component
      */
     protected function rules(): array
     {
-        $stakeOn = $this->bet->load('partialCashOuts')->remainingStake();
-
         return [
             'payout' => ['required', 'string', self::amountPaidRule('389.50')],
             'cashOutAmount' => ['required', 'string', self::amountPaidRule('42.50')],
             'partialAmount' => ['required', 'string', self::amountPaidRule('42.50')],
-            'remainingStake' => ['required', 'string', function (string $attribute, mixed $value, Closure $fail) use ($stakeOn): void {
-                $problem = is_string($value) ? Money::stakeProblem($value) : 'Enter the stake as a number, like 25 or 25.50.';
+            'remainingStake' => ['required', 'string', function (string $attribute, mixed $value, Closure $fail): void {
+                if (! is_string($value)) {
+                    return; // The string rule reports it.
+                }
+
+                $problem = Money::stakeProblem($value);
 
                 if ($problem !== null) {
                     $fail($problem);
-                } elseif (is_string($value) && Money::toMinorUnits($value) >= $stakeOn) {
+
+                    return;
+                }
+
+                $stakeOn = $this->bet->load('partialCashOuts')->remainingStake();
+
+                if (Money::toMinorUnits($value) >= $stakeOn) {
                     $fail('The stake still on must be below '.Money::fromMinorUnits($stakeOn).'.');
                 }
             }],
@@ -421,7 +429,7 @@ class Show extends Component
     private static function amountPaidRule(string $example): Closure
     {
         return function (string $attribute, mixed $value, Closure $fail) use ($example): void {
-            $problem = is_string($value) ? Money::paidAmountProblem($value, $example) : "Enter the amount paid as a number, like {$example}.";
+            $problem = is_string($value) ? Money::paidAmountProblem($value, $example) : null;
 
             if ($problem !== null) {
                 $fail($problem);

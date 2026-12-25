@@ -100,7 +100,7 @@ class Import extends Component
      */
     public function preview(): void
     {
-        $this->validateForm();
+        $this->validate();
 
         $this->previewing = $this->isBetLedger()
             ? $this->readBets() !== null
@@ -116,7 +116,7 @@ class Import extends Component
      */
     public function import(RecordOrders $recordOrders, RecordBets $recordBets): void
     {
-        $this->validateForm();
+        $this->validate();
 
         if ($this->isBetLedger()) {
             $entries = $this->readBets();
@@ -176,11 +176,6 @@ class Import extends Component
     private function isBetLedger(): bool
     {
         return $this->format === self::BETLEDGER;
-    }
-
-    private function validateForm(): void
-    {
-        $this->validate($this->rules(), $this->messages());
     }
 
     /**

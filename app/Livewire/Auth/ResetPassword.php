@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Facades\Session;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
@@ -42,7 +43,7 @@ class ResetPassword extends Component
      */
     public function resetPassword(): void
     {
-        $this->validate($this->rules(), $this->messages());
+        $this->validate();
 
         // Here we will attempt to reset the user's password. If it is successful we
         // will update the password on an actual user model and persist it to the
@@ -63,9 +64,7 @@ class ResetPassword extends Component
         // the application's home authenticated view. If there is an error we can
         // redirect them back to where they came from with their error message.
         if ($status != Password::PasswordReset) {
-            $this->addError('email', __($status));
-
-            return;
+            throw ValidationException::withMessages(['email' => __($status)]);
         }
 
         Session::flash('status', __($status));

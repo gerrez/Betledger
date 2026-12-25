@@ -43,7 +43,7 @@ class BaseCurrency extends Component
     {
         $user = Auth::user();
 
-        $validated = $this->validate(Arr::only($this->rules(), 'base_currency'), $this->messages());
+        $validated = $this->validate(Arr::only($this->rules(), 'base_currency'));
 
         $user->changeBaseCurrency(Currency::from($validated['base_currency']));
         $user->confirmPreferences();
@@ -57,7 +57,7 @@ class BaseCurrency extends Component
      */
     public function updateTimezone(): void
     {
-        $validated = $this->validate(Arr::only($this->rules(), 'timezone'), $this->messages());
+        $validated = $this->validate(Arr::only($this->rules(), 'timezone'));
 
         $user = Auth::user();
         $user->timezone = $validated['timezone'];
@@ -74,7 +74,7 @@ class BaseCurrency extends Component
     {
         return [
             'base_currency' => $this->currencyRules(Auth::user()),
-            ...$this->timezoneValidation('timezone')[0],
+            ...$this->timezoneRules(),
         ];
     }
 
@@ -83,7 +83,7 @@ class BaseCurrency extends Component
      */
     protected function messages(): array
     {
-        return $this->timezoneValidation('timezone')[1];
+        return $this->timezoneMessages();
     }
 
     public function render(): View

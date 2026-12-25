@@ -126,14 +126,14 @@ class Index extends Component
     {
         $editing = $this->editingId === null ? null : $this->findAccount($this->editingId);
 
-        $this->name = trim($this->name);
-        $this->exchange_rate = Decimal::fromInput($this->exchange_rate);
+        $this->normalizeField('name');
+        $this->normalizeField('exchange_rate');
 
         if ($this->isBaseCurrency()) {
             $this->exchange_rate = ExchangeRate::SAME_CURRENCY;
         }
 
-        $validated = $this->validate($this->rules(), $this->messages());
+        $validated = $this->validate();
 
         if ($editing === null) {
             // Bets are only placed at bookmakers, so a first bookmaker means no bets yet.

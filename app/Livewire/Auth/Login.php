@@ -29,7 +29,7 @@ class Login extends Component
      */
     public function login(): void
     {
-        $this->validate($this->rules(), $this->messages());
+        $this->validate();
 
         $this->ensureIsNotRateLimited();
 

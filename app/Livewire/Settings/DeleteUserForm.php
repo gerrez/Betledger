@@ -20,7 +20,7 @@ class DeleteUserForm extends Component
      */
     public function deleteUser(Logout $logout, DeleteAccount $deleteAccount): void
     {
-        $this->validate($this->rules(), $this->messages());
+        $this->validate();
 
         $deleteAccount->handle(tap(Auth::user(), $logout(...)));
 

@@ -9,8 +9,9 @@ use Throwable;
  * The app's own validation for a `novalidate` form (8.10): after a failed save the first
  * error is scrolled into view, and a field that shows an error is checked again as it
  * changes, so the error goes or becomes the problem that is left. The component has its
- * rules and messages in `rules()` and `messages()`, and its text fields send their value
- * with `wire:model.live.blur`.
+ * rules and messages in `rules()` and `messages()`. Typed fields need nothing more:
+ * `app.js` sends their change on a form that shows errors. An `<x-select>` sends none,
+ * so it needs `wire:model.live` to be checked before the next save.
  */
 trait RechecksInvalidFields
 {
@@ -60,6 +61,6 @@ trait RechecksInvalidFields
 
     protected function recheckField(string $field): void
     {
-        $this->validateOnly($field, $this->rules(), $this->messages());
+        $this->validateOnly($field);
     }
 }

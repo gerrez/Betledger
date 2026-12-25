@@ -20,7 +20,7 @@ class ForgotPassword extends Component
      */
     public function sendPasswordResetLink(): void
     {
-        $this->validate($this->rules(), $this->messages());
+        $this->validate();
 
         Password::sendResetLink($this->only('email'));
 

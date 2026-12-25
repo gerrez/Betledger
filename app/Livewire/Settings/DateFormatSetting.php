@@ -26,7 +26,7 @@ class DateFormatSetting extends Component
 
     public function updateDateFormat(): void
     {
-        $validated = $this->validate($this->rules(), $this->messages());
+        $validated = $this->validate();
 
         $user = Auth::user();
         $user->date_format = DateFormat::from($validated['date_format']);

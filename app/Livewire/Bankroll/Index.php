@@ -110,11 +110,11 @@ class Index extends Component
         $user = $this->user();
         $editing = $this->editingId === null ? null : $this->findTransaction($this->editingId);
 
-        $this->amount = Decimal::fromInput($this->amount);
-        $this->occurred_on = $user->date_format->normalize($this->occurred_on);
+        $this->normalizeField('amount');
+        $this->normalizeField('occurred_on');
         $this->note = trim($this->note);
 
-        $validated = $this->validate($this->rules(), $this->messages());
+        $validated = $this->validate();
 
         $type = TransactionType::from($validated['type']);
         $values = [
@@ -259,16 +259,13 @@ class Index extends Component
 
     protected function normalizeField(string $name): void
     {
-        $dateFormat = $this->user()->date_format;
-
-        match ($name) {
-            'amount' => $this->amount = Decimal::fromInput($this->amount),
-            'occurred_on' => $this->occurred_on = $dateFormat->normalize($this->occurred_on),
-            'transfer.amount_out' => $this->transfer->amount_out = Decimal::fromInput($this->transfer->amount_out),
-            'transfer.amount_in' => $this->transfer->amount_in = Decimal::fromInput($this->transfer->amount_in),
-            'transfer.occurred_on' => $this->transfer->occurred_on = $dateFormat->normalize($this->transfer->occurred_on),
-            default => null,
-        };
+        if (str_starts_with($name, 'transfer.')) {
+            $this->transfer->normalize($this->user(), Str::after($name, 'transfer.'));
+        } elseif ($name === 'amount') {
+            $this->amount = Decimal::fromInput($this->amount);
+        } elseif ($name === 'occurred_on') {
+            $this->occurred_on = $this->user()->date_format->normalize($this->occurred_on);
+        }
     }
 
     protected function recheckField(string $field): void
@@ -279,7 +276,7 @@ class Index extends Component
             return;
         }
 
-        $this->validateOnly($field, $this->rules(), $this->messages());
+        $this->validateOnly($field);
     }
 
     public function render(BankrollQuery $query): View

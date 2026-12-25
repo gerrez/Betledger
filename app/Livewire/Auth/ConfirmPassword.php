@@ -21,7 +21,7 @@ class ConfirmPassword extends Component
      */
     public function confirmPassword(): void
     {
-        $this->validate($this->rules(), $this->messages());
+        $this->validate();
 
         if (! Auth::guard('web')->validate([
             'email' => Auth::user()->email,

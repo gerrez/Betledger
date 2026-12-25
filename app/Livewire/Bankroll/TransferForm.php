@@ -9,6 +9,7 @@ use App\Models\BankrollTransfer;
 use App\Models\Bookmaker;
 use App\Models\User;
 use Closure;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Livewire\Form;
 
 /**
@@ -62,10 +63,7 @@ class TransferForm extends Form
      */
     public function store(User $user, RecordTransfer $record): BankrollTransfer
     {
-        $accounts = $user->bookmakers()->active()->whereKey(array_filter([$this->from_id, $this->to_id], ctype_digit(...)))->get();
-        $from = $accounts->find((int) $this->from_id);
-        $to = $accounts->find((int) $this->to_id);
-        $twoCurrencies = $from !== null && $to !== null && $from->currency !== $to->currency;
+        [$from, $to, $twoCurrencies] = $this->chosenAccounts($user->bookmakers()->active());
 
         $this->validateInput($user, $twoCurrencies, $this->accountRules($from, $to));
 
@@ -111,10 +109,14 @@ class TransferForm extends Form
      */
     private function validateInput(User $user, bool $twoCurrencies, array $accountRules = []): void
     {
-        $this->amount_out = Decimal::fromInput($this->amount_out);
-        $this->amount_in = $twoCurrencies ? Decimal::fromInput($this->amount_in) : '';
+        $this->normalize($user, 'amount_out');
+        $this->normalize($user, 'amount_in');
+        $this->normalize($user, 'occurred_on');
         $this->note = trim($this->note);
-        $this->occurred_on = $user->date_format->normalize($this->occurred_on);
+
+        if (! $twoCurrencies) {
+            $this->amount_in = '';
+        }
 
         $this->validate([...$accountRules, ...$this->entryRules($user, $twoCurrencies)], $this->messages());
     }
@@ -125,15 +127,39 @@ class TransferForm extends Form
     public function recheck(User $user, string $field): void
     {
         // All of the user's accounts: an edited transfer's may be inactive.
-        $accounts = $user->bookmakers()->whereKey(array_filter([$this->from_id, $this->to_id], ctype_digit(...)))->get();
-        $from = $accounts->find((int) $this->from_id);
-        $to = $accounts->find((int) $this->to_id);
-        $twoCurrencies = $from !== null && $to !== null && $from->currency !== $to->currency;
+        [$from, $to, $twoCurrencies] = $this->chosenAccounts($user->bookmakers());
 
         $this->validateOnly($field, [
             ...$this->accountRules($from?->is_active ? $from : null, $to?->is_active ? $to : null),
             ...$this->entryRules($user, $twoCurrencies),
         ], $this->messages());
+    }
+
+    /**
+     * Clean up a typed amount or date, the same when saving as when checking it again.
+     */
+    public function normalize(User $user, string $field): void
+    {
+        if ($field === 'amount_out' || $field === 'amount_in') {
+            $this->{$field} = Decimal::fromInput($this->{$field});
+        } elseif ($field === 'occurred_on') {
+            $this->occurred_on = $user->date_format->normalize($this->occurred_on);
+        }
+    }
+
+    /**
+     * The chosen accounts found among the given ones, and whether their currencies differ.
+     *
+     * @param  HasMany<Bookmaker, User>  $accounts
+     * @return array{0: Bookmaker|null, 1: Bookmaker|null, 2: bool}
+     */
+    private function chosenAccounts(HasMany $accounts): array
+    {
+        $found = $accounts->whereKey(array_filter([$this->from_id, $this->to_id], ctype_digit(...)))->get();
+        $from = $found->find((int) $this->from_id);
+        $to = $found->find((int) $this->to_id);
+
+        return [$from, $to, $from !== null && $to !== null && $from->currency !== $to->currency];
     }
 
     /**

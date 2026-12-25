@@ -92,9 +92,9 @@ class Index extends Component
     {
         $entry = $this->findEntry($this->renamingId ?? 0, 'update');
 
-        $this->name = trim($this->name);
+        $this->normalizeField('name');
 
-        $validated = $this->validate($this->rules(), $this->messages());
+        $validated = $this->validate();
 
         $sameName = $validated['name'] === $entry->name
             ? null

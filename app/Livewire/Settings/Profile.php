@@ -34,7 +34,7 @@ class Profile extends Component
     {
         $user = Auth::user();
 
-        $validated = $this->validate($this->rules(), $this->messages());
+        $validated = $this->validate();
 
         $user->fill($validated);
 

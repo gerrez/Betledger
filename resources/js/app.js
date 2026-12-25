@@ -684,6 +684,13 @@ document.addEventListener('change', (event) => {
 });
 
 /**
+ * Whether a Flux error element is showing a message; it is in the page also when empty.
+ */
+function hasMessage(error) {
+    return error.textContent.trim() !== '';
+}
+
+/**
  * After a failed save a form dispatches `scroll-to-first-error`; the first error message
  * is scrolled to the middle of the screen, which keeps it clear of the sticky save bar
  * and the header; errors in a closed dialog are skipped. Waits two frames so the response
@@ -693,7 +700,7 @@ window.addEventListener('scroll-to-first-error', () => {
     requestAnimationFrame(() => {
         requestAnimationFrame(() => {
             const error = [...document.querySelectorAll('[data-flux-error]')].find(
-                (element) => element.textContent.trim() !== '' && element.getClientRects().length > 0,
+                (element) => hasMessage(element) && element.getClientRects().length > 0,
             );
 
             error?.scrollIntoView({
@@ -717,9 +724,14 @@ document.addEventListener('change', (event) => {
         return;
     }
 
+    // A `wire:model.live` field already sends its value.
+    if ([...field.attributes].some((attribute) => attribute.name.startsWith('wire:model.live'))) {
+        return;
+    }
+
     const form = field.closest('form[novalidate]');
     const component = field.closest('[wire\\:id]');
-    const showsError = [...(form?.querySelectorAll('[data-flux-error]') ?? [])].some((error) => error.textContent.trim() !== '');
+    const showsError = [...(form?.querySelectorAll('[data-flux-error]') ?? [])].some(hasMessage);
 
     if (showsError && component !== null) {
         setTimeout(() => window.Livewire.find(component.getAttribute('wire:id'))?.$commit());

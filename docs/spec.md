@@ -976,6 +976,18 @@ in its `back` URL parameter (`App\Domain\Navigation\ReturnTo`: only a relative U
   On All the count reads "12 bets, 8 settled" when some are open. The Open tab, and a
   list with no settled bets, keep the plain "n bets" line (shown while narrowed).
 
+### Result states on the bet page (8.11)
+
+- **Pressed result.** The pressed result button is filled (green for Won and ½ Won, red
+  for Lost and ½ Lost, grey for Void) and has a check above its label, in light and dark.
+  The same buttons are on the bet form for editing.
+- **One header** for singles and accumulators: the title is the event name of a single,
+  or "3-fold accumulator"; under it the outcome badge and the signed profit (with
+  "≈ base" for a bet in another currency). The badge is the chip of the bet's card in the
+  list (8.7): a single's result, "Won", "Void" or "Lost" for an accumulator, or "Cashed
+  out".
+- The link that makes a selection pending again reads "Clear result" everywhere.
+
 ### Feedback banner with Undo (8.5)
 
 One banner, `<x-banner>` ("What happened · Undo"), reports a change: a heading, an
@@ -1302,8 +1314,8 @@ the user still confirms both on the card.
 - **Bet detail page (assumed in 2.11).** `/bets/{id}`. Every selection has result buttons
   (also on a settled bet, so an accumulator lost by one leg can get its other results)
   and, once it has a result, a "Clear result" button that makes that selection pending
-  again ("Clear result (back to open)" on a single). The result card's badge is the
-  single's result, "Settled" for an accumulator, or "Open"; the mockup shows no open bet,
+  again. The result card's badge is the result chip of a settled bet (8.11, see "Result
+  states on the bet page (8.11)") or "Open"; the mockup shows no open bet,
   so an open bet shows what it pays if every pending selection wins (results already set
   count). Profit is also shown in the base currency (with the bet's own rate) when the
   bet is in another currency. CLV is shown per selection with closing odds ("Beat /
@@ -2113,3 +2125,8 @@ the user still confirms both on the card.
 - **Editable settlement date (6.18, answered by the owner, December 2026).** Build it;
   "now" stays the default; date and time; on the edit form and when settling; partial
   cash-out dates are not editable. Covering a full cash out is an assumption.
+- **Result states (assumed in 8.11).** The check marks the pressed button whatever its
+  result (no icon per result). The outcome badge uses the list card's chip wording (8.7),
+  so an accumulator that didn't profit reads "Lost" or "Void", not the UX review's
+  "Partly won". A single's event name shows both as the title and on the selection's
+  details line. An open bet keeps showing what it pays if it wins in place of a profit.

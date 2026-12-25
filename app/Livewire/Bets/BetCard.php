@@ -143,7 +143,7 @@ final readonly class BetCard
 
         return [
             'label' => $cashedOut ?? self::settledLabel($bet->selections, $undoable?->result),
-            'chip' => $cashedOut ?? self::resultChip($bet->selections, $bet->profit),
+            'chip' => self::resultChip($bet),
             'payout' => Money::format($bet->payout, $bet->currency),
             'profit' => Amount::withBase($bet->profit, $bet->currency, $bet->exchange_rate, $baseCurrency, signed: true),
         ];
@@ -173,20 +173,25 @@ final readonly class BetCard
     }
 
     /**
-     * The result chip of a settled bet: a single's result ("½ Won"). An accumulator is
-     * "Won" when it made a profit, "Void" when every selection was void, else "Lost" (a
-     * loss, or a free bet that came back with nothing).
-     *
-     * @param  Collection<int, Selection>  $selections
+     * The result chip of a settled bet, on its card and its detail page: "Cashed out",
+     * else a single's result ("½ Won"). An accumulator is "Won" when it made a profit,
+     * "Void" when every selection was void, else "Lost" (a loss, or a free bet that came
+     * back with nothing).
      */
-    private static function resultChip(Collection $selections, int $profit): string
+    public static function resultChip(Bet $bet): string
     {
+        if ($bet->isCashedOut()) {
+            return 'Cashed out';
+        }
+
+        $selections = $bet->selections;
+
         if ($selections->count() === 1) {
             return $selections->firstOrFail()->result?->label() ?? 'Settled';
         }
 
         return match (true) {
-            $profit > 0 => SelectionResult::Won->label(),
+            $bet->profit > 0 => SelectionResult::Won->label(),
             $selections->every(fn (Selection $selection): bool => $selection->result === SelectionResult::Void) => SelectionResult::Void->label(),
             default => SelectionResult::Lost->label(),
         };

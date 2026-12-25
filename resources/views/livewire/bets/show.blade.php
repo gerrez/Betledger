@@ -9,7 +9,7 @@
             <flux:icon.chevron-left variant="mini" />
         </a>
 
-        <h1 class="flex-1 text-center text-xl font-semibold">{{ $detail->title }}</h1>
+        <h1 class="min-w-0 flex-1 text-center text-xl font-semibold break-words">{{ $detail->title }}</h1>
 
         <a
             href="{{ $editUrl }}"
@@ -23,18 +23,13 @@
     <section class="flex flex-col gap-2 rounded-[20px] bg-surface p-5 shadow-[0_1px_2px_rgba(22,21,31,0.04),0_6px_20px_rgba(22,21,31,0.05)] dark:border dark:border-line">
         <div class="flex flex-wrap gap-2">
             @if ($detail->result !== null)
-                <span @class([
-                    'rounded-full px-2.5 py-1 text-[13px] font-semibold',
-                    'bg-profit-soft text-profit' => $detail->result['profit']->tone === 'profit',
-                    'bg-loss-soft text-loss' => $detail->result['profit']->tone === 'loss',
-                    'bg-canvas text-ink' => $detail->result['profit']->tone === 'even',
-                ])>{{ $detail->result['label'] }}</span>
+                <x-result-chip :label="$detail->result['chip']" :tone="$detail->result['profit']->tone" />
             @else
-                <span class="rounded-full bg-accent-soft px-2.5 py-1 text-[13px] font-semibold text-accent-soft-content">Open</span>
+                <span class="rounded-full bg-accent-soft px-2.5 py-1 text-xs font-semibold text-accent-soft-content">Open</span>
             @endif
 
             @if ($detail->isFreeBet)
-                <span class="rounded-full bg-accent-soft px-2.5 py-1 text-[13px] font-semibold text-accent-soft-content">FREE BET</span>
+                <span class="rounded-full bg-accent-soft px-2.5 py-1 text-xs font-semibold text-accent-soft-content">FREE BET</span>
             @endif
         </div>
 
@@ -127,7 +122,7 @@
                             wire:click="clearResult({{ $selection['id'] }})"
                             @if ($detail->confirmResultChange !== null) data-confirm="{{ $detail->confirmResultChange }}" data-confirm-title="Replace your payout?" data-confirm-button="Clear result" @endif
                             class="h-11 text-sm font-medium text-accent-content hover:underline"
-                        >{{ $detail->isAccumulator || $detail->isCashedOut ? 'Clear result' : 'Clear result (back to open)' }}</button>
+                        >Clear result</button>
                     @endif
 
                     @if ($editingClosingOddsFor !== $selection['id'])

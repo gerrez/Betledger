@@ -29,7 +29,7 @@ final readonly class BetDetail
 {
     /**
      * @param  bool  $isCashedOut  settled by a cash out: it pays the cash-out amount, whatever the results
-     * @param  array{label: string, profit: Amount, payout: Amount, isManual: bool, calculatedPayout: Amount}|null  $result  null while the bet is open
+     * @param  array{chip: string, profit: Amount, payout: Amount, isManual: bool, calculatedPayout: Amount}|null  $result  null while the bet is open
      * @param  array{payout: Amount, profit: Amount}|null  $potential  what an open bet pays if every pending selection wins
      * @param  list<array{id: int, pick: string, meta: string, startsAt: string|null, odds: string, hasResult: bool, buttons: list<array{result: string, label: string, isPressed: bool, tone: 'won'|'lost'|'void'}>, closingOdds: string|null, clv: array{label: string, tone: 'profit'|'loss'|'even'}|null}>  $selections
      * @param  array{percent: string, tone: 'profit'|'loss'|'even'}|null  $clv  the bet's CLV, when every selection has closing odds
@@ -67,7 +67,7 @@ final readonly class BetDetail
         $stakeOn = $cashedOut->isNothing() ? null : Money::format($cashedOut->stakeOn($bet->stake), $bet->currency);
 
         return new self(
-            title: $isAccumulator ? $selections->count().'-fold accumulator' : 'Single bet',
+            title: $isAccumulator ? $selections->count().'-fold accumulator' : $selections->firstOrFail()->event_name,
             isAccumulator: $isAccumulator,
             isFreeBet: $bet->is_free_bet,
             isCashedOut: $bet->isCashedOut(),
@@ -120,7 +120,7 @@ final readonly class BetDetail
 
     /**
      * @param  list<Leg>  $legs
-     * @return array{label: string, profit: Amount, payout: Amount, isManual: bool, calculatedPayout: Amount}|null
+     * @return array{chip: string, profit: Amount, payout: Amount, isManual: bool, calculatedPayout: Amount}|null
      */
     private static function result(Bet $bet, Currency $baseCurrency, SettlementCalculator $calculator, array $legs, CashedOut $cashedOut): ?array
     {
@@ -128,11 +128,10 @@ final readonly class BetDetail
             return null;
         }
 
-        $single = $bet->selections->count() === 1 ? $bet->selections->firstOrFail()->result : null;
         $calculated = $calculator->settle($bet->stake, $bet->is_free_bet, $legs, cashedOut: $cashedOut)->payout ?? $bet->payout;
 
         return [
-            'label' => $bet->isCashedOut() ? 'Cashed out' : ($single?->label() ?? 'Settled'),
+            'chip' => BetCard::resultChip($bet),
             'profit' => Amount::withBase($bet->profit, $bet->currency, $bet->exchange_rate, $baseCurrency, signed: true),
             'payout' => Amount::of($bet->payout, $bet->currency),
             'isManual' => $bet->payout_is_manual,

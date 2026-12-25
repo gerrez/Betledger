@@ -54,7 +54,7 @@ class BetDetailTest extends TestCase
 
         $this->actingAs($this->user)->get(route('bets.show', $bet))
             ->assertOk()
-            ->assertSee(['Single bet', route('bets.edit', $bet), route('bets.index')]);
+            ->assertSee([$bet->selections()->firstOrFail()->event_name, route('bets.edit', $bet), route('bets.index')]);
 
         $this->actingAs(User::factory()->create())->get(route('bets.show', $bet))->assertNotFound();
     }
@@ -90,11 +90,11 @@ class BetDetailTest extends TestCase
             ]);
 
         $this->assertSeeInOrder($this->page($bet), [
-            'Single bet',
+            'Arsenal v Chelsea',
             'Won', '+€190.00', '≈ +1,417.40 kr', 'Payout €390.00', 'calculated',
             'Arsenal −0.25', 'Arsenal v Chelsea · Premier League · Asian handicap', 'Starts 7 Oct 2026, 18:30', '1.95',
             'Closing odds 1.88', 'Beat the close +3.7%',
-            'Clear result (back to open)',
+            'Clear result',
             'Bookmaker paid a different amount?',
             'Bookmaker', 'Pinnacle (EUR, rate 7.46)',
             'Stake', '€200.00 ≈ 1,492.00 kr',
@@ -105,7 +105,7 @@ class BetDetailTest extends TestCase
             'Tags', 'pre-match · value',
             'Notes', 'Line moved from −0.25 at 2.02.',
             'Delete bet',
-        ])->assertDontSee(['Total odds', 'CLV']);
+        ])->assertDontSee(['Total odds', 'CLV', 'back to open']);
     }
 
     public function test_the_profit_is_green_or_red_by_its_sign_with_the_amount_in_the_base_currency(): void
@@ -115,6 +115,63 @@ class BetDetailTest extends TestCase
 
         $this->page($won->refresh())->assertSeeHtml('<span class="whitespace-nowrap tabular-nums text-profit text-4xl font-semibold tracking-tight">+€190.00</span>');
         $this->page($lost->refresh())->assertSeeHtml('<span class="whitespace-nowrap tabular-nums text-loss text-4xl font-semibold tracking-tight">−€200.00</span>');
+    }
+
+    /**
+     * @param  list<SelectionResult>  $results
+     */
+    #[DataProvider('accumulatorOutcomes')]
+    public function test_a_settled_accumulator_is_headed_by_its_outcome_like_a_single(array $results, string $outcome, string $colours): void
+    {
+        $bet = Bet::factory()->forBookmaker($this->bookmaker)->accumulator(['2.00', '1.50'])
+            ->withResults(...$results)
+            ->create(['stake' => 10000]);
+
+        $this->page($bet->refresh())
+            ->assertSeeHtml('<span class="rounded-full px-2.5 py-1 text-xs font-semibold '.$colours.'">'.$outcome.'</span>');
+    }
+
+    /**
+     * @return array<string, array{list<SelectionResult>, string, string}>
+     */
+    public static function accumulatorOutcomes(): array
+    {
+        return [
+            'made a profit' => [[SelectionResult::Won, SelectionResult::Void], 'Won', 'bg-profit-soft text-profit'],
+            'lost' => [[SelectionResult::Won, SelectionResult::Lost], 'Lost', 'bg-loss-soft text-loss'],
+            'all void' => [[SelectionResult::Void, SelectionResult::Void], 'Void', 'bg-canvas text-ink'],
+        ];
+    }
+
+    #[DataProvider('selectionResults')]
+    public function test_only_the_pressed_result_button_is_filled_and_has_a_check(SelectionResult $result): void
+    {
+        $html = $this->page($this->single(result: $result))->html();
+
+        preg_match_all('/<button[^>]*aria-pressed="(true|false)"([^>]*)>(.*?)<\/button>/s', $html, $buttons, PREG_SET_ORDER);
+        $pressed = array_values(array_filter($buttons, fn (array $button): bool => $button[1] === 'true'));
+        $others = array_values(array_filter($buttons, fn (array $button): bool => $button[1] === 'false'));
+
+        $this->assertCount(1, $pressed);
+        $this->assertCount(4, $others);
+        $this->assertStringContainsString($result->label(), $pressed[0][3]);
+        $this->assertStringContainsString('<svg', $pressed[0][3]);
+        $this->assertMatchesRegularExpression('/\bbg-(profit-soft|loss-soft|zinc-200)\b/', $pressed[0][0]);
+
+        foreach ($others as $other) {
+            $this->assertStringNotContainsString('<svg', $other[3]);
+        }
+    }
+
+    /**
+     * @return array<string, array{SelectionResult}>
+     */
+    public static function selectionResults(): array
+    {
+        return array_combine(
+            array_column(SelectionResult::cases(), 'value'),
+            array_map(fn (SelectionResult $result): array => [$result], SelectionResult::cases()),
+        );
     }
 
     public function test_an_open_bet_shows_what_it_pays_if_it_wins(): void

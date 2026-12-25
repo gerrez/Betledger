@@ -24,6 +24,7 @@ use App\Models\Bookmaker;
 use App\Models\Sport;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\RateLimiter;
 use Livewire\Livewire;
@@ -373,6 +374,10 @@ class FormValidationTest extends TestCase
             ->assertSee('Choose the CSV file exported from Sportmarket.')
             ->assertDispatched('scroll-to-first-error')
             ->set('format', Import::BETLEDGER)
-            ->assertSee('Choose the CSV file from Settings → Export.');
+            ->assertSee('Choose the CSV file from Settings → Export.')
+            ->set('file', UploadedFile::fake()->create('bets.txt', 1))
+            ->assertSee('Choose a CSV file.')
+            ->set('file', UploadedFile::fake()->create('bets.csv', 1))
+            ->assertHasNoErrors('file');
     }
 }

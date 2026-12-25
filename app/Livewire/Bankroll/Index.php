@@ -254,7 +254,11 @@ class Index extends Component
      */
     protected function fieldsToRecheck(string $name): array
     {
-        return $name === 'transfer.from_id' ? [$name, 'transfer.to_id', 'transfer.amount_in'] : [$name];
+        return match ($name) {
+            'transfer.from_id' => [$name, 'transfer.to_id', 'transfer.amount_in'],
+            'transfer.to_id' => [$name, 'transfer.amount_in'],
+            default => [$name],
+        };
     }
 
     protected function normalizeField(string $name): void

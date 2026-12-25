@@ -147,6 +147,33 @@ class SettledAtTest extends TestCase
         $this->assertSettledAt('2026-10-21 15:00:00', $bet);
     }
 
+    public function test_a_date_typed_in_the_cash_out_form_is_not_used_by_the_result_buttons(): void
+    {
+        $bet = Bet::factory()->forBookmaker($this->bookmaker)->accumulator(['1.50', '2.00'])->create(['placed_at' => '2026-10-19 12:00:00']);
+        [$first, $second] = $bet->selections->modelKeys();
+
+        $this->page($bet)
+            ->call('editCashOut')
+            ->set('settled_date', '20/10/2026')
+            ->set('settled_time', '18:00')
+            ->call('setResult', $first, 'won')
+            ->call('setResult', $second, 'won');
+
+        $this->assertSettledAt('2026-10-21 15:00:00', $bet);
+    }
+
+    public function test_the_edit_form_of_a_bet_settled_elsewhere_shows_its_date(): void
+    {
+        $bet = $this->bet();
+        $form = Livewire::test(Edit::class, ['bet' => $bet]);
+
+        app(SettleBet::class)->setResult($bet->selections()->sole(), SelectionResult::Won);
+
+        $form->call('addSelection')
+            ->assertSet('settled_date', '21/10/2026')
+            ->assertSet('settled_time', '15:00');
+    }
+
     public function test_a_cash_out_can_get_an_earlier_date_which_statistics_count_it_on(): void
     {
         $bet = $this->bet(startsAt: '2026-10-25 15:00:00');

@@ -26,6 +26,12 @@ class Edit extends BetForm
     #[Locked]
     public Bet $bet;
 
+    /**
+     * Whether the settled date and time fields have had the saved bet's values.
+     */
+    #[Locked]
+    public bool $showsSettledAt = false;
+
     public string $placed_date = '';
 
     public string $placed_time = '';
@@ -38,7 +44,7 @@ class Edit extends BetForm
         $this->fillFromBet($bet);
 
         [$this->placed_date, $this->placed_time] = $this->typedParts($bet->placed_at);
-        [$this->settled_date, $this->settled_time] = $this->savedSettledAt();
+        $this->fillSettledAt();
     }
 
     /**
@@ -48,6 +54,11 @@ class Edit extends BetForm
     public function hydrate(): void
     {
         abort_if($this->bet->trashed(), 404);
+
+        // Settled elsewhere since the form was opened: its fields appear filled.
+        if (! $this->showsSettledAt) {
+            $this->fillSettledAt();
+        }
     }
 
     public function save(RecordBet $recordBet): void
@@ -155,6 +166,12 @@ class Edit extends BetForm
         }
 
         return SettlementDate::problem($settledAt, $placedAt, $isAsSaved ? null : now());
+    }
+
+    private function fillSettledAt(): void
+    {
+        [$this->settled_date, $this->settled_time] = $this->savedSettledAt();
+        $this->showsSettledAt = $this->bet->isSettled();
     }
 
     /**

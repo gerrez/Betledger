@@ -121,8 +121,9 @@ class Show extends Component
         abort_if($outcome === null, 422);
 
         $selection = $this->selection($selectionId);
-        // The date applies when the bet becomes settled, so a settled bet doesn't read it.
-        $settledAt = $this->bet->isSettled() ? null : $this->validatedSettledAt();
+        // The date applies when the bet becomes settled, and only while its fields are
+        // open: the cash-out form's date is not for the result buttons.
+        $settledAt = $this->editingSettledAt && ! $this->bet->isSettled() ? $this->validatedSettledAt() : null;
 
         $settleBet->setResult($selection, $outcome, $settledAt);
 

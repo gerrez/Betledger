@@ -136,6 +136,8 @@ class BetsListTest extends TestCase
             ->settled(SelectionResult::Won)->create(['stake' => 1000]));
         $this->settledAt('2026-10-16 10:00:00', Bet::factory()->forBookmaker($bookmaker)->accumulator(['1.50', '2.00'])
             ->withResults(SelectionResult::Won, SelectionResult::Lost)->create(['stake' => 1000]));
+        $this->settledAt('2026-10-15 10:00:00', Bet::factory()->forBookmaker($bookmaker)->accumulator(['2.00', '1.50'])
+            ->withResults(SelectionResult::Won, SelectionResult::HalfLost)->create(['stake' => 4000]));
         $this->actingAs($user);
 
         Livewire::withQueryParams(['status' => 'settled'])
@@ -146,6 +148,7 @@ class BetsListTest extends TestCase
                 '2-fold accumulator', 'Profit', '€0.00', '€50.00 @ 3.00', 'Void', 'Void', 'Void', 'Payout €50.00',
                 '2-fold accumulator', 'Profit', '+€20.00', '€10.00 @ 3.00', 'Won', 'Won', 'Won', 'Payout €30.00',
                 '2-fold accumulator', 'Profit', '−€10.00', '€10.00 @ 3.00', 'Won', 'Lost', 'Lost', 'Payout €0.00',
+                '2-fold accumulator', 'Profit', '€0.00', '€40.00 @ 3.00', 'Won', '½ Lost', 'Break even', 'Payout €40.00',
             ])
             ->assertDontSee(['Settled:', 'Undo']);
     }

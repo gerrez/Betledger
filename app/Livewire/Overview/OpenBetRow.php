@@ -44,7 +44,7 @@ final readonly class OpenBetRow
 
         return new self(
             id: $bet->id,
-            title: $isAccumulator ? $selections->count().'-fold accumulator' : $first->event_name,
+            title: BetCard::title($bet),
             meta: implode(' · ', array_filter([...$meta, $bet->is_free_bet ? 'free bet' : null])),
             stake: Amount::withBase($bet->stake, $bet->currency, $bet->exchange_rate, $baseCurrency),
             totalOdds: Odds::format($bet->total_odds),

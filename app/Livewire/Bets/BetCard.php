@@ -70,7 +70,7 @@ final readonly class BetCard
 
         return new self(
             id: $bet->id,
-            title: $isAccumulator ? $selections->count().'-fold accumulator' : $first->event_name,
+            title: self::title($bet),
             meta: implode(' · ', array_filter($meta)),
             stake: Amount::withBase($bet->stake, $bet->currency, $bet->exchange_rate, $baseCurrency),
             totalOdds: Odds::format($bet->total_odds),
@@ -83,6 +83,16 @@ final readonly class BetCard
             canUndo: $undoable !== null,
             leadsWithProfit: $result !== null && $undoable === null,
         );
+    }
+
+    /**
+     * What a bet is called: a single's event, else "3-fold accumulator".
+     */
+    public static function title(Bet $bet): string
+    {
+        $count = $bet->selections->count();
+
+        return $count > 1 ? $count.'-fold accumulator' : $bet->selections->firstOrFail()->event_name;
     }
 
     /**
@@ -139,11 +149,11 @@ final readonly class BetCard
             return null;
         }
 
-        $cashedOut = $bet->isCashedOut() ? 'Cashed out' : null;
+        $chip = self::resultChip($bet);
 
         return [
-            'label' => $cashedOut ?? self::settledLabel($bet->selections, $undoable?->result),
-            'chip' => $cashedOut ?? self::resultChip($bet->selections, $bet->profit),
+            'label' => $bet->isCashedOut() ? $chip : self::settledLabel($bet->selections, $undoable?->result),
+            'chip' => $chip,
             'payout' => Money::format($bet->payout, $bet->currency),
             'profit' => Amount::withBase($bet->profit, $bet->currency, $bet->exchange_rate, $baseCurrency, signed: true),
         ];
@@ -173,21 +183,28 @@ final readonly class BetCard
     }
 
     /**
-     * The result chip of a settled bet: a single's result ("½ Won"). An accumulator is
-     * "Won" when it made a profit, "Void" when every selection was void, else "Lost" (a
-     * loss, or a free bet that came back with nothing).
-     *
-     * @param  Collection<int, Selection>  $selections
+     * The result chip of a settled bet, on its card and its detail page: "Cashed out",
+     * else a single's result ("½ Won"). An accumulator is "Won" when it made a profit,
+     * "Void" when every selection was void, "Break even" when it paid back exactly its
+     * stake, else "Lost" (a loss, or a free bet that came back with nothing).
      */
-    private static function resultChip(Collection $selections, int $profit): string
+    public static function resultChip(Bet $bet): string
     {
+        if ($bet->isCashedOut()) {
+            return 'Cashed out';
+        }
+
+        $selections = $bet->selections;
+
         if ($selections->count() === 1) {
             return $selections->firstOrFail()->result?->label() ?? 'Settled';
         }
 
         return match (true) {
-            $profit > 0 => SelectionResult::Won->label(),
+            $bet->profit > 0 => SelectionResult::Won->label(),
             $selections->every(fn (Selection $selection): bool => $selection->result === SelectionResult::Void) => SelectionResult::Void->label(),
+            // A lost free bet has no profit either, but came back with nothing.
+            $bet->profit === 0 && $bet->payout > 0 => 'Break even',
             default => SelectionResult::Lost->label(),
         };
     }

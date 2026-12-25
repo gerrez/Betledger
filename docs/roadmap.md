@@ -763,7 +763,7 @@ screenshots at 375, 768 and 1280 px in the PR.
         (closing odds, cash out, payout) and import forms, with the registration
         confirmation error under the confirm field and "At least 8 characters" as help
         text (A4). Check each component's rules cover every field that has `required`.
-- [ ] **8.11 Clear result states on the bet detail page.** A selected Lost or Void looks
+- [x] **8.11 Clear result states on the bet detail page.** A selected Lost or Void looks
       almost unselected, and the header differs between singles and accumulators (E1,
       E2).
       - Every pressed result has a filled background and an icon. One header for both

@@ -206,7 +206,6 @@ class CashOutTest extends TestCase
         $page = $this->page($bet)->call('setResult', $bet->selections()->firstOrFail()->id, 'lost');
 
         $this->assertSeeInOrder($page, ['Cashed out', '+€42.50', 'Clear result', 'Undo cash out']);
-        $page->assertDontSee('Clear result (back to open)');
         $this->assertSame(SelectionResult::Lost, $bet->selections()->sole()->result);
         $this->assertCashedOut($bet, 14250, 4250, now());
     }

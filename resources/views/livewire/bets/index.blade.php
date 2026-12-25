@@ -262,12 +262,7 @@
 
                         @if ($card->leadsWithProfit)
                             <div class="flex items-center gap-2">
-                                <span @class([
-                                    'rounded-full px-2.5 py-1 text-xs font-semibold',
-                                    'bg-profit-soft text-profit' => $card->result['profit']->tone === 'profit',
-                                    'bg-loss-soft text-loss' => $card->result['profit']->tone === 'loss',
-                                    'bg-canvas text-ink' => $card->result['profit']->tone === 'even',
-                                ])>{{ $card->result['chip'] }}</span>
+                                <x-result-chip :label="$card->result['chip']" :tone="$card->result['profit']->tone" />
                                 <span class="text-[13px] text-muted">Payout {{ $card->result['payout'] }}</span>
                             </div>
                         @elseif ($card->result !== null)

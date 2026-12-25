@@ -23,10 +23,10 @@
                 @endif
             </div>
 
-            @include('livewire.bankroll.tiles', ['figures' => $total])
+            @include('livewire.bankroll.tiles', ['figures' => $total, 'showsProfit' => true])
 
             @unless ($bankroll->hasActivity())
-                <p class="text-sm text-muted">Add your first deposit at an account below to start tracking its balance.</p>
+                <p class="text-sm text-muted">Add your first deposit: open an account below to start tracking its balance.</p>
             @endunless
         </section>
 
@@ -36,33 +36,49 @@
 
                 <div class="grid gap-4 lg:grid-cols-2 lg:items-start">
                     @foreach ($group['entries'] as $entry)
-                        <section wire:key="bankroll-{{ $entry['row']->bookmakerId }}" aria-labelledby="bookmaker-{{ $entry['row']->bookmakerId }}" class="flex flex-col gap-4 rounded-[20px] border border-line bg-surface p-5">
-                            <div class="flex items-start justify-between gap-3">
-                                <div class="flex min-w-0 flex-col gap-0.5">
-                                    <h3 id="bookmaker-{{ $entry['row']->bookmakerId }}" @class(['truncate text-[17px] font-semibold', 'text-muted' => ! $entry['row']->isActive])>
-                                        {{ $entry['row']->name }}@unless ($entry['row']->isActive) <span class="font-medium">(inactive)</span>@endunless
-                                    </h3>
-                                    <div class="flex flex-wrap items-center gap-2">
-                                        <span class="text-[13px] text-muted">{{ $entry['row']->figures->currency->value }}</span>
+                        {{-- Alpine opens and closes the row; wire:ignore.self keeps a re-render from closing it again. --}}
+                        <section wire:key="bankroll-{{ $entry['row']->bookmakerId }}" x-data="{ open: @js($entry['isExpanded']) }" aria-labelledby="bookmaker-{{ $entry['row']->bookmakerId }}" class="rounded-[20px] border border-line bg-surface">
+                            <h3>
+                                <button
+                                    type="button"
+                                    wire:ignore.self
+                                    x-on:click="open = ! open"
+                                    x-bind:aria-expanded="open ? 'true' : 'false'"
+                                    aria-expanded="{{ $entry['isExpanded'] ? 'true' : 'false' }}"
+                                    aria-controls="account-{{ $entry['row']->bookmakerId }}"
+                                    class="flex w-full items-center gap-3 rounded-[20px] p-4 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                                >
+                                    <span class="flex min-w-0 grow flex-col gap-0.5">
+                                        <span id="bookmaker-{{ $entry['row']->bookmakerId }}" @class(['text-[17px] font-semibold break-words', 'text-muted' => ! $entry['row']->isActive])>
+                                            {{ $entry['row']->name }}@unless ($entry['row']->isActive) <span class="font-medium">(inactive)</span>@endunless
+                                        </span>
+                                        <span class="flex flex-wrap items-center gap-2">
+                                            <span class="text-[13px] text-muted">{{ $entry['row']->figures->currency->value }}</span>
 
-                                        @unless ($entry['row']->countsInTotal)
-                                            <flux:badge size="sm">Not in total</flux:badge>
-                                        @endunless
-                                    </div>
-                                </div>
+                                            @unless ($entry['row']->countsInTotal)
+                                                <flux:badge size="sm">Not in total</flux:badge>
+                                            @endunless
+                                        </span>
+                                    </span>
 
-                                <div class="flex shrink-0 flex-col items-end gap-0.5">
-                                    <span class="text-[13px] text-muted">Balance</span>
-                                    <x-money :amount="$entry['figures']->balance" class="text-[22px] font-semibold tracking-tight {{ $entry['figures']->balanceTone === 'loss' ? 'text-loss' : '' }}" />
-                                </div>
-                            </div>
+                                    <span class="flex shrink-0 flex-col items-end gap-0.5">
+                                        <span><span class="sr-only">Balance </span><x-money :amount="$entry['figures']->balance" class="text-[17px] font-semibold tracking-tight {{ $entry['figures']->balanceTone === 'loss' ? 'text-loss' : '' }}" /></span>
+                                        @if ($entry['row']->type->holdsBets())
+                                            <span class="text-[13px] text-muted">Profit <x-money :amount="$entry['figures']->profit" class="font-semibold" /></span>
+                                        @endif
+                                    </span>
 
+                                    <flux:icon.chevron-down variant="mini" class="shrink-0 text-muted" x-bind:class="open && 'rotate-180'" />
+                                </button>
+                                </h3>
+
+                            <div id="account-{{ $entry['row']->bookmakerId }}" wire:ignore.self x-show="open" @unless ($entry['isExpanded']) style="display: none" @endunless class="flex flex-col gap-4 px-4 pb-4">
                             @if ($entry['row']->inBaseCurrency)
                                 <p class="text-[13px] text-muted">Bets in more than one currency, shown in {{ $baseCurrency->value }}.</p>
                             @endif
 
                             @if ($entry['row']->type->holdsBets())
-                                @include('livewire.bankroll.tiles', ['figures' => $entry['figures']])
+                                @include('livewire.bankroll.tiles', ['figures' => $entry['figures'], 'showsProfit' => false])
                             @endif
 
                             <p class="text-[13px] text-muted tabular-nums">
@@ -129,6 +145,7 @@
                                     @endif
                                 </div>
                             @endif
+                            </div>
                         </section>
                     @endforeach
                 </div>

@@ -4,6 +4,7 @@ namespace Tests\Feature\Settings;
 
 use App\Domain\BetStatus;
 use App\Domain\Currency;
+use App\Domain\Money;
 use App\Domain\Settlement\SelectionResult;
 use App\Livewire\Bets\Feedback;
 use App\Livewire\Bets\Index;
@@ -371,5 +372,23 @@ class ImportTest extends TestCase
             ->set('bookmaker', (string) $bookmaker->id)
             ->set('file', UploadedFile::fake()->createWithContent('orders.csv', $contents ?? (string) file_get_contents(self::FIXTURE)))
             ->call('preview');
+    }
+
+    public function test_the_preview_adds_up_the_stake_and_profit_of_what_import_saves(): void
+    {
+        $user = User::factory()->create(['base_currency' => Currency::Eur]);
+        $bookmaker = Bookmaker::factory()->for($user)->create(['name' => 'sportmarket']);
+
+        $preview = $this->preview($user, $bookmaker);
+        $preview->call('import');
+
+        $stake = Money::format((int) $user->bets()->sum('stake'), Currency::Eur);
+        $profit = Money::format((int) $user->bets()->sum('profit'), Currency::Eur, signed: true);
+
+        $this->assertSame(16, $user->bets()->count());
+        $this->preview($user, $bookmaker)->assertDontSee('To import:');
+
+        $user->bets()->forceDelete();
+        $this->preview($user, $bookmaker)->assertSee("To import: 16 bets · stake {$stake} · profit {$profit}");
     }
 }

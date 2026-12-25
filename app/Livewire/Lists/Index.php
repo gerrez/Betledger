@@ -17,6 +17,7 @@ use App\Models\User;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -54,6 +55,9 @@ class Index extends Component
 
     public string $name = '';
 
+    /** The name of an entry to add (tipsters and tags). */
+    public string $newName = '';
+
     /**
      * Set when the new name is another entry's: the rename dialog then asks to merge the
      * entry being renamed into that one.
@@ -67,6 +71,32 @@ class Index extends Component
     {
         $this->resetValidation();
         $this->closeRename();
+        $this->reset('newName');
+    }
+
+    /**
+     * Add an entry to the open list, for the lists that can be added to. A name the list
+     * already has, ignoring case, is refused.
+     */
+    public function add(): void
+    {
+        $type = $this->listType();
+
+        abort_unless($type->canAdd(), 403);
+
+        $this->normalizeField('newName');
+        $name = $this->validate(Arr::only($this->rules(), 'newName'))['newName'];
+        $entries = $type->entries($this->user());
+        $existing = MergeListEntry::sameName($entries->get(['id', 'name']), $name);
+
+        if ($existing !== null) {
+            $this->addError('newName', "You already have a {$type->singular()} called {$existing->name}.");
+
+            return;
+        }
+
+        $type->entries($this->user())->create(['name' => $name]);
+        $this->reset('newName', 'search');
     }
 
     /**
@@ -94,7 +124,7 @@ class Index extends Component
 
         $this->normalizeField('name');
 
-        $validated = $this->validate();
+        $validated = $this->validate(Arr::only($this->rules(), 'name'));
 
         $sameName = $validated['name'] === $entry->name
             ? null
@@ -165,7 +195,9 @@ class Index extends Component
      */
     protected function rules(): array
     {
-        return ['name' => ['required', 'string', 'max:255', ListName::rule()]];
+        $name = ['required', 'string', 'max:255', ListName::rule()];
+
+        return ['name' => $name, 'newName' => $name];
     }
 
     /**
@@ -173,13 +205,13 @@ class Index extends Component
      */
     protected function messages(): array
     {
-        return ['name.required' => 'Enter the name.'];
+        return ['name.required' => 'Enter the name.', 'newName.required' => 'Enter the name.'];
     }
 
     protected function normalizeField(string $name): void
     {
-        if ($name === 'name') {
-            $this->name = trim($this->name);
+        if ($name === 'name' || $name === 'newName') {
+            $this->{$name} = trim($this->{$name});
         }
     }
 

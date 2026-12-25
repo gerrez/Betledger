@@ -32,6 +32,9 @@
                         ])>
                             <span class="text-muted">{{ $point['label'] }}</span>
                             <span class="font-semibold">{{ $point['value'] }}</span>
+                            @foreach ($point['notes'] as $note)
+                                <span class="text-muted">{{ $note }}</span>
+                            @endforeach
                             {{-- Only the amount: words would make the label too wide for a phone. --}}
                             @foreach ($point['marks'] as $mark)
                                 <span class="flex items-center gap-1.5"><x-chart.mark :is-up="$mark['isUp']" />{{ $mark['amount'] }}</span>

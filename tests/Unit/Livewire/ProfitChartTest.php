@@ -34,12 +34,13 @@ class ProfitChartTest extends TestCase
             ['label' => '12 Oct', 'left' => '75.0%', 'isLast' => false, 'isMinor' => false],
             ['label' => '19 Oct', 'left' => '100.0%', 'isLast' => true, 'isMinor' => false],
         ], $chart->dates);
-        $this->assertSame(['Week', 'Cumulative profit'], $chart->headings);
+        $this->assertSame(['Week', 'Cumulative profit', 'In the week'], $chart->headings);
+        $this->assertSame(['Week of 28 Sep 2026', '+210.00 kr', '+210.00 kr this week, 2 bets'], $chart->tableRows()[0]);
         $this->assertSame([
-            ['label' => 'Week of 28 Sep 2026', 'value' => '+210.00 kr', 'left' => '25.0%', 'top' => '79.0%', 'isRightHalf' => false, 'isNearTop' => false, 'marks' => []],
-            ['label' => 'Week of 5 Oct 2026', 'value' => '+480.00 kr', 'left' => '50.0%', 'top' => '52.0%', 'isRightHalf' => false, 'isNearTop' => false, 'marks' => []],
-            ['label' => 'Week of 12 Oct 2026', 'value' => '+390.00 kr', 'left' => '75.0%', 'top' => '61.0%', 'isRightHalf' => true, 'isNearTop' => false, 'marks' => []],
-            ['label' => 'Week of 19 Oct 2026', 'value' => '+820.00 kr', 'left' => '100.0%', 'top' => '18.0%', 'isRightHalf' => true, 'isNearTop' => true, 'marks' => []],
+            ['label' => 'Week of 28 Sep 2026', 'value' => '+210.00 kr', 'left' => '25.0%', 'top' => '79.0%', 'isRightHalf' => false, 'isNearTop' => false, 'marks' => [], 'notes' => ['+210.00 kr this week', '2 bets']],
+            ['label' => 'Week of 5 Oct 2026', 'value' => '+480.00 kr', 'left' => '50.0%', 'top' => '52.0%', 'isRightHalf' => false, 'isNearTop' => false, 'marks' => [], 'notes' => ['+270.00 kr this week', '2 bets']],
+            ['label' => 'Week of 12 Oct 2026', 'value' => '+390.00 kr', 'left' => '75.0%', 'top' => '61.0%', 'isRightHalf' => true, 'isNearTop' => false, 'marks' => [], 'notes' => ['−90.00 kr this week', '2 bets']],
+            ['label' => 'Week of 19 Oct 2026', 'value' => '+820.00 kr', 'left' => '100.0%', 'top' => '18.0%', 'isRightHalf' => true, 'isNearTop' => true, 'marks' => [], 'notes' => ['+430.00 kr this week', '2 bets']],
         ], $chart->points);
     }
 
@@ -53,7 +54,7 @@ class ProfitChartTest extends TestCase
         $this->assertSame([false, true, false, false, false], array_column($chart->ticks, 'isZero'));
         $this->assertSame('M0 65 L333.3 110.5 L666.7 221 L1000 11.7', $chart->line);
         $this->assertSame('M0 65 L333.3 110.5 L666.7 221 L1000 11.7 L1000 65 L0 65 Z', $chart->area);
-        $this->assertSame(['Day', 'Cumulative profit'], $chart->headings);
+        $this->assertSame(['Day', 'Cumulative profit', 'In the day'], $chart->headings);
         $this->assertSame(['19 Oct 2026', '20 Oct 2026', '21 Oct 2026'], array_column($chart->points, 'label'));
         $this->assertSame(['−€35.00', '−€120.00', '+€41.00'], array_column($chart->points, 'value'));
         $this->assertSame(['42.5%', '85.0%', '4.5%'], array_column($chart->points, 'top'));
@@ -69,7 +70,7 @@ class ProfitChartTest extends TestCase
         $this->assertSame(['4', '3', '2', '1', '0'], array_column($chart->ticks, 'value'));
         $this->assertSame('M0 260 L1000 260', $chart->line);
         $this->assertSame([['label' => 'Oct 2026', 'left' => '100.0%', 'isLast' => true, 'isMinor' => false]], $chart->dates);
-        $this->assertSame([['label' => 'October 2026', 'value' => '€0.00', 'left' => '100.0%', 'top' => '100.0%', 'isRightHalf' => true, 'isNearTop' => false, 'marks' => []]], $chart->points);
+        $this->assertSame([['label' => 'October 2026', 'value' => '€0.00', 'left' => '100.0%', 'top' => '100.0%', 'isRightHalf' => true, 'isNearTop' => false, 'marks' => [], 'notes' => ['€0.00 this month', '2 bets']]], $chart->points);
     }
 
     public function test_five_periods_spread_from_the_first_to_the_last_are_labelled(): void
@@ -99,7 +100,7 @@ class ProfitChartTest extends TestCase
         $previous = 0;
 
         foreach ($cumulativeProfits as $cumulative) {
-            $points[] = new ProfitPoint($date, $cumulative - $previous, $cumulative);
+            $points[] = new ProfitPoint($date, $cumulative - $previous, $cumulative, 2);
             $date = $period->next($date);
             $previous = $cumulative;
         }

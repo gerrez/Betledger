@@ -97,8 +97,9 @@ final readonly class BetCard
 
     /**
      * A date and time relative to now: "today 18:30", "tomorrow 18:30", "yesterday 18:30",
-     * the weekday within six days ("Sat 11:05"), else the date ("14 Oct 18:30", or
-     * "14 Oct 2025" in another year). Both must be in the same (the user's) zone, so the
+     * the weekday within the next six days ("Sat 11:05"), else the date ("14 Oct 18:30",
+     * or "14 Oct 2025" in another year): a weekday alone would be ambiguous for a day
+     * that has passed. Both must be in the same (the user's) zone, so the
      * days compared are local days (LocalTime::toLocal()).
      */
     public static function formatTime(CarbonInterface $time, CarbonInterface $now): string
@@ -109,7 +110,7 @@ final readonly class BetCard
             $days === 0 => $time->format('\t\o\d\a\y H:i'),
             $days === 1 => $time->format('\t\o\m\o\r\r\o\w H:i'),
             $days === -1 => $time->format('\y\e\s\t\e\r\d\a\y H:i'),
-            abs($days) < 7 => $time->format('D H:i'),
+            $days > 0 && $days < 7 => $time->format('D H:i'),
             $time->year === $now->year => $time->format('j M H:i'),
             default => $time->format('j M Y'),
         };
@@ -221,14 +222,14 @@ final readonly class BetCard
             return null;
         }
 
-        $pending = $bet->selections
+        $next = $bet->selections
             ->filter(fn (Selection $selection): bool => $selection->result === null)
             ->sortBy([
                 fn (Selection $a, Selection $b): int => ($a->event_starts_at === null) <=> ($b->event_starts_at === null),
                 fn (Selection $a, Selection $b): int => $a->event_starts_at <=> $b->event_starts_at,
                 fn (Selection $a, Selection $b): int => $a->position <=> $b->position,
-            ]);
-        $next = $pending->first();
+            ])
+            ->first();
 
         if ($next === null) {
             return null;
@@ -236,11 +237,7 @@ final readonly class BetCard
 
         return [
             'selection' => $next->id,
-            'prompt' => match (true) {
-                $bet->selections->count() === 1 => 'How did it go?',
-                $pending->count() === 1 => "Settle the last selection, {$next->pick}:",
-                default => "Settle the next selection, {$next->pick}:",
-            },
+            'prompt' => $bet->selections->count() === 1 ? 'How did it go?' : "How did {$next->pick} go?",
         ];
     }
 }

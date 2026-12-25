@@ -4,6 +4,7 @@ namespace App\Livewire\Statistics;
 
 use App\Domain\BetStatus;
 use App\Domain\BetType;
+use App\Domain\DateFormat;
 use App\Domain\Navigation\ReturnTo;
 use App\Domain\Statistics\Dimension;
 use App\Domain\Statistics\StatisticsFilter;
@@ -276,8 +277,8 @@ trait FiltersStatistics
             return $range->days($this->user()->localTime()->today());
         }
 
-        $from = $this->date($this->from);
-        $to = $this->date($this->to);
+        $from = DateFormat::isoDay($this->from);
+        $to = DateFormat::isoDay($this->to);
 
         return $from !== null && $to !== null && $from->greaterThan($to) ? [$to, $from] : [$from, $to];
     }
@@ -310,17 +311,6 @@ trait FiltersStatistics
         }
 
         return $grouped;
-    }
-
-    private function date(string $value): ?CarbonImmutable
-    {
-        if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $value) !== 1) {
-            return null;
-        }
-
-        $date = CarbonImmutable::createFromFormat('!Y-m-d', $value);
-
-        return $date instanceof CarbonImmutable && $date->toDateString() === $value ? $date : null;
     }
 
     private function entryId(string $value): ?int

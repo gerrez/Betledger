@@ -35,6 +35,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Json;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 
 /**
@@ -80,6 +81,13 @@ abstract class BetForm extends Component
 
     /** Whether the bet's own details (tipster, rate, probability, value, tags, notes) are shown. */
     public bool $showDetails = false;
+
+    /**
+     * What the bet a new one was copied from is called (see Create), for under the
+     * heading; null for an empty form and for an edit.
+     */
+    #[Locked]
+    public ?string $copyOf = null;
 
     /**
      * The bet's selections: a single has one, an accumulator two or more. `id` is the

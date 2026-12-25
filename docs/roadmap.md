@@ -776,7 +776,7 @@ screenshots at 375, 768 and 1280 px in the PR.
         it exists (owner, December 2026). Policies deny with `denyAsNotFound()`, and
         the isolation tests that expect 403 now expect 404. If the API's responses
         change, update `docs/api/openapi.yaml` in the same PR.
-- [ ] **8.13 Polish pass.** Everything the review rates as polish: C6–C8, D8–D11, E3,
+- [x] **8.13 Polish pass.** Everything the review rates as polish: C6–C8, D8–D11, E3,
       E4, F8, G3, G5, G6, H4, B3, B4, and a maximum width on tablets. One PR, with
       before and after screenshots.
 
@@ -797,7 +797,7 @@ screenshots at 375, 768 and 1280 px in the PR.
       - Tests: leaving and coming back keeps the state, a URL with parameters wins,
         Clear forgets it, a deleted list entry is dropped, and one user's state never
         reaches another.
-- [ ] **8.15 Date format.** Asked for by the owner: dates as dd/mm/yyyy. Date fields are
+- [x] **8.15 Date format.** Asked for by the owner: dates as dd/mm/yyyy. Date fields are
       native `type="date"` inputs, which show the browser's format (mm/dd/yyyy in
       English (US)) and can't be told otherwise (bet form Placed and Starts, bets list
       and Statistics From/To, bankroll transaction date).

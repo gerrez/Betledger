@@ -111,7 +111,7 @@ class BetsListTest extends TestCase
         Livewire::test(Index::class)
             ->assertSeeInOrder([
                 '3-fold accumulator',
-                'Bet365 · placed Sat 11:05',
+                'Bet365 · placed 17 Oct 11:05',
                 '£50.00',
                 '≈ €58.50',
                 '@ 5.4054',

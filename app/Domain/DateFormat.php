@@ -2,6 +2,7 @@
 
 namespace App\Domain;
 
+use Carbon\CarbonImmutable;
 use DateTimeInterface;
 use InvalidArgumentException;
 
@@ -21,6 +22,11 @@ enum DateFormat: string
     case YearMonthDay = 'yyyy-mm-dd';
     case MonthDayYear = 'mm/dd/yyyy';
 
+    /** The years a date can be in; anything else is a mistyped year. */
+    public const MIN_YEAR = 2000;
+
+    public const MAX_YEAR = 2099;
+
     /**
      * The date in this format: 19/12/2026, 2026-12-19 or 12/19/2026.
      */
@@ -35,7 +41,8 @@ enum DateFormat: string
      * parts are separated by "/", "-" or "." (number pads often have no "/"), or not at
      * all ("19122026"). An ISO date ("2026-12-19") is accepted in every format, since a
      * four-digit year first can't be mistaken. Surrounding spaces are ignored; dates that
-     * don't exist, like 31/02/2026, are rejected.
+     * don't exist, like 31/02/2026, are rejected, and so is a year outside MIN_YEAR to
+     * MAX_YEAR: no bet is from 0202, and a chart would draw every month since.
      */
     public function parse(string $input): ?string
     {
@@ -83,6 +90,15 @@ enum DateFormat: string
     }
 
     /**
+     * The day an ISO date (Y-m-d) in a URL names, or null when it isn't one: what parse()
+     * rejects is no limit.
+     */
+    public static function isoDay(string $value): ?CarbonImmutable
+    {
+        return self::YearMonthDay->parse($value) === $value ? CarbonImmutable::createFromFormat('!Y-m-d', $value) : null;
+    }
+
+    /**
      * An ISO date (Y-m-d) in this format.
      */
     public function fromIso(string $date): string
@@ -98,7 +114,7 @@ enum DateFormat: string
 
     private static function isoDate(int $year, int $month, int $day): ?string
     {
-        if ($year < 1 || ! checkdate($month, $day, $year)) {
+        if ($year < self::MIN_YEAR || $year > self::MAX_YEAR || ! checkdate($month, $day, $year)) {
             return null;
         }
 

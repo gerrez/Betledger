@@ -208,18 +208,18 @@ final class StatisticsCalculator
      */
     public function profitOverTime(array $bets, ?CarbonImmutable $from = null, ?CarbonImmutable $to = null, ?Period $period = null): ProfitSeries
     {
-        /** @var array<string, int> $profitByDay profit per event day, earliest first */
-        $profitByDay = [];
+        /** @var array<string, list<int>> $profitsByDay each bet's profit per event day, earliest first */
+        $profitsByDay = [];
 
         foreach ($bets as $bet) {
             if ($bet->isSettled()) {
                 $day = ($bet->eventAt ?? throw new InvalidArgumentException('Profit over time needs the event date of every settled bet.'))->toDateString();
-                $profitByDay[$day] = ($profitByDay[$day] ?? 0) + ($bet->profit ?? 0);
+                $profitsByDay[$day][] = $bet->profit ?? 0;
             }
         }
 
-        ksort($profitByDay);
-        $days = array_keys($profitByDay);
+        ksort($profitsByDay);
+        $days = array_keys($profitsByDay);
         $from = $this->earliest($from, $days === [] ? null : CarbonImmutable::parse($days[0]));
         $to = $this->latest($to, $days === [] ? null : CarbonImmutable::parse($days[count($days) - 1]));
         $period ??= $from !== null && $to !== null ? Period::forRange($from, $to) : Period::Day;
@@ -228,20 +228,21 @@ final class StatisticsCalculator
             return new ProfitSeries($period, []);
         }
 
-        $profitByPeriod = [];
+        $profitsByPeriod = [];
 
-        foreach ($profitByDay as $day => $profit) {
+        foreach ($profitsByDay as $day => $profits) {
             $start = $period->start(CarbonImmutable::parse($day))->toDateString();
-            $profitByPeriod[$start] = ($profitByPeriod[$start] ?? 0) + $profit;
+            $profitsByPeriod[$start] = [...$profitsByPeriod[$start] ?? [], ...$profits];
         }
 
         $points = [];
         $cumulative = 0;
 
         for ($start = $period->start($from); $start->lessThanOrEqualTo($to); $start = $period->next($start)) {
-            $profit = $profitByPeriod[$start->toDateString()] ?? 0;
+            $profits = $profitsByPeriod[$start->toDateString()] ?? [];
+            $profit = array_sum($profits);
             $cumulative += $profit;
-            $points[] = new ProfitPoint($start, $profit, $cumulative);
+            $points[] = new ProfitPoint($start, $profit, $cumulative, count($profits));
         }
 
         return new ProfitSeries($period, $points);

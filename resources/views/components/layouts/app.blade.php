@@ -78,7 +78,8 @@
 
             {{-- A page can leave out the phone tab bar with layout data `tabBar => false` (8.3). --}}
             <main @class(['min-w-0 flex-1 px-5 pt-5 lg:px-10 lg:pt-6 lg:pb-12', 'pb-32' => $tabBar ?? true])>
-                <div class="max-w-[1120px]">
+                {{-- Between phone and desktop (the sidebar) the content keeps to a readable width, in the middle. --}}
+                <div class="mx-auto max-w-[720px] lg:mx-0 lg:max-w-[1120px]">
                     {{-- Below 1024 px these pages open from the Settings list, so they lead back to it. --}}
                     @if (request()->routeIs('settings.*', 'accounts.*', 'bankroll.*', 'lists.*') && ! request()->routeIs('settings.index'))
                         <x-nav.back-link :href="route('settings.index')" label="Settings" />
@@ -95,7 +96,7 @@
         @if ($tabBar ?? true)
         <nav
             aria-label="Main"
-            class="fixed inset-x-0 bottom-0 z-10 flex items-center justify-between border-t border-line bg-surface px-4 pt-2 pb-[max(20px,env(safe-area-inset-bottom))] lg:hidden"
+            class="fixed inset-x-0 bottom-0 z-10 flex items-center justify-between sm:justify-center sm:gap-14 border-t border-line bg-surface px-4 pt-2 pb-[max(20px,env(safe-area-inset-bottom))] lg:hidden"
         >
             <x-nav.tab-item :href="route('dashboard')" icon="home" :current="request()->routeIs('dashboard')">Home</x-nav.tab-item>
             <x-nav.tab-item :href="route('bets.index')" icon="list-bullet" :current="request()->routeIs('bets.index', 'bets.show', 'bets.edit')">Bets</x-nav.tab-item>

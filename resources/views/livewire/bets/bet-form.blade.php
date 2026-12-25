@@ -9,7 +9,12 @@
             <flux:icon.x-mark variant="mini" />
         </a>
 
-        <h1 class="flex-1 pr-[52px] text-center text-xl font-semibold">{{ $bet === null ? 'New bet' : 'Edit bet' }}</h1>
+        <div class="min-w-0 flex-1 pr-[52px] text-center">
+            <h1 class="text-xl font-semibold">{{ $bet === null ? 'New bet' : 'Edit bet' }}</h1>
+            @if ($copyOf !== null)
+                <p class="text-[13px] break-words text-muted">Copy of {{ $copyOf }}. Check the odds and stake.</p>
+            @endif
+        </div>
     </header>
 
     @if ($bookmakers->isEmpty())

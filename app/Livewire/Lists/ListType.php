@@ -46,6 +46,15 @@ enum ListType: string
     }
 
     /**
+     * Whether an entry can be added on the Lists page: tipsters and tags, which people
+     * set up before betting. The others come with the bets.
+     */
+    public function canAdd(): bool
+    {
+        return $this === self::Tipsters || $this === self::Tags;
+    }
+
+    /**
      * Whether an entry of this list can be deleted while bets use it. Only tags can
      * (4.12): they are labels, so deleting one takes it off its bets. The other lists
      * stay blocked while in use; merging is the way out for those.

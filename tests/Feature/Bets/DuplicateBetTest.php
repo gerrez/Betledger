@@ -177,4 +177,22 @@ class DuplicateBetTest extends TestCase
         $this->get(route('bets.create', ['from' => 'abc']))->assertNotFound();
         $this->get(route('bets.create'))->assertOk();
     }
+
+    public function test_the_form_says_which_bet_it_is_a_copy_of_until_it_is_saved(): void
+    {
+        $bet = Bet::factory()->create();
+        $bet->selections()->update(['event_name' => 'Arsenal v Chelsea']);
+        $this->actingAs($bet->user);
+
+        Livewire::test(Create::class)->assertDontSee('Copy of');
+
+        Livewire::withQueryParams(['from' => $bet->id])->test(Create::class)
+            ->assertSee('Copy of Arsenal v Chelsea. Check the odds and stake.')
+            ->set('stake', '10')
+            ->set('selections.0.pick', 'Arsenal')
+            ->set('selections.0.odds', '2.00')
+            ->call('saveAndAddAnother')
+            ->assertHasNoErrors()
+            ->assertDontSee('Copy of');
+    }
 }

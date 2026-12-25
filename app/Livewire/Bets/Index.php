@@ -8,6 +8,8 @@ use App\Domain\Bets\ImportBatch;
 use App\Domain\Bets\SettleBet;
 use App\Domain\BetStatus;
 use App\Domain\BetType;
+use App\Domain\DateFormat;
+use App\Domain\ListName;
 use App\Domain\Navigation\RememberedFilters;
 use App\Domain\Navigation\ReturnTo;
 use App\Domain\Settlement\SelectionResult;
@@ -205,6 +207,11 @@ class Index extends Component
      * The id of the tag to add to or remove from the selected bets.
      */
     public string $bulkTag = '';
+
+    /**
+     * A tag to create (or find by name) and add to the selected bets, instead of $bulkTag.
+     */
+    public string $bulkNewTag = '';
 
     /**
      * The latest result set from this page on each bet, which its card offers to undo:
@@ -424,8 +431,8 @@ class Index extends Component
      */
     public function clearSelection(): void
     {
-        $this->reset('selected', 'selectsAllMatching', 'bulkTag');
-        $this->resetValidation('bulkTag');
+        $this->reset('selected', 'selectsAllMatching', 'bulkTag', 'bulkNewTag');
+        $this->resetValidation(['bulkTag', 'bulkNewTag']);
     }
 
     /**
@@ -442,18 +449,34 @@ class Index extends Component
     }
 
     /**
-     * Give the selected bets the chosen tag.
+     * Give the selected bets the chosen tag, or the new one typed in its place.
      */
     public function addTagToSelected(BulkBetActions $actions): void
     {
         $user = $this->user();
-        $tag = $this->chosenTag($user);
+        $this->bulkNewTag = trim($this->bulkNewTag);
+        $ids = $this->selectedIds($user);
+
+        if ($this->bulkNewTag === '' && $user->tags()->doesntExist()) {
+            // No list to choose from, so the field to fill in is the new one.
+            $this->addError('bulkNewTag', 'Enter the new tag’s name.');
+
+            return;
+        }
+
+        if ($this->bulkNewTag === '') {
+            $tag = $this->chosenTag($user);
+        } else {
+            $this->validate(['bulkNewTag' => ['string', 'max:255', ListName::rule()]]);
+            // Nothing selected (a stale page): don't create a tag for no bets.
+            $tag = $ids === [] ? null : $actions->tagNamed($user, $this->bulkNewTag);
+        }
 
         if ($tag === null) {
             return;
         }
 
-        $changed = $actions->addTag($user, $tag, $this->selectedIds($user));
+        $changed = $actions->addTag($user, $tag, $ids);
 
         Flux::modal('bulk-tag')->close();
         $this->finishBulkAction(Feedback::plain("Tag {$tag->name} added to ".Feedback::betCount($changed).'.'));
@@ -955,21 +978,10 @@ class Index extends Component
      */
     private function days(): array
     {
-        $from = $this->date($this->from);
-        $to = $this->date($this->to);
+        $from = DateFormat::isoDay($this->from);
+        $to = DateFormat::isoDay($this->to);
 
         return $from !== null && $to !== null && $from->greaterThan($to) ? [$to, $from] : [$from, $to];
-    }
-
-    private function date(string $value): ?CarbonImmutable
-    {
-        if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $value) !== 1) {
-            return null;
-        }
-
-        $date = CarbonImmutable::createFromFormat('!Y-m-d', $value);
-
-        return $date instanceof CarbonImmutable && $date->toDateString() === $value ? $date : null;
     }
 
     private function searchTerm(): string

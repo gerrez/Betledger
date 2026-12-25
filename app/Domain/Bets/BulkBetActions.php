@@ -2,6 +2,7 @@
 
 namespace App\Domain\Bets;
 
+use App\Domain\Lists\MergeListEntry;
 use App\Models\Bet;
 use App\Models\Tag;
 use App\Models\User;
@@ -69,6 +70,14 @@ final class BulkBetActions
             $betIds,
             fn (array $chunk): int => (int) $user->bets()->onlyTrashed()->whereKey($chunk)->restore(),
         ));
+    }
+
+    /**
+     * The user's tag with this name, ignoring case, as the bet form finds one, or a new one.
+     */
+    public function tagNamed(User $user, string $name): Tag
+    {
+        return MergeListEntry::sameName($user->tags()->get(), $name) ?? $user->tags()->create(['name' => $name]);
     }
 
     /**

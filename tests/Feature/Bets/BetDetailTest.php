@@ -416,4 +416,28 @@ class BetDetailTest extends TestCase
             ]), 'selections')
             ->create(['stake' => $stake]);
     }
+
+    public function test_a_leg_that_has_not_started_says_when_it_does(): void
+    {
+        $this->travelTo('2026-11-28 15:00:00');
+        $user = User::factory()->create(['timezone' => 'Europe/Copenhagen']); // 16:00 there
+        $bet = Bet::factory()->forBookmaker(Bookmaker::factory()->for($user)->create())->accumulator(['1.50', '2.00', '1.80', '1.60'])->create();
+        $starts = ['2026-11-28 14:00:00', '2026-11-28 18:30:00', '2026-11-28 23:30:00', '2026-11-30 12:00:00'];
+
+        foreach ($bet->selections()->orderBy('position')->get() as $index => $selection) {
+            $selection->update(['event_starts_at' => $starts[$index]]);
+        }
+
+        $this->actingAs($user)
+            ->get(route('bets.show', $bet))
+            // Begun; in 3½ hours; 00:30 there, so tomorrow; two days on.
+            ->assertSeeInOrder(['Starts in 3 hours', 'Starts tomorrow', 'Starts in 2 days'])
+            ->assertDontSee('Starts in 0');
+
+        // Settling early stays possible.
+        Livewire::test(Show::class, ['bet' => $bet])
+            ->call('setResult', $bet->selections()->orderByDesc('position')->value('id'), 'lost')
+            ->assertHasNoErrors()
+            ->assertSee('Starts in 2 days');
+    }
 }

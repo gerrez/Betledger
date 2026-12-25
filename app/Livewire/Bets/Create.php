@@ -24,6 +24,7 @@ class Create extends BetForm
 
         if ($sourceBet !== null) {
             $this->copyBet($sourceBet);
+            $this->copyOf = BetCard::title($sourceBet->loadMissing('selections'));
         } else {
             $user = $this->user();
             $latestBet = $user->bets()->with('selections.sport')->latest('placed_at')->latest('id')->first();
@@ -62,6 +63,8 @@ class Create extends BetForm
         ], $this->selections);
 
         $this->feedback = Feedback::saved($bet);
+        // What the form holds for the next bet is no longer the copy.
+        $this->copyOf = null;
 
         $this->js('window.scrollTo(0, 0); history.replaceState(history.state, "", location.pathname)');
     }

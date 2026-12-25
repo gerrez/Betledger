@@ -22,6 +22,18 @@
         <flux:callout variant="danger" icon="exclamation-triangle" class="mb-4" :heading="$message" />
     @enderror
 
+    @if ($type->canAdd())
+        <form wire:submit="add" novalidate class="mb-3" wire:key="add-{{ $type->value }}">
+            <flux:field>
+                <div class="flex gap-2">
+                    <flux:input wire:model="newName" aria-label="New {{ $type->singular() }}" placeholder="New {{ $type->singular() }}" maxlength="255" autocomplete="off" class="flex-1" />
+                    <flux:button type="submit" icon="plus">Add</flux:button>
+                </div>
+                <flux:error name="newName" />
+            </flux:field>
+        </form>
+    @endif
+
     @if ($total > 0)
         <div class="mb-4">
             <div role="search">
@@ -48,7 +60,7 @@
     @if ($total === 0)
         <section class="rounded-[20px] border border-line bg-surface p-5">
             <p class="text-[15px] font-medium">No {{ $type->value }} yet</p>
-            <p class="mt-1 text-sm text-muted">They are added as you record bets: type a new name in the bet form and it is saved here.</p>
+            <p class="mt-1 text-sm text-muted">{{ $type->canAdd() ? 'Add them above, or' : 'They are added as you record bets:' }} type a new name in the bet form and it is saved here.</p>
         </section>
     @elseif ($shown === 0)
         <section class="rounded-[20px] border border-line bg-surface p-5">

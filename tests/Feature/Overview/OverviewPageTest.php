@@ -176,4 +176,28 @@ class OverviewPageTest extends TestCase
     {
         return $bet->selections()->orderBy('position')->firstOrFail();
     }
+
+    public function test_the_month_card_links_to_the_months_statistics_and_compares_with_the_month_before(): void
+    {
+        $this->seedBets();
+        $this->actingAs($this->user);
+
+        Livewire::test(Index::class)
+            ->assertSeeHtml('href="'.route('statistics', ['range' => 'month']).'"')
+            ->assertSee('vs +€20.00 last month')
+            // Nothing was settled in August, so September has nothing to compare with.
+            ->set('month', '2026-09')
+            ->assertSeeHtml('href="'.e(route('statistics', ['range' => 'custom', 'from' => '2026-09-01', 'to' => '2026-09-30'])).'"')
+            ->assertDontSee('vs ');
+    }
+
+    public function test_the_comparison_never_counts_another_users_bets(): void
+    {
+        $this->seedBets();
+        $other = User::factory()->create(['base_currency' => Currency::Eur]);
+        $this->actingAs($other);
+        Bet::factory()->forBookmaker(Bookmaker::factory()->for($other)->create())->single('1.80')->create(['placed_at' => '2026-10-20 12:00']);
+
+        Livewire::test(Index::class)->assertDontSee('vs ');
+    }
 }

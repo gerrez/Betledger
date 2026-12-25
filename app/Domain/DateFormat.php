@@ -2,6 +2,7 @@
 
 namespace App\Domain;
 
+use Carbon\CarbonImmutable;
 use DateTimeInterface;
 use InvalidArgumentException;
 
@@ -86,6 +87,15 @@ enum DateFormat: string
         $date = $this->parse($input);
 
         return $date === null ? trim($input) : $this->fromIso($date);
+    }
+
+    /**
+     * The day an ISO date (Y-m-d) in a URL names, or null when it isn't one: what parse()
+     * rejects is no limit.
+     */
+    public static function isoDay(string $value): ?CarbonImmutable
+    {
+        return self::YearMonthDay->parse($value) === $value ? CarbonImmutable::createFromFormat('!Y-m-d', $value) : null;
     }
 
     /**

@@ -37,7 +37,8 @@ final class ProfitChart
                     Money::format($point->profit, $currency, signed: true)." this {$series->period->value}",
                     Feedback::betCount($point->bets),
                 ],
-            ], $points), caption: "Cumulative, by {$series->period->value} of the event",
+            ], $points),
+            caption: "Cumulative, by {$series->period->value} of the event",
             description: "Cumulative profit over {$periods} ".Str::plural($series->period->value, $periods)
                 .', ending at '.Money::format($points[$periods - 1]->cumulativeProfit, $currency, signed: true),
             headings: [Str::ucfirst($series->period->value), 'Cumulative profit', "In the {$series->period->value}"],

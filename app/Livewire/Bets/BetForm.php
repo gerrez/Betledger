@@ -35,6 +35,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Json;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 
 /**
@@ -82,6 +83,13 @@ abstract class BetForm extends Component
     public bool $showDetails = false;
 
     /**
+     * What the bet a new one was copied from is called (see Create), for under the
+     * heading; null for an empty form and for an edit.
+     */
+    #[Locked]
+    public ?string $copyOf = null;
+
+    /**
      * The bet's selections: a single has one, an accumulator two or more. `id` is the
      * saved selection being edited (null for a new one). `team_name` is a team being
      * typed, added to `teams` with Enter or "Add". `result` is a SelectionResult value,
@@ -97,14 +105,6 @@ abstract class BetForm extends Component
      * The bet being edited, or null for a new bet.
      */
     abstract protected function editedBet(): ?Bet;
-
-    /**
-     * The title of the bet a new one was copied from (see Create), for under the heading.
-     */
-    protected function copiedBetTitle(): ?string
-    {
-        return null;
-    }
 
     /**
      * Where the close button goes: Home for a new bet, the bet for an edit.
@@ -325,7 +325,6 @@ abstract class BetForm extends Component
             'bookmaker' => $bookmaker,
             'baseCurrency' => $user->base_currency,
             'dateFormat' => $user->date_format,
-            'copyOf' => $this->copiedBetTitle(),
             'isBaseCurrency' => $bookmaker?->currency === $user->base_currency,
             'stakeInBaseCurrency' => $this->stakeInBaseCurrency($bookmaker),
             'isAccumulator' => count($this->selections) > 1,

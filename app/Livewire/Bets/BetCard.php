@@ -222,14 +222,14 @@ final readonly class BetCard
             return null;
         }
 
-        $pending = $bet->selections
+        $next = $bet->selections
             ->filter(fn (Selection $selection): bool => $selection->result === null)
             ->sortBy([
                 fn (Selection $a, Selection $b): int => ($a->event_starts_at === null) <=> ($b->event_starts_at === null),
                 fn (Selection $a, Selection $b): int => $a->event_starts_at <=> $b->event_starts_at,
                 fn (Selection $a, Selection $b): int => $a->position <=> $b->position,
-            ]);
-        $next = $pending->first();
+            ])
+            ->first();
 
         if ($next === null) {
             return null;

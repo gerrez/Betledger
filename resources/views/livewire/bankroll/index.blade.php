@@ -38,37 +38,39 @@
                     @foreach ($group['entries'] as $entry)
                         {{-- Alpine opens and closes the row; wire:ignore.self keeps a re-render from closing it again. --}}
                         <section wire:key="bankroll-{{ $entry['row']->bookmakerId }}" x-data="{ open: @js($entry['isExpanded']) }" aria-labelledby="bookmaker-{{ $entry['row']->bookmakerId }}" class="rounded-[20px] border border-line bg-surface">
-                            <button
-                                type="button"
-                                wire:ignore.self
-                                x-on:click="open = ! open"
-                                x-bind:aria-expanded="open ? 'true' : 'false'"
-                                aria-expanded="{{ $entry['isExpanded'] ? 'true' : 'false' }}"
-                                aria-controls="account-{{ $entry['row']->bookmakerId }}"
-                                class="flex w-full items-center gap-3 rounded-[20px] p-4 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-                            >
-                                <span class="flex min-w-0 grow flex-col gap-0.5">
-                                    <span id="bookmaker-{{ $entry['row']->bookmakerId }}" role="heading" aria-level="3" @class(['text-[17px] font-semibold break-words', 'text-muted' => ! $entry['row']->isActive])>
-                                        {{ $entry['row']->name }}@unless ($entry['row']->isActive) <span class="font-medium">(inactive)</span>@endunless
+                            <h3>
+                                <button
+                                    type="button"
+                                    wire:ignore.self
+                                    x-on:click="open = ! open"
+                                    x-bind:aria-expanded="open ? 'true' : 'false'"
+                                    aria-expanded="{{ $entry['isExpanded'] ? 'true' : 'false' }}"
+                                    aria-controls="account-{{ $entry['row']->bookmakerId }}"
+                                    class="flex w-full items-center gap-3 rounded-[20px] p-4 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                                >
+                                    <span class="flex min-w-0 grow flex-col gap-0.5">
+                                        <span id="bookmaker-{{ $entry['row']->bookmakerId }}" @class(['text-[17px] font-semibold break-words', 'text-muted' => ! $entry['row']->isActive])>
+                                            {{ $entry['row']->name }}@unless ($entry['row']->isActive) <span class="font-medium">(inactive)</span>@endunless
+                                        </span>
+                                        <span class="flex flex-wrap items-center gap-2">
+                                            <span class="text-[13px] text-muted">{{ $entry['row']->figures->currency->value }}</span>
+
+                                            @unless ($entry['row']->countsInTotal)
+                                                <flux:badge size="sm">Not in total</flux:badge>
+                                            @endunless
+                                        </span>
                                     </span>
-                                    <span class="flex flex-wrap items-center gap-2">
-                                        <span class="text-[13px] text-muted">{{ $entry['row']->figures->currency->value }}</span>
 
-                                        @unless ($entry['row']->countsInTotal)
-                                            <flux:badge size="sm">Not in total</flux:badge>
-                                        @endunless
+                                    <span class="flex shrink-0 flex-col items-end gap-0.5">
+                                        <span><span class="sr-only">Balance </span><x-money :amount="$entry['figures']->balance" class="text-[17px] font-semibold tracking-tight {{ $entry['figures']->balanceTone === 'loss' ? 'text-loss' : '' }}" /></span>
+                                        @if ($entry['row']->type->holdsBets())
+                                            <span class="text-[13px] text-muted">Profit <x-money :amount="$entry['figures']->profit" class="font-semibold" /></span>
+                                        @endif
                                     </span>
-                                </span>
 
-                                <span class="flex shrink-0 flex-col items-end gap-0.5">
-                                    <span><span class="sr-only">Balance </span><x-money :amount="$entry['figures']->balance" class="text-[17px] font-semibold tracking-tight {{ $entry['figures']->balanceTone === 'loss' ? 'text-loss' : '' }}" /></span>
-                                    @if ($entry['row']->type->holdsBets())
-                                        <span class="text-[13px] text-muted">Profit <x-money :amount="$entry['figures']->profit" class="font-semibold" /></span>
-                                    @endif
-                                </span>
-
-                                <flux:icon.chevron-down variant="mini" class="shrink-0 text-muted" x-bind:class="open && 'rotate-180'" />
-                            </button>
+                                    <flux:icon.chevron-down variant="mini" class="shrink-0 text-muted" x-bind:class="open && 'rotate-180'" />
+                                </button>
+                                </h3>
 
                             <div id="account-{{ $entry['row']->bookmakerId }}" wire:ignore.self x-show="open" @unless ($entry['isExpanded']) style="display: none" @endunless class="flex flex-col gap-4 px-4 pb-4">
                             @if ($entry['row']->inBaseCurrency)

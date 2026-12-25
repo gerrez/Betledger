@@ -345,7 +345,7 @@ class Import extends Component
                     'currency' => $bookmaker->currency,
                     'stake' => $order->bet->stake,
                     'isFreeBet' => false,
-                    'profit' => $order->bet->payout - $order->bet->stake,
+                    'profit' => $order->bet->profit(),
                 ];
             }
 
@@ -404,7 +404,8 @@ class Import extends Component
                 'stake' => $bet->data->stake,
                 'isFreeBet' => $bet->data->isFreeBet,
                 'profit' => $bet->profit,
-            ], $bets)),            'bets' => array_map(fn (BetLedgerBet $bet): array => $this->betLedgerRow($bet, $localTime), $bets),
+            ], $bets)),
+            'bets' => array_map(fn (BetLedgerBet $bet): array => $this->betLedgerRow($bet, $localTime), $bets),
             'duplicates' => [],
             'importCount' => count($bets),
             'errors' => $errors,
@@ -478,7 +479,7 @@ class Import extends Component
             'stake' => Amount::of($bet->stake, $currency),
             'isFreeBet' => false,
             'result' => $bet->result->label(),
-            'profit' => Amount::of($bet->payout - $bet->stake, $currency, signed: true),
+            'profit' => Amount::of($bet->profit(), $currency, signed: true),
             'payoutNote' => $bet->manualPayout === null ? null : 'payout as reported',
             'warning' => $bet->warning,
         ];

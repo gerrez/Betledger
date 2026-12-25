@@ -2,6 +2,7 @@
 
 namespace App\Domain\Bets;
 
+use App\Domain\Lists\MergeListEntry;
 use App\Models\Bet;
 use App\Models\Tag;
 use App\Models\User;
@@ -76,9 +77,7 @@ final class BulkBetActions
      */
     public function tagNamed(User $user, string $name): Tag
     {
-        $existing = $user->tags()->get()->first(fn (Tag $tag): bool => mb_strtolower($tag->name) === mb_strtolower($name));
-
-        return $existing ?? $user->tags()->create(['name' => $name]);
+        return MergeListEntry::sameName($user->tags()->get(), $name) ?? $user->tags()->create(['name' => $name]);
     }
 
     /**

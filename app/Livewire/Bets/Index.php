@@ -455,20 +455,28 @@ class Index extends Component
     {
         $user = $this->user();
         $this->bulkNewTag = trim($this->bulkNewTag);
+        $ids = $this->selectedIds($user);
+
+        if ($this->bulkNewTag === '' && $user->tags()->doesntExist()) {
+            // No list to choose from, so the field to fill in is the new one.
+            $this->addError('bulkNewTag', 'Enter the new tag’s name.');
+
+            return;
+        }
 
         if ($this->bulkNewTag === '') {
             $tag = $this->chosenTag($user);
         } else {
             $this->validate(['bulkNewTag' => ['string', 'max:255', ListName::rule()]]);
             // Nothing selected (a stale page): don't create a tag for no bets.
-            $tag = $this->selectedIds($user) === [] ? null : $actions->tagNamed($user, $this->bulkNewTag);
+            $tag = $ids === [] ? null : $actions->tagNamed($user, $this->bulkNewTag);
         }
 
         if ($tag === null) {
             return;
         }
 
-        $changed = $actions->addTag($user, $tag, $this->selectedIds($user));
+        $changed = $actions->addTag($user, $tag, $ids);
 
         Flux::modal('bulk-tag')->close();
         $this->finishBulkAction(Feedback::plain("Tag {$tag->name} added to ".Feedback::betCount($changed).'.'));
@@ -970,20 +978,10 @@ class Index extends Component
      */
     private function days(): array
     {
-        $from = $this->date($this->from);
-        $to = $this->date($this->to);
+        $from = DateFormat::isoDay($this->from);
+        $to = DateFormat::isoDay($this->to);
 
         return $from !== null && $to !== null && $from->greaterThan($to) ? [$to, $from] : [$from, $to];
-    }
-
-    private function date(string $value): ?CarbonImmutable
-    {
-        // Only a real date in ISO form, as DateFormat reads one, is a limit.
-        if (DateFormat::YearMonthDay->parse($value) !== $value) {
-            return null;
-        }
-
-        return CarbonImmutable::createFromFormat('!Y-m-d', $value);
     }
 
     private function searchTerm(): string

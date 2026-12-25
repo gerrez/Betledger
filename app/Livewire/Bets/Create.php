@@ -6,7 +6,6 @@ use App\Domain\Bets\RecordBet;
 use App\Models\Bet;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Facades\Gate;
-use Livewire\Attributes\Locked;
 use Livewire\Attributes\Title;
 
 /**
@@ -15,12 +14,6 @@ use Livewire\Attributes\Title;
 #[Title('New bet')]
 class Create extends BetForm
 {
-    /**
-     * What the bet this form started as a copy of is called; null for an empty form.
-     */
-    #[Locked]
-    public ?string $copyOf = null;
-
     /**
      * Start from a copy of the bet in `?from`, else from the bookmaker and sport of the
      * user's latest bet. The form holds no placed time: see `placedAt()`.
@@ -74,11 +67,6 @@ class Create extends BetForm
         $this->copyOf = null;
 
         $this->js('window.scrollTo(0, 0); history.replaceState(history.state, "", location.pathname)');
-    }
-
-    protected function copiedBetTitle(): ?string
-    {
-        return $this->copyOf;
     }
 
     protected function editedBet(): ?Bet

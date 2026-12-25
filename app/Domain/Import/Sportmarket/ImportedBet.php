@@ -41,6 +41,12 @@ final readonly class ImportedBet
         public ?string $warning = null,
     ) {}
 
+    /** Payout less stake, in minor units of the order's currency. */
+    public function profit(): int
+    {
+        return $this->payout - $this->stake;
+    }
+
     /**
      * The bet as the bet form would enter it, at the bookmaker the user chose for the
      * import, with its result.

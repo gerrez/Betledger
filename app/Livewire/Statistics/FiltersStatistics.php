@@ -277,8 +277,8 @@ trait FiltersStatistics
             return $range->days($this->user()->localTime()->today());
         }
 
-        $from = $this->date($this->from);
-        $to = $this->date($this->to);
+        $from = DateFormat::isoDay($this->from);
+        $to = DateFormat::isoDay($this->to);
 
         return $from !== null && $to !== null && $from->greaterThan($to) ? [$to, $from] : [$from, $to];
     }
@@ -311,16 +311,6 @@ trait FiltersStatistics
         }
 
         return $grouped;
-    }
-
-    private function date(string $value): ?CarbonImmutable
-    {
-        // Only a real date in ISO form, as DateFormat reads one, is a limit.
-        if (DateFormat::YearMonthDay->parse($value) !== $value) {
-            return null;
-        }
-
-        return CarbonImmutable::createFromFormat('!Y-m-d', $value);
     }
 
     private function entryId(string $value): ?int

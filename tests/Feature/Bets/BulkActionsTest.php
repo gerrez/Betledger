@@ -160,10 +160,27 @@ class BulkActionsTest extends TestCase
         $this->assertSame([$notSelected->id], $value->bets()->pluck('bets.id')->all());
     }
 
+    public function test_a_user_without_tags_is_asked_for_the_new_tags_name(): void
+    {
+        $bet = $this->bet('Arsenal v Chelsea');
+        $this->actingAs($this->user);
+
+        Livewire::test(Index::class)
+            ->call('startSelecting')
+            ->set('selected', [(string) $bet->id])
+            ->call('addTagToSelected')
+            ->assertHasErrors('bulkNewTag')
+            ->assertSee('Enter the new tag’s name.');
+
+        $this->assertFalse($bet->tags()->exists());
+    }
+
     public function test_the_tag_must_be_one_of_the_users_own(): void
     {
         $bet = $this->bet('Arsenal v Chelsea');
         $otherTag = Tag::factory()->create(['name' => 'Their tag']);
+        // With a tag of their own, so the dialog has a list to choose from.
+        Tag::factory()->for($this->user)->create(['name' => 'Mine']);
         $this->actingAs($this->user);
 
         $component = Livewire::test(Index::class)

@@ -34,6 +34,7 @@
             @if ($preview['totals'] !== null)
                 <p class="text-sm font-semibold tabular-nums" aria-live="polite">To import: {{ $preview['totals'] }}</p>
             @endif
+
             @if ($preview['errors'] !== [])
                 <section>
                     <flux:heading>Errors · {{ count($preview['errors']) }}</flux:heading>

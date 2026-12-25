@@ -32,6 +32,7 @@
                             <span class="sr-only">See its statistics</span>
                         </a>
                     </h2>
+
                     @if ($totals->roi !== $totals::NONE)
                         <span @class([
                             'rounded-full px-2.5 py-1 text-[13px] font-semibold',
@@ -49,6 +50,7 @@
                         <span class="text-[13px] text-muted">{{ $comparison }}</span>
                     @endif
                 </div>
+
                 @if ($sparkline !== null)
                     <svg width="100%" height="64" viewBox="0 0 {{ $sparkline::WIDTH }} {{ $sparkline::HEIGHT }}" preserveAspectRatio="none" role="img" aria-label="{{ $sparkline->description }}">
                         <path d="{{ $sparkline->area }}" class="fill-accent-soft" stroke="none" />

@@ -6,6 +6,7 @@ use App\Domain\AccountType;
 use App\Domain\Currency;
 use App\Domain\Decimal;
 use App\Domain\ExchangeRate;
+use App\Livewire\Concerns\RechecksInvalidFields;
 use App\Models\Bookmaker;
 use App\Models\User;
 use Closure;
@@ -23,6 +24,8 @@ use Livewire\Component;
 #[Title('Accounts')]
 class Index extends Component
 {
+    use RechecksInvalidFields;
+
     public bool $showForm = false;
 
     public ?int $editingId = null;
@@ -112,6 +115,8 @@ class Index extends Component
     public function updatedCurrency(): void
     {
         $this->exchange_rate = $this->isBaseCurrency() ? ExchangeRate::SAME_CURRENCY : '';
+        // The rate is replaced, so an error about the old one no longer applies.
+        $this->resetValidation('exchange_rate');
     }
 
     /**
@@ -128,7 +133,42 @@ class Index extends Component
             $this->exchange_rate = ExchangeRate::SAME_CURRENCY;
         }
 
-        $validated = $this->validate([
+        $validated = $this->validate($this->rules(), $this->messages());
+
+        if ($editing === null) {
+            // Bets are only placed at bookmakers, so a first bookmaker means no bets yet.
+            $this->offerFirstBet = $validated['type'] === AccountType::Bookmaker->value && $this->user()->bookmakers()->holdingBets()->doesntExist();
+            $this->user()->bookmakers()->create($validated);
+        } else {
+            $editing->update($validated);
+        }
+
+        $this->showForm = false;
+        $this->editingId = null;
+    }
+
+    /**
+     * Hide an account from the bet form and from new transactions and transfers; its
+     * bets and history stay.
+     */
+    public function deactivate(int $id): void
+    {
+        $this->findAccount($id)->update(['is_active' => false]);
+    }
+
+    public function reactivate(int $id): void
+    {
+        $this->findAccount($id)->update(['is_active' => true]);
+    }
+
+    /**
+     * @return array<string, list<mixed>>
+     */
+    protected function rules(): array
+    {
+        $editing = $this->editingId === null ? null : $this->findAccount($this->editingId);
+
+        return [
             'type' => [
                 'required',
                 Rule::enum(AccountType::class),
@@ -165,35 +205,29 @@ class Index extends Component
                 },
             ],
             'counts_in_total' => ['boolean'],
-        ], [
-            'type.required' => 'Choose the type of account.',
-            'name.unique' => 'You already have an account with this name.',
-        ]);
-
-        if ($editing === null) {
-            // Bets are only placed at bookmakers, so a first bookmaker means no bets yet.
-            $this->offerFirstBet = $validated['type'] === AccountType::Bookmaker->value && $this->user()->bookmakers()->holdingBets()->doesntExist();
-            $this->user()->bookmakers()->create($validated);
-        } else {
-            $editing->update($validated);
-        }
-
-        $this->showForm = false;
-        $this->editingId = null;
+        ];
     }
 
     /**
-     * Hide an account from the bet form and from new transactions and transfers; its
-     * bets and history stay.
+     * @return array<string, string>
      */
-    public function deactivate(int $id): void
+    protected function messages(): array
     {
-        $this->findAccount($id)->update(['is_active' => false]);
+        return [
+            'type.required' => 'Choose the type of account.',
+            'name.unique' => 'You already have an account with this name.',
+            'name.required' => 'Enter the name.',
+            'exchange_rate.required' => 'Enter the exchange rate.',
+        ];
     }
 
-    public function reactivate(int $id): void
+    protected function normalizeField(string $name): void
     {
-        $this->findAccount($id)->update(['is_active' => true]);
+        if ($name === 'name') {
+            $this->name = trim($this->name);
+        } elseif ($name === 'exchange_rate') {
+            $this->exchange_rate = Decimal::fromInput($this->exchange_rate);
+        }
     }
 
     public function render(): View

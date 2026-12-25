@@ -6,6 +6,7 @@ use App\Domain\Currency;
 use App\Domain\LocalTime;
 use App\Domain\Setup\SetupProgress;
 use App\Domain\Setup\SetupStep;
+use App\Livewire\Concerns\RechecksInvalidFields;
 use App\Livewire\Concerns\ValidatesPreferences;
 use App\Models\User;
 use Illuminate\Contracts\View\View;
@@ -19,6 +20,7 @@ use Livewire\Component;
  */
 class SetupCard extends Component
 {
+    use RechecksInvalidFields;
     use ValidatesPreferences;
 
     /** The zone a new account starts with; the browser's zone may replace it. */
@@ -55,14 +57,31 @@ class SetupCard extends Component
     public function confirmPreferences(): void
     {
         $user = $this->user();
-        [$timezoneRules, $timezoneMessages] = $this->timezoneValidation('timezone');
-
-        $validated = $this->validate(['currency' => $this->currencyRules($user), ...$timezoneRules], $timezoneMessages);
+        $validated = $this->validate($this->rules(), $this->messages());
 
         $user->changeBaseCurrency(Currency::from($validated['currency']));
         $user->timezone = $validated['timezone'];
         $user->save();
         $user->confirmPreferences();
+    }
+
+    /**
+     * @return array<string, list<mixed>>
+     */
+    protected function rules(): array
+    {
+        return [
+            'currency' => $this->currencyRules($this->user()),
+            ...$this->timezoneValidation('timezone')[0],
+        ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    protected function messages(): array
+    {
+        return $this->timezoneValidation('timezone')[1];
     }
 
     public function render(): View

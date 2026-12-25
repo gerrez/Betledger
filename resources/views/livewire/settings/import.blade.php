@@ -1,6 +1,6 @@
 <x-settings.layout heading="Import" subheading="Add bets from a Sportmarket orders export or from a BetLedger export. You see every bet before anything is saved.">
     @if ($preview === null)
-        <form wire:submit="preview" class="my-6 w-full space-y-6">
+        <form wire:submit="preview" novalidate class="my-6 w-full space-y-6">
             <flux:radio.group wire:model.live="format" label="File">
                 <flux:radio :value="\App\Livewire\Settings\Import::SPORTMARKET" label="Sportmarket orders export" description="Your settled orders (Orders → CSV), at the bookmaker you choose." />
                 <flux:radio :value="\App\Livewire\Settings\Import::BETLEDGER" label="BetLedger export" description="The file from Settings → Export, e.g. from another account or a backup." />

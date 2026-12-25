@@ -2,15 +2,17 @@
 
 namespace App\Livewire\Settings;
 
+use App\Livewire\Concerns\ValidatesNewPassword;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Validation\Rules\Password as PasswordRule;
 use Illuminate\Validation\ValidationException;
 use Livewire\Component;
 
 class Password extends Component
 {
+    use ValidatesNewPassword;
+
     public string $current_password = '';
 
     public string $password = '';
@@ -23,10 +25,7 @@ class Password extends Component
     public function updatePassword(): void
     {
         try {
-            $validated = $this->validate([
-                'current_password' => ['required', 'string', 'current_password'],
-                'password' => ['required', 'string', PasswordRule::defaults(), 'confirmed'],
-            ]);
+            $validated = $this->validate($this->rules(), $this->messages());
         } catch (ValidationException $e) {
             $this->reset('current_password', 'password', 'password_confirmation');
 
@@ -40,6 +39,28 @@ class Password extends Component
         $this->reset('current_password', 'password', 'password_confirmation');
 
         $this->dispatch('password-updated');
+    }
+
+    /**
+     * @return array<string, list<mixed>>
+     */
+    protected function rules(): array
+    {
+        return [
+            'current_password' => ['required', 'string', 'current_password'],
+            ...$this->newPasswordRules(),
+        ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    protected function messages(): array
+    {
+        return [
+            'current_password.required' => 'Enter your current password.',
+            ...$this->newPasswordMessages(),
+        ];
     }
 
     public function render(): View

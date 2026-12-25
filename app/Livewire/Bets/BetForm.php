@@ -20,6 +20,7 @@ use App\Domain\Settlement\SettlementCalculator;
 use App\Domain\Setup\SetupStep;
 use App\Domain\TimeOfDay;
 use App\Livewire\Concerns\OffersUndo;
+use App\Livewire\Concerns\RechecksInvalidFields;
 use App\Models\Bet;
 use App\Models\Bookmaker;
 use App\Models\Selection;
@@ -45,6 +46,7 @@ use Livewire\Component;
 abstract class BetForm extends Component
 {
     use OffersUndo;
+    use RechecksInvalidFields;
 
     /** The most selections an accumulator may have. */
     public const MAX_SELECTIONS = 20;
@@ -363,8 +365,6 @@ abstract class BetForm extends Component
             $this->validate($this->rules(), $this->messages());
         } catch (ValidationException $exception) {
             $this->showDetailsWithErrors($exception);
-            $this->dispatch('scroll-to-first-error');
-
             throw $exception;
         }
 
@@ -372,11 +372,11 @@ abstract class BetForm extends Component
     }
 
     /**
-     * A field that shows an error is checked again when it changes, so the error goes as
-     * soon as the value is fixed, or names what is still wrong. The total odds error
-     * (`selections`) and the other half of the event's date and time pair depend on it.
+     * The total odds error and the event date and time pair also depend on the field.
+     *
+     * @return list<string>
      */
-    public function updated(string $name): void
+    protected function fieldsToRecheck(string $name): array
     {
         $fields = [$name];
 
@@ -388,27 +388,13 @@ abstract class BetForm extends Component
             $fields[] = $matches[1].($matches[2] === 'date' ? '_time' : '_date');
         }
 
-        $fields = array_values(array_unique(array_filter($fields, fn (string $field): bool => $this->getErrorBag()->has($field))));
-
-        if ($fields === []) {
-            return;
-        }
-
-        $this->normalizeField($name);
-
-        foreach ($fields as $field) {
-            try {
-                $this->validateOnly($field, $this->rules(), $this->messages());
-            } catch (ValidationException $exception) {
-                $this->setErrorBag($exception->validator->getMessageBag());
-            }
-        }
+        return $fields;
     }
 
     /**
      * Clean up the number just typed (see `normalizeInput()`), so "1,95" is judged as 1.95.
      */
-    private function normalizeField(string $name): void
+    protected function normalizeField(string $name): void
     {
         if (in_array($name, ['stake', 'exchange_rate', 'probability', 'bet_value'], true)) {
             $this->{$name} = Decimal::fromInput($this->{$name});

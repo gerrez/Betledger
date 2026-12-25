@@ -11,11 +11,13 @@ use App\Domain\Odds;
 use App\Domain\Settlement\SelectionResult;
 use App\Domain\Settlement\SettlementCalculator;
 use App\Livewire\Concerns\OffersUndo;
+use App\Livewire\Concerns\RechecksInvalidFields;
 use App\Models\Bet;
 use App\Models\Selection;
 use App\Models\User;
 use Closure;
 use Illuminate\Contracts\View\View;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\Locked;
@@ -30,6 +32,7 @@ use Livewire\Component;
 class Show extends Component
 {
     use OffersUndo;
+    use RechecksInvalidFields;
     use ReturnsToList;
 
     #[Locked]
@@ -157,11 +160,7 @@ class Show extends Component
 
         $this->payout = Decimal::fromInput($this->payout);
 
-        $this->validate([
-            'payout' => ['required', 'string', self::amountPaidRule('389.50')],
-        ], [
-            'payout.required' => 'Enter the amount the bookmaker paid.',
-        ]);
+        $this->validate(Arr::only($this->rules(), 'payout'), $this->messages());
 
         if (! $this->bet->isSettled() || $this->bet->isCashedOut()) {
             $this->editingPayout = false;
@@ -216,11 +215,7 @@ class Show extends Component
 
         $this->cashOutAmount = Decimal::fromInput($this->cashOutAmount);
 
-        $this->validate([
-            'cashOutAmount' => ['required', 'string', self::amountPaidRule('42.50')],
-        ], [
-            'cashOutAmount.required' => 'Enter the amount the bookmaker paid for the cash out.',
-        ]);
+        $this->validate(Arr::only($this->rules(), 'cashOutAmount'), $this->messages());
 
         $this->editingCashOut = false;
 
@@ -275,19 +270,8 @@ class Show extends Component
 
         $this->partialAmount = Decimal::fromInput($this->partialAmount);
         $this->remainingStake = Decimal::fromInput($this->remainingStake);
-        $stakeOn = $this->bet->load('partialCashOuts')->remainingStake();
 
-        $this->validate([
-            'partialAmount' => ['required', 'string', self::amountPaidRule('42.50')],
-            'remainingStake' => ['required', 'string', function (string $attribute, mixed $value, Closure $fail) use ($stakeOn): void {
-                if (! is_string($value) || ! Money::isValidStake($value) || Money::toMinorUnits($value) >= $stakeOn) {
-                    $fail('Enter the stake still on, above 0 and below '.Money::fromMinorUnits($stakeOn).'.');
-                }
-            }],
-        ], [
-            'partialAmount.required' => 'Enter the amount the bookmaker paid for the part you cashed out.',
-            'remainingStake.required' => 'Enter the stake still on, as the bookmaker shows it.',
-        ]);
+        $this->validate(Arr::only($this->rules(), ['partialAmount', 'remainingStake']), $this->messages());
 
         $this->editingPartialCashOut = false;
 
@@ -342,7 +326,7 @@ class Show extends Component
         }
 
         $this->closingOdds = Decimal::fromInput($this->closingOdds);
-        $this->validate(['closingOdds' => ['nullable', BetForm::oddsRule()]]);
+        $this->validate(Arr::only($this->rules(), 'closingOdds'), $this->messages());
 
         $recordBet->setClosingOdds($this->selection($this->editingClosingOddsFor), $this->closingOdds === '' ? null : $this->closingOdds);
         $this->editingClosingOddsFor = null;
@@ -372,6 +356,50 @@ class Show extends Component
         $this->redirect($this->listUrl(), navigate: true);
     }
 
+    /**
+     * @return array<string, list<mixed>>
+     */
+    protected function rules(): array
+    {
+        $stakeOn = $this->bet->load('partialCashOuts')->remainingStake();
+
+        return [
+            'payout' => ['required', 'string', self::amountPaidRule('389.50')],
+            'cashOutAmount' => ['required', 'string', self::amountPaidRule('42.50')],
+            'partialAmount' => ['required', 'string', self::amountPaidRule('42.50')],
+            'remainingStake' => ['required', 'string', function (string $attribute, mixed $value, Closure $fail) use ($stakeOn): void {
+                $problem = is_string($value) ? Money::stakeProblem($value) : 'Enter the stake as a number, like 25 or 25.50.';
+
+                if ($problem !== null) {
+                    $fail($problem);
+                } elseif (is_string($value) && Money::toMinorUnits($value) >= $stakeOn) {
+                    $fail('The stake still on must be below '.Money::fromMinorUnits($stakeOn).'.');
+                }
+            }],
+            'closingOdds' => ['nullable', BetForm::oddsRule()],
+        ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    protected function messages(): array
+    {
+        return [
+            'payout.required' => 'Enter the amount the bookmaker paid.',
+            'cashOutAmount.required' => 'Enter the amount the bookmaker paid for the cash out.',
+            'partialAmount.required' => 'Enter the amount the bookmaker paid for the part you cashed out.',
+            'remainingStake.required' => 'Enter the stake still on, as the bookmaker shows it.',
+        ];
+    }
+
+    protected function normalizeField(string $name): void
+    {
+        if (in_array($name, ['payout', 'cashOutAmount', 'partialAmount', 'remainingStake', 'closingOdds'], true)) {
+            $this->{$name} = Decimal::fromInput($this->{$name});
+        }
+    }
+
     public function render(SettlementCalculator $calculator): View
     {
         $this->bet->load(['bookmaker', 'tipster', 'tags', 'selections.sport', 'selections.competition', 'selections.market', 'partialCashOuts']);
@@ -393,8 +421,10 @@ class Show extends Component
     private static function amountPaidRule(string $example): Closure
     {
         return function (string $attribute, mixed $value, Closure $fail) use ($example): void {
-            if (! is_string($value) || ! Money::isValidPayout($value)) {
-                $fail("Enter the amount paid, like {$example} (0 or more).");
+            $problem = is_string($value) ? Money::paidAmountProblem($value, $example) : "Enter the amount paid as a number, like {$example}.";
+
+            if ($problem !== null) {
+                $fail($problem);
             }
         };
     }

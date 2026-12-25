@@ -4,7 +4,7 @@
     <!-- Session Status -->
     <x-auth-session-status class="text-center" :status="session('status')" />
 
-    <form wire:submit="resetPassword" class="flex flex-col gap-6">
+    <form wire:submit="resetPassword" novalidate class="flex flex-col gap-6">
         <!-- Email Address -->
         <div class="grid gap-2">
             <flux:input wire:model="email" id="email" label="{{ __('Email') }}" type="email" name="email" required autocomplete="email" />
@@ -14,6 +14,7 @@
         <div class="grid gap-2">
             <flux:input
                 wire:model="password"
+                description:trailing="At least 8 characters."
                 id="password"
                 label="{{ __('Password') }}"
                 type="password"

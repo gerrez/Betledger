@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Auth;
 
+use App\Livewire\Concerns\RechecksInvalidFields;
 use Illuminate\Auth\Events\Lockout;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Auth;
@@ -10,16 +11,15 @@ use Illuminate\Support\Facades\Session;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Layout;
-use Livewire\Attributes\Validate;
 use Livewire\Component;
 
 #[Layout('components.layouts.auth')]
 class Login extends Component
 {
-    #[Validate('required|string|email')]
+    use RechecksInvalidFields;
+
     public string $email = '';
 
-    #[Validate('required|string')]
     public string $password = '';
 
     public bool $remember = false;
@@ -29,7 +29,7 @@ class Login extends Component
      */
     public function login(): void
     {
-        $this->validate();
+        $this->validate($this->rules(), $this->messages());
 
         $this->ensureIsNotRateLimited();
 
@@ -74,6 +74,39 @@ class Login extends Component
     protected function throttleKey(): string
     {
         return Str::transliterate(Str::lower($this->email).'|'.request()->ip());
+    }
+
+    /**
+     * @return array<string, list<mixed>>
+     */
+    protected function rules(): array
+    {
+        return [
+            'email' => ['required', 'string', 'email'],
+            'password' => ['required', 'string'],
+        ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    protected function messages(): array
+    {
+        return [
+            'email.required' => 'Enter your email address.',
+            'email.email' => 'Enter a full email address, like name@example.com.',
+            'password.required' => 'Enter your password.',
+        ];
+    }
+
+    /**
+     * "These credentials do not match" shows under the email, but either field can fix it.
+     *
+     * @return list<string>
+     */
+    protected function fieldsToRecheck(string $name): array
+    {
+        return $name === 'password' ? ['password', 'email'] : [$name];
     }
 
     public function render(): View

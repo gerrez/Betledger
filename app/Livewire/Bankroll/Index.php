@@ -10,6 +10,7 @@ use App\Domain\Bankroll\RecordTransfer;
 use App\Domain\Decimal;
 use App\Domain\Money;
 use App\Domain\TransactionType;
+use App\Livewire\Concerns\RechecksInvalidFields;
 use App\Models\BankrollTransaction;
 use App\Models\BankrollTransfer;
 use App\Models\Bookmaker;
@@ -18,6 +19,7 @@ use Closure;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Livewire\Attributes\Title;
 use Livewire\Attributes\Url;
@@ -33,6 +35,8 @@ use Livewire\Component;
 #[Title('Bankroll')]
 class Index extends Component
 {
+    use RechecksInvalidFields;
+
     /**
      * The id of the account whose transactions are shown; empty for none.
      */
@@ -110,23 +114,7 @@ class Index extends Component
         $this->occurred_on = $user->date_format->normalize($this->occurred_on);
         $this->note = trim($this->note);
 
-        $validated = $this->validate([
-            'bookmaker_id' => $editing !== null ? [] : [
-                'required',
-                function (string $attribute, mixed $value, Closure $fail) use ($user): void {
-                    if (! is_string($value) || ! ctype_digit($value) || ! $user->bookmakers()->active()->whereKey((int) $value)->exists()) {
-                        $fail('Choose one of your active accounts.');
-                    }
-                },
-            ],
-            'type' => ['required', Rule::enum(TransactionType::class)],
-            'amount' => EntryRules::amount(),
-            'occurred_on' => EntryRules::occurredOn($user),
-            'note' => EntryRules::note(),
-        ], [
-            'type.required' => 'Choose deposit or withdrawal.',
-            ...EntryRules::messages(),
-        ]);
+        $validated = $this->validate($this->rules(), $this->messages());
 
         $type = TransactionType::from($validated['type']);
         $values = [
@@ -220,6 +208,78 @@ class Index extends Component
     public function toggleTransactions(int $bookmakerId): void
     {
         $this->bookmaker = $this->bookmaker === (string) $bookmakerId ? '' : (string) $bookmakerId;
+    }
+
+    /**
+     * @return array<string, list<mixed>>
+     */
+    protected function rules(): array
+    {
+        $user = $this->user();
+
+        return [
+            'bookmaker_id' => $this->editingId !== null ? [] : [
+                'required',
+                function (string $attribute, mixed $value, Closure $fail) use ($user): void {
+                    if (! is_string($value) || ! ctype_digit($value) || ! $user->bookmakers()->active()->whereKey((int) $value)->exists()) {
+                        $fail('Choose one of your active accounts.');
+                    }
+                },
+            ],
+            'type' => ['required', Rule::enum(TransactionType::class)],
+            'amount' => EntryRules::amount(),
+            'occurred_on' => EntryRules::occurredOn($user),
+            'note' => EntryRules::note(),
+        ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    protected function messages(): array
+    {
+        return [
+            'bookmaker_id.required' => 'Choose the account.',
+            'type.required' => 'Choose deposit or withdrawal.',
+            'amount.required' => 'Enter the amount.',
+            ...EntryRules::messages(),
+        ];
+    }
+
+    /**
+     * The accounts of a transfer decide each other's errors, and whether the amount
+     * received is asked for.
+     *
+     * @return list<string>
+     */
+    protected function fieldsToRecheck(string $name): array
+    {
+        return $name === 'transfer.from_id' ? [$name, 'transfer.to_id', 'transfer.amount_in'] : [$name];
+    }
+
+    protected function normalizeField(string $name): void
+    {
+        $dateFormat = $this->user()->date_format;
+
+        match ($name) {
+            'amount' => $this->amount = Decimal::fromInput($this->amount),
+            'occurred_on' => $this->occurred_on = $dateFormat->normalize($this->occurred_on),
+            'transfer.amount_out' => $this->transfer->amount_out = Decimal::fromInput($this->transfer->amount_out),
+            'transfer.amount_in' => $this->transfer->amount_in = Decimal::fromInput($this->transfer->amount_in),
+            'transfer.occurred_on' => $this->transfer->occurred_on = $dateFormat->normalize($this->transfer->occurred_on),
+            default => null,
+        };
+    }
+
+    protected function recheckField(string $field): void
+    {
+        if (str_starts_with($field, 'transfer.')) {
+            $this->transfer->recheck($this->user(), Str::after($field, 'transfer.'));
+
+            return;
+        }
+
+        $this->validateOnly($field, $this->rules(), $this->messages());
     }
 
     public function render(BankrollQuery $query): View

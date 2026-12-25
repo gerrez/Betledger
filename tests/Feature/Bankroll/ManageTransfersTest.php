@@ -128,20 +128,20 @@ class ManageTransfersTest extends TestCase
     }
 
     /**
-     * @return array<string, array{string}>
+     * @return array<string, array{string, string}>
      */
     public static function invalidAmounts(): array
     {
         return [
-            'zero' => ['0'],
-            'negative' => ['-5'],
-            'three decimals' => ['1.005'],
-            'not a number' => ['abc'],
+            'zero' => ['0', 'The amount must be above 0.'],
+            'negative' => ['-5', 'Enter the amount as a number, like 100 or 100.50.'],
+            'three decimals' => ['1.005', 'The amount can have at most 2 decimals, like 100.50.'],
+            'not a number' => ['abc', 'Enter the amount as a number, like 100 or 100.50.'],
         ];
     }
 
     #[DataProvider('invalidAmounts')]
-    public function test_the_amount_must_be_valid(string $amount): void
+    public function test_the_amount_must_be_valid(string $amount, string $message): void
     {
         Livewire::test(Index::class)
             ->call('addTransfer', $this->unibet->id)
@@ -149,7 +149,7 @@ class ManageTransfersTest extends TestCase
             ->set('transfer.amount_out', $amount)
             ->call('saveTransfer')
             ->assertHasErrors(['transfer.amount_out'])
-            ->assertSee('Enter the amount as a number above 0, like 100 or 100.50.');
+            ->assertSee($message);
 
         $this->assertDatabaseEmpty('bankroll_transfers');
     }

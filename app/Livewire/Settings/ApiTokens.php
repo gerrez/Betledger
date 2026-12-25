@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Settings;
 
+use App\Livewire\Concerns\RechecksInvalidFields;
 use App\Models\User;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Auth;
@@ -16,6 +17,8 @@ use Livewire\Component;
 #[Title('API tokens')]
 class ApiTokens extends Component
 {
+    use RechecksInvalidFields;
+
     public string $name = '';
 
     /** The value of the token just created, shown until the user leaves the page. */
@@ -23,10 +26,7 @@ class ApiTokens extends Component
 
     public function createToken(): void
     {
-        $validated = $this->validate(
-            ['name' => ['required', 'string', 'max:255']],
-            ['name.required' => 'Name the token, e.g. after the script or app that uses it.'],
-        );
+        $validated = $this->validate($this->rules(), $this->messages());
 
         $this->plainTextToken = $this->user()->createToken($validated['name'])->plainTextToken;
         $this->name = '';
@@ -38,6 +38,22 @@ class ApiTokens extends Component
     public function revokeToken(int $tokenId): void
     {
         $this->user()->tokens()->whereKey($tokenId)->firstOrFail()->delete();
+    }
+
+    /**
+     * @return array<string, list<mixed>>
+     */
+    protected function rules(): array
+    {
+        return ['name' => ['required', 'string', 'max:255']];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    protected function messages(): array
+    {
+        return ['name.required' => 'Name the token, e.g. after the script or app that uses it.'];
     }
 
     public function render(): View

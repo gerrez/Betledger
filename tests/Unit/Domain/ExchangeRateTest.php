@@ -27,6 +27,7 @@ class ExchangeRateTest extends TestCase
     #[TestWith(['.5'], 'no leading digit')]
     #[TestWith(['1e3'], 'exponent')]
     #[TestWith([''], 'empty')]
+    #[TestWith(["7.46\n"], 'trailing newline')]
     #[TestWith(['abc'], 'not a number')]
     public function test_rejects_anything_else(string $rate): void
     {

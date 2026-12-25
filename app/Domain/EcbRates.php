@@ -62,7 +62,7 @@ final class EcbRates
         }
 
         // The daily file holds one day; more would mix the rates of different days.
-        if (count($dates) !== 1 || ! self::isDate($dates[0])) {
+        if (count($dates) !== 1 || DateFormat::YearMonthDay->parse($dates[0]) !== $dates[0]) {
             throw new InvalidArgumentException('The ECB rates have no single date.');
         }
 
@@ -93,11 +93,5 @@ final class EcbRates
         $rate = Decimal::round(Decimal::divide($toPerEuro, $fromPerEuro), 8);
 
         return ExchangeRate::isValid($rate) ? $rate : null;
-    }
-
-    private static function isDate(string $date): bool
-    {
-        return preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $date, $parts) === 1
-            && checkdate((int) $parts[2], (int) $parts[3], (int) $parts[1]);
     }
 }

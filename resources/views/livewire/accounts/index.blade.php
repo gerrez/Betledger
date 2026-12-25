@@ -50,7 +50,7 @@
                                         @endif
                                     </p>
 
-                                    @if ($account->rate_updated_on !== null && $account->currency !== $baseCurrency)
+                                    @if ($account->rate_updated_on !== null)
                                         <p class="text-sm text-muted">ECB rate of {{ $account->rate_updated_on->format('j M Y') }}</p>
                                     @endif
                                 </div>

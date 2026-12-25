@@ -41,6 +41,9 @@ class Index extends Component
 
     public bool $rate_updates_automatically = true;
 
+    /** The edited account's rate as the form opened with it. */
+    public string $openedRate = '';
+
     public bool $counts_in_total = true;
 
     /** Whether the edited account must stay a bookmaker (shown read-only; save() checks again). */
@@ -93,6 +96,7 @@ class Index extends Component
         $this->name = $account->name;
         $this->currency = $account->currency->value;
         $this->exchange_rate = $account->formattedExchangeRate();
+        $this->openedRate = $this->exchange_rate;
         $this->rate_updates_automatically = $account->rate_updates_automatically;
         $this->counts_in_total = $account->counts_in_total;
         $this->typeLocked = ! $account->canChangeType();
@@ -145,14 +149,13 @@ class Index extends Component
             $this->offerFirstBet = $validated['type'] === AccountType::Bookmaker->value && $this->user()->bookmakers()->holdingBets()->doesntExist();
             $this->user()->bookmakers()->create($validated);
         } else {
-            $editing->fill($validated);
-
-            // A rate changed by hand is no longer the one the last update set.
-            if ($editing->isDirty(['currency', 'exchange_rate'])) {
-                $editing->rate_updated_on = null;
+            // An untouched rate isn't written back: the daily update may have replaced it
+            // while the form was open.
+            if ($validated['exchange_rate'] === $this->openedRate && $validated['currency'] === $editing->currency->value) {
+                unset($validated['exchange_rate']);
             }
 
-            $editing->save();
+            $editing->update($validated);
         }
 
         $this->showForm = false;

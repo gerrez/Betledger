@@ -589,6 +589,23 @@ class ManageAccountsTest extends TestCase
         $this->assertNull($account->refresh()->rate_updated_on);
     }
 
+    public function test_saving_an_untouched_rate_keeps_one_updated_while_the_form_was_open(): void
+    {
+        $user = User::factory()->create();
+        $account = Bookmaker::factory()->for($user)->inCurrency(Currency::Gbp, '1.17')->create();
+        $this->actingAs($user);
+
+        $page = Livewire::test(Index::class)->call('edit', $account->id);
+
+        // The daily update, a query like the command's.
+        Bookmaker::query()->whereKey($account->id)->update(['exchange_rate' => '1.19', 'rate_updated_on' => '2026-12-24']);
+
+        $page->set('name', 'Renamed')->call('save')->assertHasNoErrors();
+
+        $this->assertSame('1.19000000', $account->refresh()->exchange_rate);
+        $this->assertSame('2026-12-24', $account->rate_updated_on?->toDateString());
+    }
+
     public function test_users_cannot_change_whether_another_users_rate_updates(): void
     {
         $account = Bookmaker::factory()->inCurrency(Currency::Gbp, '1.17')->create();

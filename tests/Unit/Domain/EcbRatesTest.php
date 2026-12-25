@@ -53,6 +53,7 @@ class EcbRatesTest extends TestCase
     #[TestWith(['1e3'])]
     #[TestWith(['7,46'])]
     #[TestWith(['N/A'])]
+    #[TestWith(['7.46&#10;'], 'trailing newline')]
     #[TestWith([''])]
     public function test_a_rate_that_is_not_a_positive_decimal_is_skipped(string $rate): void
     {

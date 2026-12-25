@@ -64,6 +64,20 @@ class Bookmaker extends Model
     ];
 
     /**
+     * A rate or currency changed on the model is no longer the one the last automatic
+     * update set, so its date goes. Query builder updates skip this and set the date
+     * themselves.
+     */
+    protected static function booted(): void
+    {
+        static::updating(function (Bookmaker $account): void {
+            if ($account->isDirty(['currency', 'exchange_rate']) && ! $account->isDirty('rate_updated_on')) {
+                $account->rate_updated_on = null;
+            }
+        });
+    }
+
+    /**
      * Get the attributes that should be cast.
      *
      * @return array<string, string>

@@ -1658,7 +1658,7 @@ the user still confirms both on the card.
     leg's start (confirmed). Built as `bets.event_at` (see the bets table): a bet without
     start times counts on its placed date; open bets are still filtered by placed date;
     the "Recently settled" sort keeps the settlement date (the Bankroll page shows
-    all-time balances only, so no date moves it); the API and the CSV export are
+    all-time balances only, so no date moves it; its chart is under "Charts"); the API and the CSV export are
     unchanged. Assumed in 6.1: an imported Sportmarket bet keeps its
     game date as its event date when it is edited, un-settled or settled again, because
     the export has no start time and `settled_at` changes when it is settled again (or

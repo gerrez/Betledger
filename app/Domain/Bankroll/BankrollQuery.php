@@ -38,17 +38,9 @@ final class BankrollQuery
      */
     public function balanceHistory(User $user, ?CarbonImmutable $from = null, ?CarbonImmutable $to = null): ?BalanceHistory
     {
-        $accounts = $user->bookmakers()->get()->map(fn (Bookmaker $bookmaker): BookmakerAccount => new BookmakerAccount(
-            id: $bookmaker->id,
-            name: $bookmaker->name,
-            currency: $bookmaker->currency,
-            exchangeRate: $bookmaker->exchange_rate,
-            isActive: $bookmaker->is_active,
-            type: $bookmaker->type,
-            countsInTotal: $bookmaker->counts_in_total,
-        ));
+        $accounts = array_values($user->bookmakers()->get()->map(fn (Bookmaker $bookmaker): BookmakerAccount => $this->account($bookmaker))->all());
 
-        return $this->history->history(array_values($accounts->all()), $this->movements($user), $this->datedBets($user), $user->localTime()->today(), $from, $to);
+        return $this->history->history($accounts, $this->movements($user), $this->datedBets($user), $user->localTime()->today(), $from, $to);
     }
 
     /**
@@ -126,19 +118,30 @@ final class BankrollQuery
 
         $bookmakers = $user->bookmakers()->orderByDesc('is_active')->orderBy('name')->get();
 
-        return array_values($bookmakers->map(fn (Bookmaker $bookmaker): BookmakerAccount => new BookmakerAccount(
+        return array_values($bookmakers->map(fn (Bookmaker $bookmaker): BookmakerAccount => $this->account(
+            $bookmaker,
+            deposits: $sums[$bookmaker->id]['deposits'] ?? 0,
+            withdrawals: $sums[$bookmaker->id]['withdrawals'] ?? 0,
+            transfersIn: $transfersIn[$bookmaker->id] ?? 0,
+            transfersOut: $transfersOut[$bookmaker->id] ?? 0,
+        ))->all());
+    }
+
+    private function account(Bookmaker $bookmaker, int $deposits = 0, int $withdrawals = 0, int $transfersIn = 0, int $transfersOut = 0): BookmakerAccount
+    {
+        return new BookmakerAccount(
             id: $bookmaker->id,
             name: $bookmaker->name,
             currency: $bookmaker->currency,
             exchangeRate: $bookmaker->exchange_rate,
             isActive: $bookmaker->is_active,
-            deposits: $sums[$bookmaker->id]['deposits'] ?? 0,
-            withdrawals: $sums[$bookmaker->id]['withdrawals'] ?? 0,
+            deposits: $deposits,
+            withdrawals: $withdrawals,
             type: $bookmaker->type,
             countsInTotal: $bookmaker->counts_in_total,
-            transfersIn: $transfersIn[$bookmaker->id] ?? 0,
-            transfersOut: $transfersOut[$bookmaker->id] ?? 0,
-        ))->all());
+            transfersIn: $transfersIn,
+            transfersOut: $transfersOut,
+        );
     }
 
     /**

@@ -142,9 +142,9 @@ class StatisticsQueryTest extends TestCase
         $value = Tag::factory()->for($this->user)->create(['name' => 'value']);
 
         $bet = Bet::factory()->forBookmaker($bookmaker)->accumulator(['1.50', '2.00'])->freeBet()->create(['stake' => 1000]);
-        $this->selection($bet, 1)->update(['sport_id' => $football->id, 'competition_id' => $premierLeague->id, 'market_id' => $market->id, 'closing_odds' => '1.40']);
+        $this->selection($bet, 1)->update(['sport_id' => $football->id, 'competition_id' => $premierLeague->id, 'market_id' => $market->id, 'closing_odds' => '1.40', 'pick' => ' Arsenal ']);
         $this->selection($bet, 1)->teams()->attach([$arsenal->id, $chelsea->id]);
-        $this->selection($bet, 2)->update(['sport_id' => $football->id, 'closing_odds' => '2.00']);
+        $this->selection($bet, 2)->update(['sport_id' => $football->id, 'closing_odds' => '2.00', 'pick' => 'Over 2.5']);
         $bet->tags()->attach($value);
 
         [$figures] = $this->query->bets($this->user, new StatisticsFilter);
@@ -158,6 +158,7 @@ class StatisticsQueryTest extends TestCase
         $this->assertEquals([new Group($football->id, 'Football')], $figures->groupsIn(Dimension::Sport));
         $this->assertEquals([new Group($premierLeague->id, 'Premier League'), Group::none()], $figures->groupsIn(Dimension::Competition));
         $this->assertEquals([new Group($market->id, '1X2'), Group::none()], $figures->groupsIn(Dimension::Market));
+        $this->assertEquals([Group::pick('Arsenal'), Group::pick('Over 2.5')], $figures->groupsIn(Dimension::Pick));
         $this->assertEquals([new Group($arsenal->id, 'Arsenal'), new Group($chelsea->id, 'Chelsea'), Group::none()], $figures->groupsIn(Dimension::Team));
         $this->assertEquals([new Group($value->id, 'value')], $figures->groupsIn(Dimension::Tag));
         $this->assertEquals([Group::none()], $figures->groupsIn(Dimension::Tipster));

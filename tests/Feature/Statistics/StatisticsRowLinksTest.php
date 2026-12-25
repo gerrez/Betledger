@@ -76,6 +76,31 @@ class StatisticsRowLinksTest extends TestCase
         $this->assertLinksShowTheRowsBets($rows);
     }
 
+    /**
+     * Picks that a URL, Livewire's reading of it or the database could change on the way.
+     */
+    public function test_each_pick_exactly_as_written_links_to_a_list_of_its_settled_bets(): void
+    {
+        $bookmaker = Bookmaker::factory()->for($this->user)->create();
+        $picks = ['Home', 'home', ' Home ', 'Over 2.5', 'Over 2,5', '2.5', '2.50', '1e3', 'true', 'null', 'none', '"Draw"', 'Draw', '[1]', 'A & B + 50% #1', 'Ærø −0.25', "\u{A0}Away", str_repeat('Long ', 51)];
+        Selection::query()->update(['pick' => 'Home']);
+
+        foreach ($picks as $pick) {
+            $this->single($bookmaker, '2.00', ['sport_id' => $this->football->id, 'pick' => $pick], [], SelectionResult::Won);
+        }
+
+        $this->actingAs($this->user);
+        $rows = Livewire::test(Index::class)->set('dimension', 'pick')->viewData('breakdown');
+
+        $this->assertEqualsCanonicalizing(array_values(array_unique(array_map(fn (string $pick): string => trim($pick, ' '), $picks))), array_column($rows, 'label'));
+        $this->assertLinksShowTheRowsBets($rows);
+
+        // Livewire's test helper skips the middleware, which must leave the pick as it is too.
+        $this->get((string) collect($rows)->firstWhere('label', "\u{A0}Away")['href'])
+            ->assertOk()
+            ->assertSee(["Remove filter Pick: \u{A0}Away", '1 bet']);
+    }
+
     public function test_each_month_links_to_a_list_of_its_settled_bets(): void
     {
         $this->actingAs($this->user);
@@ -233,8 +258,8 @@ class StatisticsRowLinksTest extends TestCase
         $matchOdds = Market::factory()->for($this->user)->create(['name' => 'Match odds']);
         $value = Tag::factory()->for($this->user)->create(['name' => 'Value']);
         $live = Tag::factory()->for($this->user)->create(['name' => 'Live']);
-        $football = ['sport_id' => $this->football->id, 'competition_id' => $premierLeague->id, 'market_id' => $matchOdds->id];
-        $tennis = ['sport_id' => $this->tennis->id];
+        $football = ['sport_id' => $this->football->id, 'competition_id' => $premierLeague->id, 'market_id' => $matchOdds->id, 'pick' => 'Home'];
+        $tennis = ['sport_id' => $this->tennis->id, 'pick' => 'Away'];
 
         $single = $this->single($unibet, '1.50', $football, ['tipster_id' => $this->tipster->id], SelectionResult::Won);
         $single->selections[0]->teams()->attach([$arsenal->id, $chelsea->id]);

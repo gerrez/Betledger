@@ -204,6 +204,7 @@ final class StatisticsQuery
                 Dimension::Sport->value => array_map(fn (stdClass $selection): Group => $group(Dimension::Sport, $selection->sport_id, $selection->sport_name), $selections),
                 Dimension::Competition->value => array_map(fn (stdClass $selection): Group => $group(Dimension::Competition, $selection->competition_id, $selection->competition_name), $selections),
                 Dimension::Market->value => array_map(fn (stdClass $selection): Group => $group(Dimension::Market, $selection->market_id, $selection->market_name), $selections),
+                Dimension::Pick->value => array_map(fn (stdClass $selection): Group => Group::pick((string) $selection->pick), $selections),
                 Dimension::Team->value => array_merge(...array_map(fn (stdClass $selection): array => $teams[(int) $selection->id] ?? [$group(Dimension::Team, null, null)], $selections)),
             ],
             eventAt: $localTime->toLocal(CarbonImmutable::parse((string) $bet->event_at, 'UTC')),
@@ -228,7 +229,7 @@ final class StatisticsQuery
             ->orderBy('selections.bet_id')
             ->orderBy('selections.position')
             ->get([
-                'selections.id', 'selections.bet_id', 'selections.odds', 'selections.closing_odds', 'selections.result',
+                'selections.id', 'selections.bet_id', 'selections.pick', 'selections.odds', 'selections.closing_odds', 'selections.result',
                 'selections.sport_id', 'sports.name as sport_name',
                 'selections.competition_id', 'competitions.name as competition_name',
                 'selections.market_id', 'markets.name as market_name',

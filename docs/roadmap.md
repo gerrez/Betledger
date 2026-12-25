@@ -861,3 +861,108 @@ Asked for by the owner in December 2026.
       - Deliverable: `docs/research/charts-2026-12.md` with a recommendation, a rough
         sketch or screenshot per chart, and 3–5 proposed roadmap tasks for the owner to
         confirm. They are not added to this file until the owner confirms them.
+
+**Chart tasks (9.3–9.7).** Confirmed by the owner in December 2026, from
+[the 9.2 research](research/charts-2026-12.md), which has a sketch per chart. They use
+plain SVG, HTML and Alpine, **no chart library**: the server works out the positions and
+Alpine only shows the value pointed at or tapped, as on the Statistics profit chart (2.14).
+For all of them:
+
+- One "Charts" page, under headings in this order: "Am I improving?" (monthly profit and
+  ROI, rolling), "Where do I win or lose?" (heatmap, full width), "How bad do losing runs
+  get?" (drawdown, losing-run lengths, profit per bet) and "Money" (bankroll, full width).
+  Cards sit in columns on desktop unless full width, and in one column on a phone. A task
+  adds only its own cards.
+- Figures are in the base currency. "Bets" means settled bets that pass the page's
+  filters, without deleted ones, and free bets follow the toggle (9.7 differs). A bet is
+  placed in time by `event_at`, in the user's time zone, as on Statistics (9.7 differs).
+- Every chart (except the heatmap table) shows a value when a column or point is pointed
+  at or tapped, and has a visually hidden table for screen readers. Sign and number carry
+  the meaning, not only green and red. Dark mode works.
+- Each task extends the demo data where needed, so there is over a year of history and
+  more than 100 settled bets to look at.
+
+- [ ] **9.3 Charts page with profit and ROI per month.** You can't see whether you are
+      improving from one month to the next.
+      - The new page, with Statistics' date range and filters, but **default All time**
+        (90 days is too short to show improvement). A separate "Charts" item in the
+        desktop sidebar; the phone tab bar is full, so phones reach it from a link on
+        Statistics (owner, December 2026).
+      - Turn the parts of `ProfitChart` (round-step axis, tap handling, hidden table) into
+        shared chart parts.
+      - Two bar charts above each other sharing the months, profit and ROI: never two
+        scales on one chart. Use `StatisticsCalculator::breakdown()` by
+        `Dimension::Month`; it leaves out months without bets, which the charts must show
+        as empty months.
+      - The bet count under each month, and months with fewer than 10 bets drawn faded.
+        One long shot can give a quiet month +200 % ROI, so clip the ROI axis and label a
+        clipped bar with its value.
+      - Tapping a month opens its bets, linked as the breakdown's month rows are (6.7).
+      - Tests: month figures, empty months, dark mode classes, isolation.
+- [ ] **9.4 Month × sport heatmap.** Shows where you win or lose, and when.
+      - A real HTML table that needs no JavaScript: sports as rows (most bets first),
+        months as columns left to right, the last 12 visible and older ones by scrolling,
+        and an "All bets" row. Each cell shows its number, on a colour that is deeper the
+        bigger the amount; a month without bets in a sport is an empty cell.
+      - A Profit | ROI switch. Tapping a cell opens its bets: the bets list's Settled tab
+        with the page's date range, filters and free bets choice, that sport and the
+        month's days inside the range (6.7).
+      - An accumulator with two sports counts under both, so rows can add up to more than
+        "All bets"; say so under the table, as the breakdown does. Build on
+        `breakdown()` by `Dimension::Sport` over each month's bets.
+      - Tests: accumulators across sports, empty cells, links, isolation.
+- [ ] **9.5 Losing runs.** Two cards, worked out in `app/Domain/Statistics`; the owner
+      wants both (December 2026). `StatisticsCalculator::risk()` has the rules but keeps
+      no series. Bets are taken in `event_at` order, ties by bet id.
+      - **Drawdown over time:** how far cumulative profit is below its best so far, 0 at a
+        new high and downwards otherwise. It comes from betting profit, never the bankroll
+        balance, so a withdrawal doesn't look like a loss. Work it out bet by bet, show
+        each day's, week's or month's lowest point (grouped by range like the profit
+        chart) and end the line on the value after the last bet. Adding up days first
+        would give a shallower figure than the Risk tiles. Its deepest and last points
+        equal "Max drawdown" and "Current drawdown" on Statistics for the same filters; a
+        date range starts again from 0, as those tiles do.
+      - **Losing-run lengths:** bars for how many times you lost 1, 2, 3 … bets in a row,
+        with the longest marked. Wins and losses as for the streak tiles: a lost free bet
+        is a loss, and a push neither extends nor breaks a run.
+      - Tests: deepest and last points equal the Risk tiles, several bets on one day,
+        pushes, isolation.
+- [ ] **9.6 Form and spread.** Two cards, worked out in `app/Domain/Statistics`.
+      - **Rolling ROI / strike rate:** one point per settled bet, the ROI or strike rate
+        of the last N settled bets (a window of bets, not days), with ROI and strike rate
+        defined as in `StatisticsCalculator::totals()`. Switches: ROI (default) | Strike,
+        and N = 50 | 100 (default) | 250. No break-even line on the strike rate (owner,
+        December 2026). The window reaches back before the chosen date range, so a short
+        range isn't empty; with fewer than N bets the card says how many more are needed.
+        Say under the chart that it is noisy: at odds around 2.00 and level stakes, the
+        ROI of 100 bets swings by roughly ±20 points from luck alone, and longer odds
+        swing more.
+      - **Profit per bet distribution:** is the profit spread out, or carried by a few big
+        wins? About 10–15 bars over round amounts of `BetFigures::$profit`, with void and
+        break-even bets as their own bar. It says nothing about losing runs (it ignores
+        order), so don't present it as if it did (the owner keeps it, December 2026).
+      - Tests: the window, free bets, too few bets, bin edges, isolation.
+- [ ] **9.7 Bankroll balance over time.** How much money did I have? A balance history
+      class in `app/Domain/Bankroll` (`BankrollQuery` sums all time, so it needs the same
+      rows by date), drawn as a line with deposits and withdrawals marked.
+      - **Date a bet counts on.** The stake leaves on the day it was placed. The money
+        comes back on **the earlier of `event_at` and `settled_at`**, and a partial cash
+        out's amount on its `cashed_out_at`. `settled_at` alone is when the result was
+        recorded; `event_at` alone can be in the future for a bet cashed out early. 6.18
+        isn't needed. The other charts keep using `event_at`. When building this, check
+        the rule against how `event_at` works by then, above all for cashed-out bets.
+      - Otherwise follow `BankrollCalculator`, so the last point equals the total on the
+        Bankroll page: deposits, withdrawals and transfers count on `occurred_on` (a
+        transfer between counted accounts cancels out, apart from exchange differences;
+        one to or from a left-out account moves the line); accounts left out of the total
+        are excluded with their bets, by the current setting for all of history; open
+        bets' stakes are already off; a free bet takes no stake and adds only what it
+        returns.
+      - Each account is added up in its own currency, then converted at its **current**
+        exchange rate, because old rates aren't stored (owner, December 2026). The page
+        says that the past is valued at today's rates, so it moves when a rate changes and
+        can differ from Statistics.
+      - The bet filters don't apply (a bankroll can't be "tennis only"). The date range
+        only sets what is shown; the line starts from the true balance.
+      - Tests: last point equals the Bankroll total, left-out accounts, transfers, two
+        currencies, partial cash outs, free bets, isolation.

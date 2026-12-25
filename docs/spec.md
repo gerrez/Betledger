@@ -2130,3 +2130,12 @@ the user still confirms both on the card.
   so an accumulator that didn't profit reads "Lost" or "Void", not the UX review's
   "Partly won". A single's event name shows both as the title and on the selection's
   details line. An open bet keeps showing what it pays if it wins in place of a profit.
+- **Charts (9.3–9.7, answered by the owner, December 2026).** The owner confirmed the five
+  tasks proposed in `docs/research/charts-2026-12.md` and said yes to the suggested answer
+  to each of its four questions:
+  - *No break-even line* on the rolling strike rate chart; ROI is the default view.
+  - *Keep both* the losing-run lengths and the profit per bet distribution.
+  - *Bankroll history at today's exchange rates,* because old rates aren't stored; the
+    page says so.
+  - *A separate "Charts" item* in the desktop sidebar; phones reach the page from
+    Statistics.

@@ -2,7 +2,6 @@
 
 namespace App\Domain\Import\Sportmarket;
 
-use App\Domain\Bets\EventDate;
 use App\Domain\Bets\ImportBatch;
 use App\Domain\Bets\RecordBet;
 use App\Domain\Bets\SettleBet;
@@ -63,8 +62,8 @@ final class RecordOrders
         $bet->external_ref = $imported->externalRef;
         $bet->import_batch = $batchId;
         $bet->settled_at = Carbon::instance($imported->settledAt);
-        $bet->event_at = Carbon::instance(EventDate::forImport($bet->placed_at, $imported->settledAt));
-        $bet->save();
+        $bet->imported_event_at = $bet->settled_at;
+        $bet->syncEventAt()->save();
 
         if ($imported->manualPayout !== null) {
             $this->settleBet->overridePayout($bet, $imported->manualPayout);

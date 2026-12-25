@@ -67,7 +67,8 @@ final class RecordBet
      * When the stake, the free bet flag or the selections' odds or results change, the
      * bet is settled again by the settlement rules: it may become open or settled, and a
      * payout the user entered by hand is replaced by the calculated one. The event date
-     * is worked out again on every edit (a changed start time moves the bet).
+     * is worked out again on every edit (a changed start time or placed date
+     * can move the bet).
      */
     public function update(Bet $bet, BetData $data): Bet
     {

@@ -194,12 +194,11 @@ class BetFactory extends Factory
 
         $bet->type = BetType::forSelectionCount($selections->count());
         $bet->total_odds = Odds::total($selections->pluck('odds')->all());
-        $bet->syncEventAt();
         $bet->status = $settlement === null ? BetStatus::Open : BetStatus::Settled;
         $bet->settled_at = $settlement === null ? null : ($bet->settled_at ?? $bet->placed_at->copy()->addHours(3));
         $bet->payout = $settlement?->payout;
         $bet->profit = $settlement?->profit;
         $bet->payout_is_manual = false;
-        $bet->save();
+        $bet->syncEventAt()->save();
     }
 }

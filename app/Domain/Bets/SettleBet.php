@@ -188,7 +188,8 @@ final class SettleBet
      * Status, payout, profit and settlement date from the cash out, or else from the
      * selections' results, with what partial cash outs took, discarding a manual payout.
      * A bet that becomes settled is settled now; one that was already settled keeps its
-     * settlement date; one that is no longer settled is open again.
+     * settlement date; one that is no longer settled is open again. The event date follows,
+     * since a cash out can move it.
      */
     public function recalculate(Bet $bet): Bet
     {
@@ -204,7 +205,7 @@ final class SettleBet
         $bet->payout = $settlement?->payout;
         $bet->profit = $settlement?->profit;
         $bet->payout_is_manual = false;
-        $bet->save();
+        $bet->syncEventAt()->save();
 
         return $bet;
     }

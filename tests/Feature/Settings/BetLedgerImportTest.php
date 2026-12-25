@@ -95,6 +95,26 @@ class BetLedgerImportTest extends TestCase
         $this->assertSame([21050, 4000], $other->bets()->orderBy('placed_at')->pluck('cash_out_amount')->all());
     }
 
+    public function test_a_bet_cashed_out_before_its_event_comes_back_with_the_same_event_date(): void
+    {
+        $owner = User::factory()->create(['base_currency' => Currency::Eur]);
+        $bookmaker = Bookmaker::factory()->for($owner)->create(['name' => 'Bet365']);
+        $bet = Bet::factory()->forBookmaker($bookmaker)->single()->cashedOut(4000)->create([
+            'placed_at' => Carbon::parse('2026-11-21 09:00:00', 'UTC'),
+            'stake' => 10000,
+        ]);
+        $bet->selections()->update(['event_starts_at' => '2026-12-24 15:00:00']);
+        $bet->forceFill(['settled_at' => Carbon::parse('2026-11-22 10:00:00', 'UTC')])->syncEventAt()->save();
+        $export = $this->export($owner);
+        $other = User::factory()->create(['base_currency' => Currency::Eur]);
+        Bookmaker::factory()->for($other)->create(['name' => 'Bet365']);
+
+        $this->preview($other, $export)->call('import')->assertHasNoErrors();
+
+        $this->assertSame('2026-11-22 10:00:00', $bet->refresh()->event_at->toDateTimeString());
+        $this->assertSame('2026-11-22 10:00:00', $other->bets()->sole()->event_at->toDateTimeString());
+    }
+
     public function test_a_partly_cashed_out_bet_comes_back_with_its_partial_cash_outs(): void
     {
         $owner = User::factory()->create(['base_currency' => Currency::Eur]);
@@ -278,8 +298,8 @@ class BetLedgerImportTest extends TestCase
         $imported->selections()->update(['event_starts_at' => null]);
         $imported->forceFill([
             'settled_at' => Carbon::parse('2026-11-21 23:59:00', 'UTC'),
-            'event_at' => Carbon::parse('2026-11-21 23:59:00', 'UTC'),
-        ])->save();
+            'imported_event_at' => Carbon::parse('2026-11-21 23:59:00', 'UTC'),
+        ])->syncEventAt()->save();
         app(SettleBet::class)->overridePayout($imported, $imported->stake + 4999);
 
         return $user;

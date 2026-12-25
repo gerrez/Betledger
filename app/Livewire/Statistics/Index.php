@@ -266,7 +266,7 @@ class Index extends Component
             'breakdownNote' => match (true) {
                 $dimension === Dimension::Tag => 'Bets with several tags count under each of them, so rows can add up to more than the total.',
                 $dimension->countsBetsMoreThanOnce() => 'Accumulators count under every value their selections include, so rows can add up to more than the total.',
-                $dimension->isCalendar() => 'Bets count on their event date: the last selection’s start, or the placed date without one.',
+                $dimension->isCalendar() => 'Bets count on their event date: the last selection’s start, or the placed date without one. A bet cashed out before that counts on the day you cashed it out.',
                 default => null,
             },
             'oddsBands' => array_map($display, $calculator->oddsBands($bets)),

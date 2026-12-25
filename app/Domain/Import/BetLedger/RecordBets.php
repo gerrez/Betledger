@@ -2,10 +2,8 @@
 
 namespace App\Domain\Import\BetLedger;
 
-use App\Domain\Bets\EventDate;
 use App\Domain\Bets\ImportBatch;
 use App\Domain\Bets\RecordBet;
-use App\Domain\Bets\SelectionData;
 use App\Domain\Bets\SettleBet;
 use App\Models\User;
 use Carbon\CarbonImmutable;
@@ -57,6 +55,7 @@ final class RecordBets
      * Record the bet with its results, then give it the file's settlement date and manual
      * payout. A bet with an `external_ref` (one imported from Sportmarket) is decided on
      * its settlement date when no selection has a start time, as when it was first imported.
+     * The event date is worked out last, since a cash out counts on the file's settlement date.
      */
     private function record(User $user, ImportedBet $imported, string $batchId): void
     {
@@ -85,11 +84,10 @@ final class RecordBets
         }
 
         if ($imported->externalRef !== null) {
-            $startTimes = array_map(fn (SelectionData $selection) => $selection->eventStartsAt, $imported->data->selections);
-            $bet->event_at = Carbon::instance(EventDate::forBet($bet->placed_at, $startTimes, $imported->settledAt));
+            $bet->imported_event_at = $bet->settled_at;
         }
 
-        $bet->save();
+        $bet->syncEventAt()->save();
 
         if ($imported->manualPayout !== null) {
             $this->settleBet->overridePayout($bet, $imported->manualPayout);

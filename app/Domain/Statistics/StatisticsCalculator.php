@@ -210,11 +210,13 @@ final class StatisticsCalculator
     {
         /** @var array<string, int> $profitByDay profit per event day, earliest first */
         $profitByDay = [];
+        $betsByDay = [];
 
         foreach ($bets as $bet) {
             if ($bet->isSettled()) {
                 $day = ($bet->eventAt ?? throw new InvalidArgumentException('Profit over time needs the event date of every settled bet.'))->toDateString();
                 $profitByDay[$day] = ($profitByDay[$day] ?? 0) + ($bet->profit ?? 0);
+                $betsByDay[$day] = ($betsByDay[$day] ?? 0) + 1;
             }
         }
 
@@ -229,10 +231,12 @@ final class StatisticsCalculator
         }
 
         $profitByPeriod = [];
+        $betsByPeriod = [];
 
         foreach ($profitByDay as $day => $profit) {
             $start = $period->start(CarbonImmutable::parse($day))->toDateString();
             $profitByPeriod[$start] = ($profitByPeriod[$start] ?? 0) + $profit;
+            $betsByPeriod[$start] = ($betsByPeriod[$start] ?? 0) + $betsByDay[$day];
         }
 
         $points = [];
@@ -241,7 +245,7 @@ final class StatisticsCalculator
         for ($start = $period->start($from); $start->lessThanOrEqualTo($to); $start = $period->next($start)) {
             $profit = $profitByPeriod[$start->toDateString()] ?? 0;
             $cumulative += $profit;
-            $points[] = new ProfitPoint($start, $profit, $cumulative);
+            $points[] = new ProfitPoint($start, $profit, $cumulative, $betsByPeriod[$start->toDateString()] ?? 0);
         }
 
         return new ProfitSeries($period, $points);

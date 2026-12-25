@@ -43,11 +43,11 @@ class BankrollPageTest extends TestCase
             ->assertSeeInOrder([
                 'Total balance · EUR', '€128.80',
                 'Bets', '3 · 1 open', 'In open bets', '€10.00', 'Turnover', '€31.70', 'ROI', '+32.5%', 'Profit', '+€10.30',
-                'Bet365', 'GBP', '£40.00',
-                'Bets', '1', 'In open bets', '£0.00', 'Turnover', '£10.00', 'ROI', Money::MINUS.'100.0%', 'Profit', Money::MINUS.'£10.00',
+                'Bet365', 'GBP', '£40.00', 'Profit', Money::MINUS.'£10.00',
+                'Bets', '1', 'In open bets', '£0.00', 'Turnover', '£10.00', 'ROI', Money::MINUS.'100.0%',
                 'Deposited £50.00 · Withdrawn £0.00',
-                'Unibet', 'EUR', '€82.00',
-                'Bets', '2 · 1 open', 'In open bets', '€10.00', 'Turnover', '€20.00', 'ROI', '+110.0%', 'Profit', '+€22.00',
+                'Unibet', 'EUR', '€82.00', 'Profit', '+€22.00',
+                'Bets', '2 · 1 open', 'In open bets', '€10.00', 'Turnover', '€20.00', 'ROI', '+110.0%',
                 'Deposited €100.00 · Withdrawn €30.00',
             ]);
     }

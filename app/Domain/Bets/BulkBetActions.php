@@ -72,6 +72,16 @@ final class BulkBetActions
     }
 
     /**
+     * The user's tag with this name, ignoring case, as the bet form finds one, or a new one.
+     */
+    public function tagNamed(User $user, string $name): Tag
+    {
+        $existing = $user->tags()->get()->first(fn (Tag $tag): bool => mb_strtolower($tag->name) === mb_strtolower($name));
+
+        return $existing ?? $user->tags()->create(['name' => $name]);
+    }
+
+    /**
      * Give the bets the tag; bets that already have it are left as they are and not
      * counted.
      *

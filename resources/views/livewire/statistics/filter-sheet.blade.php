@@ -88,16 +88,6 @@
             Include free bets
         </button>
 
-        <div class="flex gap-2">
-            @if ($chips !== [])
-                <flux:button wire:click="clearFilters">Clear filters</flux:button>
-            @endif
-
-            <flux:spacer />
-
-            <flux:modal.close>
-                <flux:button variant="primary">Show {{ $matchCount }}</flux:button>
-            </flux:modal.close>
-        </div>
+        <x-filters-footer :has-filters="$chips !== []" :match-count="$matchCount" />
     </div>
 </flux:modal>

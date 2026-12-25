@@ -73,18 +73,18 @@ class InlineSettleTest extends TestCase
             ['position' => 3, 'pick' => 'Both teams to score', 'odds' => '1.65', 'event_starts_at' => '2026-10-21 18:00:00'],
         )), 'selections')->create(['stake' => 5000]);
 
-        $list = $this->bets()->assertSee('Settle the next selection, Both teams to score:');
+        $list = $this->bets()->assertSee('How did Both teams to score go?');
 
-        $this->assertSeeInOrder($list->call('settle', $this->selection($bet, 3)->id, 'won'), ['Both teams to score: Won', 'Undo', 'Settle the next selection, Brentford (draw no bet):']);
+        $this->assertSeeInOrder($list->call('settle', $this->selection($bet, 3)->id, 'won'), ['Both teams to score: Won', 'Undo', 'How did Brentford (draw no bet) go?']);
 
-        $this->assertSeeInOrder($list->call('settle', $this->selection($bet, 1)->id, 'won'), ['Brentford (draw no bet): Won', 'Undo', 'Settle the last selection, Over 2.5 goals:']);
+        $this->assertSeeInOrder($list->call('settle', $this->selection($bet, 1)->id, 'won'), ['Brentford (draw no bet): Won', 'Undo', 'How did Over 2.5 goals go?']);
 
         $this->assertSeeInOrder($list->call('settle', $this->selection($bet, 2)->id, 'won'), ['3-fold accumulator', 'Final leg won · bet settled', 'Payout €270.27 · profit', '+€220.27', 'Undo'])
-            ->assertDontSee('Settle the');
+            ->assertDontSee('How did');
         $this->assertSame(BetStatus::Settled, $bet->refresh()->status);
 
         $list->call('undo', $bet->id)
-            ->assertSee('Settle the last selection, Over 2.5 goals:')
+            ->assertSee('How did Over 2.5 goals go?')
             ->assertDontSee(['bet settled', 'Undo']);
         $this->assertSame(BetStatus::Open, $bet->refresh()->status);
         $this->assertSame(SelectionResult::Won, $this->selection($bet, 1)->result);
@@ -95,7 +95,7 @@ class InlineSettleTest extends TestCase
         $bet = Bet::factory()->forBookmaker($this->bookmaker)->accumulator(['1.50', '2.00'])->create(['stake' => 5000]);
 
         $this->assertSeeInOrder($this->bets()->call('settle', $this->selection($bet, 1)->id, 'lost'), ['Leg lost · bet settled', 'Payout €0.00 · profit', '−€50.00', 'Undo'])
-            ->assertDontSee('Settle the');
+            ->assertDontSee('How did');
 
         $this->assertSame(BetStatus::Settled, $bet->refresh()->status);
     }
@@ -110,7 +110,7 @@ class InlineSettleTest extends TestCase
         Livewire::withQueryParams(['status' => 'all'])
             ->test(Index::class)
             ->assertSee(['Settled earlier', 'Won', 'Payout', '2-fold accumulator'])
-            ->assertDontSee(['How did it go?', 'Settle the', 'Undo', 'Settled:']);
+            ->assertDontSee(['How did it go?', 'How did', 'Undo', 'Settled:']);
     }
 
     public function test_a_new_tab_filter_order_or_page_lets_settled_bets_go_and_forgets_undo(): void

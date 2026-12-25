@@ -12,6 +12,7 @@ use App\Domain\Statistics\StatisticsFilter;
 use App\Domain\Statistics\StatisticsQuery;
 use App\Domain\Statistics\Totals;
 use App\Livewire\Bets\BetSort;
+use App\Livewire\Statistics\DateRange;
 use App\Livewire\Statistics\ProfitChart;
 use App\Livewire\Statistics\TotalsDisplay;
 use App\Models\Bet;
@@ -25,7 +26,8 @@ use Livewire\Attributes\Url;
 use Livewire\Component;
 
 /**
- * The home page: a month's profit with a sparkline, KPI tiles, and a preview of the open
+ * The home page: a month's profit with a sparkline (a link to the month's statistics, with
+ * the month before for comparison), KPI tiles, and a preview of the open
  * bets. The month's figures cover the settled bets whose event date (`event_at`) is in it;
  * open stake and open bets are always the ones open now. Months and days are the user's
  * own (in their time zone).
@@ -57,6 +59,7 @@ class Index extends Component
         $open = $query->openStake($user);
         $totals = TotalsDisplay::fromTotals($monthTotals, $currency);
         $monthName = $month->format('F Y');
+        $previous = $calculator->totals($query->bets($user, new StatisticsFilter($month->subMonthNoOverflow(), $month->subDay(), status: BetStatus::Settled)));
 
         return view('livewire.overview.index', [
             'hasBets' => $settled !== [] || $open->bets > 0 || $user->bets()->exists(),
@@ -64,6 +67,11 @@ class Index extends Component
             'monthName' => $monthName,
             'profitLabel' => $isCurrentMonth ? 'Profit this month' : "Profit in {$monthName}",
             'totals' => $totals,
+            'statisticsUrl' => route('statistics', $isCurrentMonth
+                ? ['range' => DateRange::ThisMonth->value]
+                : ['range' => DateRange::Custom->value, 'from' => $month->toDateString(), 'to' => $lastDay->toDateString()]),
+            'comparison' => $previous->settledBets === 0 ? null : 'vs '.Money::format($previous->profit, $currency, signed: true)
+                .($isCurrentMonth ? ' last month' : ' in '.$month->subMonthNoOverflow()->format('F Y')),
             'sparkline' => ProfitChart::fromSeries($calculator->profitOverTime($settled, $month, $lastDay, Period::Day), $currency),
             'summary' => $monthTotals->settledBets === 0
                 ? ($isCurrentMonth ? 'No bets settled this month yet' : "No bets settled in {$monthName}")

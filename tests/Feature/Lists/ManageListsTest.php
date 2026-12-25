@@ -87,7 +87,46 @@ class ManageListsTest extends TestCase
             ->get(route('lists.index', ['list' => 'tipsters']))
             ->assertOk()
             ->assertSee('No tipsters yet')
-            ->assertSee('They are added as you record bets');
+            ->assertSee('Add them above, or type a new name in the bet form');
+
+        $this->get(route('lists.index', ['list' => 'markets']))->assertSee('They are added as you record bets');
+    }
+
+    public function test_tipsters_and_tags_can_be_added_on_the_page(): void
+    {
+        $user = User::factory()->create();
+        $other = User::factory()->create();
+        Tag::factory()->for($other)->create(['name' => 'Value']);
+        $this->actingAs($user);
+
+        $page = Livewire::test(Index::class, ['list' => 'tipsters'])
+            ->set('newName', '  Own model ')
+            ->call('add')
+            ->assertHasNoErrors()
+            ->assertSet('newName', '')
+            ->assertSee('Own model');
+
+        $page->set('newName', 'own MODEL')->call('add')
+            ->assertHasErrors('newName')
+            ->assertSee('You already have a tipster called Own model.');
+        $page->set('newName', ' ')->call('add')->assertHasErrors(['newName' => 'Enter the name.']);
+
+        // Another user's tag of the same name is neither in the way nor touched.
+        Livewire::test(Index::class, ['list' => 'tags'])->set('newName', 'Value')->call('add')->assertHasNoErrors();
+
+        $this->assertSame(['Own model'], $user->tipsters()->pluck('name')->all());
+        $this->assertSame(['Value'], $user->tags()->pluck('name')->all());
+        $this->assertSame(1, $other->tags()->count());
+    }
+
+    public function test_the_lists_that_come_with_bets_cannot_be_added_to(): void
+    {
+        $user = User::factory()->create();
+        $this->actingAs($user);
+
+        Livewire::test(Index::class, ['list' => 'sports'])->set('newName', 'Darts')->call('add')->assertForbidden();
+
+        $this->assertSame(0, $user->sports()->count());
     }
 
     public function test_an_unknown_list_falls_back_to_sports(): void

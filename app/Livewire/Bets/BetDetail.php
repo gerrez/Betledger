@@ -19,6 +19,7 @@ use App\Models\PartialCashOut;
 use App\Models\Selection;
 use App\Models\Tag;
 use Carbon\CarbonInterface;
+use Illuminate\Support\Str;
 
 /**
  * What the bet detail page shows, as display strings. Expects the bet's bookmaker,
@@ -31,7 +32,7 @@ final readonly class BetDetail
      * @param  bool  $isCashedOut  settled by a cash out: it pays the cash-out amount, whatever the results
      * @param  array{chip: string, profit: Amount, payout: Amount, isManual: bool, calculatedPayout: Amount}|null  $result  null while the bet is open
      * @param  array{payout: Amount, profit: Amount}|null  $potential  what an open bet pays if every pending selection wins
-     * @param  list<array{id: int, pick: string, meta: string, startsAt: string|null, odds: string, hasResult: bool, buttons: list<array{result: string, label: string, isPressed: bool, tone: 'won'|'lost'|'void'}>, closingOdds: string|null, clv: array{label: string, tone: 'profit'|'loss'|'even'}|null}>  $selections
+     * @param  list<array{id: int, pick: string, meta: string, startsAt: string|null, startsIn: string|null, odds: string, hasResult: bool, buttons: list<array{result: string, label: string, isPressed: bool, tone: 'won'|'lost'|'void'}>, closingOdds: string|null, clv: array{label: string, tone: 'profit'|'loss'|'even'}|null}>  $selections
      * @param  array{percent: string, tone: 'profit'|'loss'|'even'}|null  $clv  the bet's CLV, when every selection has closing odds
      * @param  list<array{label: string, value: string, isEditable?: bool}>  $facts  an editable one links to the edit form
      * @param  string|null  $confirmResultChange  the warning to confirm before a result changes, while the payout was entered by hand
@@ -158,7 +159,7 @@ final readonly class BetDetail
     }
 
     /**
-     * @return array{id: int, pick: string, meta: string, startsAt: string|null, odds: string, hasResult: bool, buttons: list<array{result: string, label: string, isPressed: bool, tone: 'won'|'lost'|'void'}>, closingOdds: string|null, clv: array{label: string, tone: 'profit'|'loss'|'even'}|null}
+     * @return array{id: int, pick: string, meta: string, startsAt: string|null, startsIn: string|null, odds: string, hasResult: bool, buttons: list<array{result: string, label: string, isPressed: bool, tone: 'won'|'lost'|'void'}>, closingOdds: string|null, clv: array{label: string, tone: 'profit'|'loss'|'even'}|null}
      */
     private static function selection(Selection $selection, LocalTime $localTime): array
     {
@@ -169,6 +170,7 @@ final readonly class BetDetail
             'pick' => $selection->pick,
             'meta' => implode(' · ', array_filter([$selection->event_name, $selection->competition?->name, $selection->market?->name])),
             'startsAt' => $selection->event_starts_at === null ? null : self::formatDateTime($selection->event_starts_at, $localTime),
+            'startsIn' => $selection->event_starts_at === null ? null : self::startsIn($selection->event_starts_at, $localTime),
             'odds' => Odds::format($selection->odds),
             'hasResult' => $selection->result !== null,
             'buttons' => self::resultButtons($selection->result),
@@ -182,6 +184,31 @@ final readonly class BetDetail
                 'tone' => self::clvTone($clv),
             ],
         ];
+    }
+
+    /**
+     * "Starts in 2 days" for an event that hasn't started, so that a result set on the
+     * wrong leg stands out; null once it has begun. Days are the user's calendar days:
+     * a start later today counts in minutes or hours, rounded down.
+     */
+    public static function startsIn(CarbonInterface $startsAt, LocalTime $localTime): ?string
+    {
+        $now = $localTime->now();
+        $start = $localTime->toLocal($startsAt);
+
+        if ($start->lessThanOrEqualTo($now)) {
+            return null;
+        }
+
+        $days = (int) $now->startOfDay()->diffInDays($start->startOfDay());
+        $minutes = max(1, (int) $now->diffInMinutes($start));
+
+        return 'Starts '.match (true) {
+            $days === 1 => 'tomorrow',
+            $days > 1 => "in {$days} days",
+            $minutes < 60 => "in {$minutes} ".Str::plural('minute', $minutes),
+            default => 'in '.intdiv($minutes, 60).' '.Str::plural('hour', intdiv($minutes, 60)),
+        };
     }
 
     /**

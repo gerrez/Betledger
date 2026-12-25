@@ -8,6 +8,8 @@ use App\Domain\Bets\ImportBatch;
 use App\Domain\Bets\SettleBet;
 use App\Domain\BetStatus;
 use App\Domain\BetType;
+use App\Domain\DateFormat;
+use App\Domain\ListName;
 use App\Domain\Navigation\RememberedFilters;
 use App\Domain\Navigation\ReturnTo;
 use App\Domain\Settlement\SelectionResult;
@@ -205,6 +207,11 @@ class Index extends Component
      * The id of the tag to add to or remove from the selected bets.
      */
     public string $bulkTag = '';
+
+    /**
+     * A tag to create (or find by name) and add to the selected bets, instead of $bulkTag.
+     */
+    public string $bulkNewTag = '';
 
     /**
      * The latest result set from this page on each bet, which its card offers to undo:
@@ -424,8 +431,8 @@ class Index extends Component
      */
     public function clearSelection(): void
     {
-        $this->reset('selected', 'selectsAllMatching', 'bulkTag');
-        $this->resetValidation('bulkTag');
+        $this->reset('selected', 'selectsAllMatching', 'bulkTag', 'bulkNewTag');
+        $this->resetValidation(['bulkTag', 'bulkNewTag']);
     }
 
     /**
@@ -442,12 +449,20 @@ class Index extends Component
     }
 
     /**
-     * Give the selected bets the chosen tag.
+     * Give the selected bets the chosen tag, or the new one typed in its place.
      */
     public function addTagToSelected(BulkBetActions $actions): void
     {
         $user = $this->user();
-        $tag = $this->chosenTag($user);
+        $this->bulkNewTag = trim($this->bulkNewTag);
+
+        if ($this->bulkNewTag === '') {
+            $tag = $this->chosenTag($user);
+        } else {
+            $this->validate(['bulkNewTag' => ['string', 'max:255', ListName::rule()]]);
+            // Nothing selected (a stale page): don't create a tag for no bets.
+            $tag = $this->selectedIds($user) === [] ? null : $actions->tagNamed($user, $this->bulkNewTag);
+        }
 
         if ($tag === null) {
             return;
@@ -963,13 +978,12 @@ class Index extends Component
 
     private function date(string $value): ?CarbonImmutable
     {
-        if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $value) !== 1) {
+        // Only a real date in ISO form, as DateFormat reads one, is a limit.
+        if (DateFormat::YearMonthDay->parse($value) !== $value) {
             return null;
         }
 
-        $date = CarbonImmutable::createFromFormat('!Y-m-d', $value);
-
-        return $date instanceof CarbonImmutable && $date->toDateString() === $value ? $date : null;
+        return CarbonImmutable::createFromFormat('!Y-m-d', $value);
     }
 
     private function searchTerm(): string

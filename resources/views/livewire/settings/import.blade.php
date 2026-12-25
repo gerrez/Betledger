@@ -31,6 +31,9 @@
         <div class="my-6 w-full space-y-6">
             <flux:text>{{ $preview['summary'] }} Nothing is saved until you import.</flux:text>
 
+            @if ($preview['totals'] !== null)
+                <p class="text-sm font-semibold tabular-nums" aria-live="polite">To import: {{ $preview['totals'] }}</p>
+            @endif
             @if ($preview['errors'] !== [])
                 <section>
                     <flux:heading>Errors · {{ count($preview['errors']) }}</flux:heading>

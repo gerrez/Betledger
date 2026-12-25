@@ -22,10 +22,16 @@
         <livewire:overview.setup-card />
     @else
         <div class="flex flex-col gap-5 lg:grid lg:grid-cols-2 lg:items-start">
-            <section class="flex flex-col gap-3.5 rounded-[20px] bg-surface p-5 shadow-[0_1px_2px_rgba(22,21,31,0.04),0_6px_20px_rgba(22,21,31,0.05)] dark:border dark:border-line lg:col-start-1 lg:row-start-2">
+            <section class="relative flex flex-col gap-3.5 rounded-[20px] bg-surface p-5 shadow-[0_1px_2px_rgba(22,21,31,0.04),0_6px_20px_rgba(22,21,31,0.05)] dark:border dark:border-line lg:col-start-1 lg:row-start-2">
                 <div class="flex items-center justify-between gap-2">
-                    <h2 class="text-sm text-muted">{{ $profitLabel }}</h2>
-
+                    <h2 class="text-sm text-muted">
+                        {{-- The link covers the whole card. --}}
+                        <a href="{{ $statisticsUrl }}" wire:navigate class="flex items-center gap-1 after:absolute after:inset-0 after:rounded-[20px] hover:text-ink">
+                            {{ $profitLabel }}
+                            <flux:icon.chevron-right variant="micro" />
+                            <span class="sr-only">See its statistics</span>
+                        </a>
+                    </h2>
                     @if ($totals->roi !== $totals::NONE)
                         <span @class([
                             'rounded-full px-2.5 py-1 text-[13px] font-semibold',
@@ -36,8 +42,13 @@
                     @endif
                 </div>
 
-                <x-money :amount="$totals->profit" class="text-[38px] leading-tight font-semibold tracking-tight" />
+                <div class="flex flex-col">
+                    <x-money :amount="$totals->profit" class="text-[38px] leading-tight font-semibold tracking-tight" />
 
+                    @if ($comparison !== null)
+                        <span class="text-[13px] text-muted">{{ $comparison }}</span>
+                    @endif
+                </div>
                 @if ($sparkline !== null)
                     <svg width="100%" height="64" viewBox="0 0 {{ $sparkline::WIDTH }} {{ $sparkline::HEIGHT }}" preserveAspectRatio="none" role="img" aria-label="{{ $sparkline->description }}">
                         <path d="{{ $sparkline->area }}" class="fill-accent-soft" stroke="none" />

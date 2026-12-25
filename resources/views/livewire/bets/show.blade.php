@@ -85,6 +85,12 @@
                     @if ($selection['startsAt'] !== null)
                         <span class="text-[13px] text-muted">Starts {{ $selection['startsAt'] }}</span>
                     @endif
+                    @if ($selection['startsIn'] !== null)
+                        <span class="mt-1 flex items-center gap-1 self-start rounded-full bg-accent-soft py-1 pr-2.5 pl-2 text-xs font-semibold text-accent-soft-content">
+                            <flux:icon.clock variant="micro" />
+                            {{ $selection['startsIn'] }}
+                        </span>
+                    @endif
                 </div>
 
                 <span class="shrink-0 text-base font-semibold">{{ $selection['odds'] }}</span>

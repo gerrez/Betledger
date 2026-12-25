@@ -267,4 +267,48 @@ class BulkActionsTest extends TestCase
             ->has(Selection::factory()->state(['position' => 1, 'event_name' => $eventName, 'pick' => 'Home', ...$selection]), 'selections')
             ->create($bet);
     }
+
+    public function test_a_tag_typed_in_the_dialog_is_created_and_added(): void
+    {
+        $bet = $this->bet('Arsenal v Chelsea');
+        $otherTag = Tag::factory()->create(['name' => 'Weekend']);
+        $this->actingAs($this->user);
+
+        $list = Livewire::test(Index::class)
+            ->call('startSelecting')
+            ->set('selected', [(string) $bet->id])
+            ->set('bulkNewTag', '  Weekend ')
+            ->call('addTagToSelected')
+            ->assertHasNoErrors()
+            ->assertSet('bulkNewTag', '')
+            ->assertSee('Tag Weekend added to 1 bet.');
+
+        // The user's own tag, not the other user's of the same name.
+        $own = $this->user->tags()->sole();
+        $this->assertSame('Weekend', $own->name);
+        $this->assertSame([$own->id], $bet->tags()->pluck('tags.id')->all());
+        $this->assertFalse($otherTag->bets()->exists());
+
+        // A name the user already has, in any case, is that tag.
+        $list->call('startSelecting')
+            ->set('selected', [(string) $this->bet('Everton v Leeds')->id])
+            ->set('bulkNewTag', 'WEEKEND')
+            ->call('addTagToSelected')
+            ->assertSee('Tag Weekend added to 1 bet.');
+
+        $this->assertSame(1, $this->user->tags()->count());
+        $this->assertSame(2, $own->bets()->count());
+    }
+
+    public function test_no_tag_is_created_without_a_bet_of_the_users_own_to_put_it_on(): void
+    {
+        $this->actingAs($this->user);
+
+        Livewire::test(Index::class)
+            ->call('startSelecting')
+            ->set('bulkNewTag', 'Weekend')
+            ->call('addTagToSelected');
+
+        $this->assertSame(0, $this->user->tags()->count());
+    }
 }

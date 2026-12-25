@@ -4,6 +4,7 @@ namespace App\Livewire\Statistics;
 
 use App\Domain\BetStatus;
 use App\Domain\BetType;
+use App\Domain\DateFormat;
 use App\Domain\Navigation\ReturnTo;
 use App\Domain\Statistics\Dimension;
 use App\Domain\Statistics\StatisticsFilter;
@@ -314,13 +315,12 @@ trait FiltersStatistics
 
     private function date(string $value): ?CarbonImmutable
     {
-        if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $value) !== 1) {
+        // Only a real date in ISO form, as DateFormat reads one, is a limit.
+        if (DateFormat::YearMonthDay->parse($value) !== $value) {
             return null;
         }
 
-        $date = CarbonImmutable::createFromFormat('!Y-m-d', $value);
-
-        return $date instanceof CarbonImmutable && $date->toDateString() === $value ? $date : null;
+        return CarbonImmutable::createFromFormat('!Y-m-d', $value);
     }
 
     private function entryId(string $value): ?int

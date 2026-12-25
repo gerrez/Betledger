@@ -137,3 +137,17 @@ textarea:focus[data-flux-control] {
 /* \[:where(&)\]:size-4 {
     @apply size-4;
 } */
+
+/* Flux dims the page behind a modal by 10 %, which barely shows on a phone. */
+[data-flux-modal] > dialog::backdrop {
+    background-color: rgb(0 0 0 / 0.4);
+}
+
+.dark [data-flux-modal] > dialog::backdrop {
+    background-color: rgb(0 0 0 / 0.65);
+}
+
+/* The × of a modal or sheet: 44 px wide as well as tall on phones. */
+[data-flux-modal] [data-flux-button][aria-label="Close modal"] {
+    @apply max-lg:min-w-11;
+}

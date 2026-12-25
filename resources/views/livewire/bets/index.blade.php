@@ -1,4 +1,4 @@
-<div class="max-w-2xl">
+<div class="mx-auto max-w-2xl lg:mx-0">
     <x-page-heading title="Bets" />
 
     @if ($reportUrl !== null)
@@ -30,7 +30,7 @@
                         enterkeyhint="search"
                         wire:model.live.debounce.300ms="search"
                         icon="magnifying-glass"
-                        placeholder="Search events, picks, teams, notes"
+                        placeholder="Search bets"
                         aria-label="Search bets"
                         maxlength="{{ $this::MAX_SEARCH_LENGTH }}"
                         autocomplete="off"
@@ -106,7 +106,7 @@
             @endif
 
             @if ($selecting && $cards->isNotEmpty())
-                <section aria-label="Selected bets" class="sticky top-2 z-10 flex flex-col gap-3 rounded-[18px] border border-line bg-surface p-3 shadow-sm">
+                <section aria-label="Selected bets" class="sticky top-0 z-10 flex flex-col gap-3 rounded-[18px] border border-line bg-surface p-3 shadow-md">
                     <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
                         <span class="grow text-sm font-semibold" aria-live="polite">{{ $hasSelection ? "{$selectedCount} selected" : 'Tick the bets to change' }}</span>
 
@@ -292,7 +292,10 @@
                     </article>
                 @endforeach
 
-                <flux:pagination :paginator="$bets" scroll-to />
+                {{-- One page needs no "Showing 1 to 3 of 3": the count is above the list. --}}
+                @if ($bets->hasPages())
+                    <flux:pagination :paginator="$bets" scroll-to />
+                @endif
             @endif
         </div>
 
@@ -375,17 +378,7 @@
                     </x-select>
                 @endif
 
-                <div class="flex gap-2">
-                    @if ($chips !== [])
-                        <flux:button wire:click="clearFilters">Clear filters</flux:button>
-                    @endif
-
-                    <flux:spacer />
-
-                    <flux:modal.close>
-                        <flux:button variant="primary">Show {{ $matchCount }}</flux:button>
-                    </flux:modal.close>
-                </div>
+                <x-filters-footer :has-filters="$chips !== []" :match-count="$matchCount" />
             </div>
         </flux:modal>
 
@@ -393,31 +386,36 @@
             <div class="flex flex-col gap-5">
                 <flux:heading size="lg">Tag {{ $selectedCount }}</flux:heading>
 
-                @if ($tags->isEmpty())
-                    <flux:text>You have no tags yet. Add them under Lists, or on a bet.</flux:text>
-
-                    <div class="flex justify-end">
-                        <flux:modal.close>
-                            <flux:button variant="filled">Close</flux:button>
-                        </flux:modal.close>
-                    </div>
-                @else
+                @if ($tags->isNotEmpty())
                     <x-select wire:model="bulkTag" label="Tag to add or remove">
                         <x-select.option value="">Choose a tag</x-select.option>
                         @foreach ($tags as $option)
                             <x-select.option value="{{ $option->id }}" wire:key="bulk-tag-{{ $option->id }}">{{ $option->name }}</x-select.option>
                         @endforeach
                     </x-select>
-
-                    <div class="flex flex-wrap justify-end gap-2">
-                        <flux:modal.close>
-                            <flux:button variant="filled">Cancel</flux:button>
-                        </flux:modal.close>
-
-                        <flux:button wire:click="removeTagFromSelected">Remove from {{ $selectedCount }}</flux:button>
-                        <flux:button variant="primary" wire:click="addTagToSelected">Add to {{ $selectedCount }}</flux:button>
-                    </div>
                 @endif
+
+                <flux:input
+                    wire:model="bulkNewTag"
+                    wire:keydown.enter="addTagToSelected"
+                    :label="$tags->isEmpty() ? 'New tag' : 'Or a new tag'"
+                    :description="$tags->isEmpty() ? null : 'A name typed here is added instead of the tag above.'"
+                    maxlength="255"
+                    autocomplete="off"
+                />
+
+                {{-- Full width and the main button first on phones, so no button is left alone on a row. --}}
+                <div class="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+                    <flux:modal.close>
+                        <flux:button variant="filled" class="w-full sm:w-auto">Cancel</flux:button>
+                    </flux:modal.close>
+
+                    @if ($tags->isNotEmpty())
+                        <flux:button wire:click="removeTagFromSelected">Remove from {{ $selectedCount }}</flux:button>
+                    @endif
+
+                    <flux:button variant="primary" wire:click="addTagToSelected">Add to {{ $selectedCount }}</flux:button>
+                </div>
             </div>
         </flux:modal>
     @endif

@@ -15,7 +15,8 @@ use Carbon\CarbonImmutable;
  * axis with round steps, and dates under a few of the points. A point also has its label,
  * value and position, for the label shown on hover or tap and the table for screen readers,
  * and may have marks: what happened there, drawn as a triangle that points up or down, with
- * its amount in the label and in words in the table. The line goes through every point, but
+ * its amount in the label and in words in the table. It may also have notes, short lines of
+ * text in the label and in the table. The line goes through every point, but
  * of more than MAX_LABELLED only that many, evenly spread, have those. Coordinates are in a
  * WIDTH × HEIGHT view box the SVG stretches to fit.
  */
@@ -36,8 +37,8 @@ final readonly class LineChart
      * @param  string|null  $area  the SVG path of the area between the line and 0; null when 0 isn't on the axis
      * @param  list<array{value: string, y: string, isZero: bool}>  $ticks  the value axis, top to bottom
      * @param  list<array{label: string, left: string, isLast: bool, isMinor: bool}>  $dates  the date axis, left to right
-     * @param  array{0: string, 1: string, 2?: string}  $headings  of the table: what a point is, what its value is and, for a chart with marks, what those are
-     * @param  list<array{label: string, value: string, left: string, top: string, isRightHalf: bool, isNearTop: bool, marks: list<array{isUp: bool, amount: string, text: string}>}>  $points  those with a label, left to right, positions as a share of the chart's width and height
+     * @param  array{0: string, 1: string, 2?: string}  $headings  of the table: what a point is, what its value is and, for a chart with marks or notes, what those are
+     * @param  list<array{label: string, value: string, left: string, top: string, isRightHalf: bool, isNearTop: bool, marks: list<array{isUp: bool, amount: string, text: string}>, notes: list<string>}>  $points  those with a label, left to right, positions as a share of the chart's width and height
      */
     private function __construct(
         public string $caption,
@@ -51,7 +52,7 @@ final readonly class LineChart
     ) {}
 
     /**
-     * @param  non-empty-list<array{label: string, date: string, value: int, text: string, marks?: list<array{isUp: bool, amount: string, text: string}>}>  $points  label in full, date as under the chart, value in the axis's units (see ValueAxis) and as text
+     * @param  non-empty-list<array{label: string, date: string, value: int, text: string, marks?: list<array{isUp: bool, amount: string, text: string}>, notes?: list<string>}>  $points  label in full, date as under the chart, value in the axis's units (see ValueAxis) and as text
      * @param  array{0: string, 1: string, 2?: string}  $headings
      * @param  int|null  $start  the value before the first point; null when there was none, so the line starts at the first point
      * @param  bool  $isPercentage  whether the values are percentages instead of money
@@ -108,19 +109,23 @@ final readonly class LineChart
     }
 
     /**
-     * The points as a table: label, value and, for a chart with marks, what those say.
+     * The points as a table: label, value and, for a chart with marks or notes, what those say.
      *
      * @return list<list<string>>
      */
     public function tableRows(): array
     {
-        $hasMarks = isset($this->headings[2]);
+        $hasThird = isset($this->headings[2]);
 
-        return array_map(fn (array $point): array => [
-            $point['label'],
-            $point['value'],
-            ...($hasMarks ? [$point['marks'] === [] ? 'None' : implode(', ', array_column($point['marks'], 'text'))] : []),
-        ], $this->points);
+        return array_map(function (array $point) use ($hasThird): array {
+            $extra = [...array_column($point['marks'], 'text'), ...$point['notes']];
+
+            return [
+                $point['label'],
+                $point['value'],
+                ...($hasThird ? [$extra === [] ? 'None' : implode(', ', $extra)] : []),
+            ];
+        }, $this->points);
     }
 
     /**
@@ -158,8 +163,8 @@ final readonly class LineChart
      * The points that get a label, where they sit. A label in the right half opens to the
      * left of its point and one near the top opens below it, so labels stay inside the chart.
      *
-     * @param  non-empty-list<array{label: string, date: string, value: int, text: string, marks?: list<array{isUp: bool, amount: string, text: string}>}>  $points
-     * @return list<array{label: string, value: string, left: string, top: string, isRightHalf: bool, isNearTop: bool, marks: list<array{isUp: bool, amount: string, text: string}>}>
+     * @param  non-empty-list<array{label: string, date: string, value: int, text: string, marks?: list<array{isUp: bool, amount: string, text: string}>, notes?: list<string>}>  $points
+     * @return list<array{label: string, value: string, left: string, top: string, isRightHalf: bool, isNearTop: bool, marks: list<array{isUp: bool, amount: string, text: string}>, notes: list<string>}>
      */
     private static function placed(array $points, ValueAxis $axis): array
     {
@@ -179,6 +184,7 @@ final readonly class LineChart
                 'isRightHalf' => 2 * $number > $count,
                 'isNearTop' => $axis->isNearTop($point['value']),
                 'marks' => $point['marks'] ?? [],
+                'notes' => $point['notes'] ?? [],
             ];
         }
 

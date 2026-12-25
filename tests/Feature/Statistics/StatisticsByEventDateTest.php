@@ -65,8 +65,7 @@ class StatisticsByEventDateTest extends TestCase
 
         Livewire::test(Overview::class)
             ->assertSeeInOrder(['November 2026', 'October 2026'])
-            ->assertSee(['Profit this month', '1 bet settled · turnover €5.00'])
-            ->assertDontSee('+€10.00')
+            ->assertSeeInOrder(['Profit this month', '−€5.00', 'vs +€10.00 last month', '1 bet settled · turnover €5.00'])
             ->set('month', '2026-10')
             ->assertSee(['Profit in October 2026', '+€10.00', '1 bet settled · turnover €10.00']);
     }

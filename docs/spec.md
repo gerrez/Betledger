@@ -1176,6 +1176,29 @@ own, in English, under its field, and all of them show at once.
 - **New passwords** (reset password and Settings) show "At least 8 characters." under the
   field, and a mismatch shows under **Confirm password**.
 
+### Polish pass (8.13)
+
+- **Dates have a year from 2000 to 2099.** Any other year, in any date field or in a
+  `from`/`to` URL parameter, is not a date: a field says "Enter a real date, like …", and
+  a URL value is no limit. A mistyped year (0202 for 2026) would otherwise make the
+  profit chart draw every month since.
+- **Tablets (768 to 1023 px).** Every page keeps to a column of at most 720 px, centred,
+  and the tab bar's items stay together in the middle. From 640 px the items are spaced
+  evenly around the + button rather than across the whole width.
+- **Home.** The profit card opens Statistics for the month shown, and says what the month
+  before made ("vs +€20.00 last month", "vs … in August 2026") when it had settled bets.
+- **Profit chart label.** Besides the date and the running total it says what that period
+  alone made and how many bets it had.
+- **Bet page.** A selection whose event hasn't started says so ("Starts in 2 days",
+  "Starts tomorrow", "Starts in 3 hours"). Settling it early stays possible.
+- **Bets.** A copy's form says "Copy of …" under its title until it is saved. The bulk
+  tag dialog also takes a new tag's name (the tag with that name, ignoring case, if there
+  is one).
+- **Lists** can add tipsters and tags. **Bankroll** shows one row per account (name,
+  balance, profit) that opens to its figures, buttons and transactions. The **import
+  preview** adds up the stake (free bets left out) and profit of what it will save, per
+  currency.
+
 ### Remembered filters (8.14)
 
 The bets list, Statistics and Charts remember the state they were last left in
@@ -1424,7 +1447,7 @@ the user still confirms both on the card.
   recently settled, newest, oldest placed; All — newest, oldest placed. Changing tab
   goes back to that tab's default order. 20 bets per page. A card shows the event's start
   for a single (or "placed …" when it has none) and "placed …" for an accumulator, in
-  the user's time zone, comparing local days (6.2) ("today 18:30", "Sat 11:05" within six days either way, else
+  the user's time zone, comparing local days (6.2) ("today 18:30", "Sat 11:05" for the next six days (8.13), else
   "14 Oct 18:30"). Total odds show all four stored decimals ("@ 5.4054"), not the
   mockup's rounded "5.41". A settled card leads with its profit and a result chip (8.7, see "Settled cards and list
   totals (8.7)"); the banner with payout, profit and Undo shows only right after settling. A card opens the bet
@@ -1442,8 +1465,7 @@ the user still confirms both on the card.
 - **Inline settling (assumed in 2.10).** Open bets in the bets list (Open and All tabs)
   have result buttons for one pending selection at a time: a single's ("How did it
   go?"), or an accumulator's pending selection that starts soonest (those without a
-  start time last, then in entry order), "Settle the next selection, …" or "Settle the
-  last selection, …". Settled bets have no buttons, not even an accumulator lost by one
+  start time last, then in entry order), "How did <pick> go?" (8.13). Settled bets have no buttons, not even an accumulator lost by one
   leg with others still pending; their remaining results are set on the bet detail page
   (2.11). The latest result set on each card can be undone: a settled bet's banner has
   Undo ("Settled: Won" for a single, "Final leg won · bet settled" or "Leg lost · bet
@@ -2362,3 +2384,12 @@ the user still confirms both on the card.
   user can see twice); only singles, as an accumulator has no one event name. Two orders
   that look like the same bet are both listed. A match is worked out again when the import
   is confirmed, so an order that became a possible duplicate since the preview is left out.
+- **Polish pass (assumed in 8.13).** See "Polish pass (8.13)".
+  - *The years a date can have.* 2000 to 2099, for every typed date and date URL value.
+    Nothing older than the app's use is expected, and a narrower range catches more typos.
+    The API and the CSV imports still accept any year.
+  - *The month's link on Home* opens Statistics with that range only, so it replaces the
+    filters Statistics remembered (8.14: a link with parameters wins).
+  - *The month before* is compared whole, also while the current month is under way.
+  - *Not done:* the import preview keeps Sportmarket's "AGAINST Under …" wording (the
+    pick is saved as written).

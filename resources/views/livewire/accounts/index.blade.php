@@ -28,8 +28,8 @@
 
                     <ul class="divide-y divide-line overflow-hidden rounded-[20px] border border-line bg-surface">
                         @foreach ($group['items'] as $account)
-                            <li wire:key="account-{{ $account->id }}" class="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-4">
-                                <div class="min-w-0 flex-1">
+                            <li wire:key="account-{{ $account->id }}" class="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:gap-4">
+                                <div class="min-w-0 sm:flex-1">
                                     <div class="flex flex-wrap items-center gap-2 text-[15px] font-medium">
                                         <span class="truncate @if (! $account->is_active) text-muted @endif">{{ $account->name }}</span>
 
@@ -59,9 +59,9 @@
                                     <flux:button size="sm" wire:click="edit({{ $account->id }})">Edit</flux:button>
 
                                     @if ($account->is_active)
-                                        <flux:button size="sm" variant="ghost" wire:click="deactivate({{ $account->id }})">Deactivate</flux:button>
+                                        <flux:button size="sm" wire:click="deactivate({{ $account->id }})">Deactivate</flux:button>
                                     @else
-                                        <flux:button size="sm" variant="ghost" wire:click="reactivate({{ $account->id }})">Reactivate</flux:button>
+                                        <flux:button size="sm" wire:click="reactivate({{ $account->id }})">Reactivate</flux:button>
                                     @endif
                                 </div>
                             </li>

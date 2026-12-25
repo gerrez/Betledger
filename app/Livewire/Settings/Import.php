@@ -12,6 +12,7 @@ use App\Domain\Import\BetLedger\ImportedBet as BetLedgerBet;
 use App\Domain\Import\BetLedger\ImportedEntry;
 use App\Domain\Import\BetLedger\InvalidBetsFile;
 use App\Domain\Import\BetLedger\RecordBets;
+use App\Domain\Import\ImportTotals;
 use App\Domain\Import\Sportmarket\ImportedBet as SportmarketBet;
 use App\Domain\Import\Sportmarket\ImportedOrder;
 use App\Domain\Import\Sportmarket\InvalidOrdersFile;
@@ -20,6 +21,7 @@ use App\Domain\Import\Sportmarket\PossibleDuplicates;
 use App\Domain\Import\Sportmarket\RecordOrders;
 use App\Domain\Import\Sportmarket\SportmarketImport;
 use App\Domain\LocalTime;
+use App\Domain\Money;
 use App\Domain\Odds;
 use App\Livewire\Bets\Feedback;
 use App\Livewire\Concerns\RechecksInvalidFields;
@@ -45,7 +47,7 @@ use Livewire\WithFileUploads;
  * @phpstan-type PreviewBet array{event: string, pick: string, placed: string, stake: Amount, isFreeBet: bool, result: string, profit: Amount|null, payoutNote: string|null, warning: string|null}
  * @phpstan-type PreviewItem array{key: string, title: string, reason: string}
  * @phpstan-type PreviewDuplicate array{key: string, order: PreviewBet, url: string, existing: string}
- * @phpstan-type Preview array{summary: string, bets: list<PreviewBet>, duplicates: list<PreviewDuplicate>, importCount: int, errors: list<PreviewItem>, skipped: list<PreviewItem>}
+ * @phpstan-type Preview array{summary: string, totals: string|null, bets: list<PreviewBet>, duplicates: list<PreviewDuplicate>, importCount: int, errors: list<PreviewItem>, skipped: list<PreviewItem>}
  */
 #[Title('Import')]
 class Import extends Component
@@ -328,6 +330,7 @@ class Import extends Component
         $bets = [];
         $duplicates = [];
         $ticked = 0;
+        $toImport = [];
 
         foreach ($orders as $order) {
             if ($order->bet === null) {
@@ -336,6 +339,15 @@ class Import extends Component
 
             $row = $this->sportmarketRow($order->bet, $bookmaker->currency, $localTime);
             $match = $existing[$order->orderId] ?? null;
+
+            if ($match === null || $this->isTicked($order->orderId)) {
+                $toImport[] = [
+                    'currency' => $bookmaker->currency,
+                    'stake' => $order->bet->stake,
+                    'isFreeBet' => false,
+                    'profit' => $order->bet->payout - $order->bet->stake,
+                ];
+            }
 
             if ($match === null) {
                 $bets[] = $row;
@@ -361,6 +373,7 @@ class Import extends Component
 
         return [
             'summary' => $this->summary(count($orders), 'order', 'orders', count($bets), count($skipped), count($errors), count($duplicates)),
+            'totals' => $this->totals($toImport),
             'bets' => $bets,
             'duplicates' => $duplicates,
             'importCount' => count($bets) + $ticked,
@@ -386,12 +399,47 @@ class Import extends Component
 
         return [
             'summary' => $this->summary(count($entries), 'bet', 'bets', count($bets), count($skipped), count($errors)),
-            'bets' => array_map(fn (BetLedgerBet $bet): array => $this->betLedgerRow($bet, $localTime), $bets),
+            'totals' => $this->totals(array_map(fn (BetLedgerBet $bet): array => [
+                'currency' => $bet->currency,
+                'stake' => $bet->data->stake,
+                'isFreeBet' => $bet->data->isFreeBet,
+                'profit' => $bet->profit,
+            ], $bets)),            'bets' => array_map(fn (BetLedgerBet $bet): array => $this->betLedgerRow($bet, $localTime), $bets),
             'duplicates' => [],
             'importCount' => count($bets),
             'errors' => $errors,
             'skipped' => $skipped,
         ];
+    }
+
+    /**
+     * "5 bets · stake €1,448.56 · profit −€234.48", for the bets Import will save (ticked
+     * duplicates included); with more than one currency, each has its own amount. Null
+     * without any.
+     *
+     * @param  list<array{currency: Currency, stake: int, isFreeBet: bool, profit: int|null}>  $bets
+     */
+    private function totals(array $bets): ?string
+    {
+        if ($bets === []) {
+            return null;
+        }
+
+        $totals = ImportTotals::perCurrency($bets);
+        $stakes = array_map(fn (ImportTotals $total): string => Money::format($total->stake, $total->currency), $totals);
+        $profits = [];
+
+        foreach ($totals as $total) {
+            if ($total->profit !== null) {
+                $profits[] = Money::format($total->profit, $total->currency, signed: true);
+            }
+        }
+
+        return implode(' · ', array_filter([
+            Feedback::betCount(count($bets)),
+            'stake '.implode(', ', $stakes),
+            $profits === [] ? null : 'profit '.implode(', ', $profits),
+        ]));
     }
 
     /**

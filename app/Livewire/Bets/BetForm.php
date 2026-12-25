@@ -99,6 +99,14 @@ abstract class BetForm extends Component
     abstract protected function editedBet(): ?Bet;
 
     /**
+     * The title of the bet a new one was copied from (see Create), for under the heading.
+     */
+    protected function copiedBetTitle(): ?string
+    {
+        return null;
+    }
+
+    /**
      * Where the close button goes: Home for a new bet, the bet for an edit.
      */
     protected function closeUrl(): string
@@ -317,6 +325,7 @@ abstract class BetForm extends Component
             'bookmaker' => $bookmaker,
             'baseCurrency' => $user->base_currency,
             'dateFormat' => $user->date_format,
+            'copyOf' => $this->copiedBetTitle(),
             'isBaseCurrency' => $bookmaker?->currency === $user->base_currency,
             'stakeInBaseCurrency' => $this->stakeInBaseCurrency($bookmaker),
             'isAccumulator' => count($this->selections) > 1,

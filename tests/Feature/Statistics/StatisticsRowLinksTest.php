@@ -4,6 +4,7 @@ namespace Tests\Feature\Statistics;
 
 use App\Domain\Settlement\SelectionResult;
 use App\Domain\Statistics\Dimension;
+use App\Livewire\Bets\Feedback;
 use App\Livewire\Bets\Index as BetsIndex;
 use App\Livewire\Statistics\Index;
 use App\Models\Bet;
@@ -74,6 +75,34 @@ class StatisticsRowLinksTest extends TestCase
         $this->assertGreaterThan(1, count($rows));
         $this->assertSame($dimension->hasNone(), in_array(true, array_column($rows, 'isNone'), true), 'The data has a "none" row where the dimension can have one.');
         $this->assertLinksShowTheRowsBets($rows);
+    }
+
+    /**
+     * Picks that a URL, Livewire's reading of it or the database could change on the way.
+     */
+    public function test_each_pick_exactly_as_written_links_to_a_list_of_its_settled_bets(): void
+    {
+        $bookmaker = Bookmaker::factory()->for($this->user)->create();
+        $picks = ['Home', 'home', ' Home ', 'Over 2.5', 'Over 2,5', '2.5', '2.50', '1e3', 'true', 'null', 'none', '"Draw"', 'Draw', '[1]', 'A & B + 50% #1', 'Ærø −0.25', "\u{A0}Away", str_repeat('Long ', 51)];
+        Selection::query()->update(['pick' => 'Home']);
+
+        foreach ($picks as $pick) {
+            $this->single($bookmaker, '2.00', ['sport_id' => $this->football->id, 'pick' => $pick], [], SelectionResult::Won);
+        }
+
+        $this->actingAs($this->user);
+        $rows = Livewire::test(Index::class)->set('dimension', 'pick')->viewData('breakdown');
+        $expected = array_values(array_diff($picks, [' Home ', str_repeat('Long ', 51)]));
+
+        $this->assertEqualsCanonicalizing([...$expected, rtrim(str_repeat('Long ', 51))], array_column($rows, 'label'));
+        $this->assertSame(7 + 2, collect($rows)->firstWhere('label', 'Home')['totals']->settledBets);
+        $this->assertLinksShowTheRowsBets($rows);
+
+        foreach ($rows as $row) {
+            $this->get((string) $row['href'])
+                ->assertOk()
+                ->assertSee(["Remove filter Pick: {$row['label']}", Feedback::betCount($row['totals']->settledBets)]);
+        }
     }
 
     public function test_each_month_links_to_a_list_of_its_settled_bets(): void
@@ -233,8 +262,8 @@ class StatisticsRowLinksTest extends TestCase
         $matchOdds = Market::factory()->for($this->user)->create(['name' => 'Match odds']);
         $value = Tag::factory()->for($this->user)->create(['name' => 'Value']);
         $live = Tag::factory()->for($this->user)->create(['name' => 'Live']);
-        $football = ['sport_id' => $this->football->id, 'competition_id' => $premierLeague->id, 'market_id' => $matchOdds->id];
-        $tennis = ['sport_id' => $this->tennis->id];
+        $football = ['sport_id' => $this->football->id, 'competition_id' => $premierLeague->id, 'market_id' => $matchOdds->id, 'pick' => 'Home'];
+        $tennis = ['sport_id' => $this->tennis->id, 'pick' => 'Away'];
 
         $single = $this->single($unibet, '1.50', $football, ['tipster_id' => $this->tipster->id], SelectionResult::Won);
         $single->selections[0]->teams()->attach([$arsenal->id, $chelsea->id]);

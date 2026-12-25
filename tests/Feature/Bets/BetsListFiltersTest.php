@@ -318,6 +318,31 @@ class BetsListFiltersTest extends TestCase
             ->assertDontSee('Total odds');
     }
 
+    public function test_the_pick_filter_matches_a_selections_pick_exactly(): void
+    {
+        $this->bet('Home bet', ['odds' => '2.00'])->selections()->create(['user_id' => $this->user->id, 'sport_id' => Sport::factory()->for($this->user)->create()->id, 'position' => 2, 'event_name' => 'Second leg', 'pick' => ' Over 2.5 ', 'odds' => '1.50']);
+        $this->bet('Lowercase bet', ['pick' => 'home']);
+        $this->bet('Longer bet', ['pick' => 'Home or draw']);
+        Bet::factory()->for(User::factory())->has(Selection::factory()->state(['position' => 1, 'event_name' => 'Their bet', 'pick' => 'Home']), 'selections')->create();
+        $this->actingAs($this->user);
+
+        foreach (['Home' => 'Home bet', 'home' => 'Lowercase bet', 'Over 2.5' => 'Home bet', ' Home ' => 'Home bet'] as $pick => $match) {
+            Livewire::test(Index::class)
+                ->set('pick', $pick)
+                ->assertSee(["Remove filter Pick: {$pick}", $match, 'Open · 1', 'Filters · 1'])
+                ->assertDontSee([...array_diff(['Home bet', 'Lowercase bet', 'Longer bet'], [$match]), 'Their bet'])
+                ->call('removeFilter', 'pick')
+                ->assertSet('pick', '')
+                ->assertSee('Open · 3');
+        }
+
+        foreach (['HOME', 'Hom', 'H%', 'none', 'Over 2,5'] as $pick) {
+            Livewire::test(Index::class)->set('pick', $pick)->assertSee('No open bets match these filters');
+        }
+
+        $this->get('/bets?pick[]=Home')->assertOk()->assertSee('Open · 3');
+    }
+
     public function test_the_no_closing_odds_filter_lists_bets_with_a_selection_still_missing_them(): void
     {
         $this->bet('Without closing odds');

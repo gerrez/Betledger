@@ -797,7 +797,7 @@ screenshots at 375, 768 and 1280 px in the PR.
 
 Asked for by the owner in December 2026.
 
-- [ ] **9.1 Breakdown by pick.** In the statistics breakdown you can't see how picks
+- [x] **9.1 Breakdown by pick.** In the statistics breakdown you can't see how picks
       like "Home", "Away" or "Over 2.5" do across all bets.
       - A `Pick` dimension under "More". One row per pick **exactly as written**
         (only leading and trailing spaces ignored): "Home" and "home", or "Over 2,5"

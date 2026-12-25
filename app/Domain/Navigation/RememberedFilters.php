@@ -27,10 +27,10 @@ final class RememberedFilters
     private const NONE = 'none';
 
     /**
-     * The longest value kept, in characters: the bets list's search (Bets\Index::MAX_SEARCH_LENGTH).
+     * The longest value kept, in characters: a pick (`selections.pick`), the longest filter.
      * A longer one can only come from an edited URL and is not remembered.
      */
-    private const MAX_VALUE_LENGTH = 100;
+    private const MAX_VALUE_LENGTH = 255;
 
     public function __construct(private readonly Session $session) {}
 

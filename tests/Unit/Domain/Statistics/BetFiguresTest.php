@@ -105,6 +105,21 @@ class BetFiguresTest extends TestCase
         $this->assertEquals([new Group('accumulator', 'Accumulators')], $bet->groupsIn(Dimension::BetType));
     }
 
+    public function test_picks_group_by_their_exact_text_ignoring_only_outer_spaces(): void
+    {
+        $picks = fn (string ...$picks): array => array_map(
+            fn (Group $group): int|string|null => $group->key,
+            $this->bet(groups: [Dimension::Pick->value => array_map(Group::pick(...), array_values($picks))])->groupsIn(Dimension::Pick),
+        );
+
+        $this->assertSame(['Home', 'home'], $picks('Home', 'home'));
+        $this->assertSame(['Over 2,5', 'Over 2.5', 'Over  2.5'], $picks('Over 2,5', 'Over 2.5', 'Over  2.5'));
+        $this->assertSame(['2.5', '2.50'], $picks('2.5', '2.50'), 'Picks are text, not numbers.');
+        $this->assertSame(['Home'], $picks('Home', ' Home', 'Home  '), 'An accumulator counts once under a pick several selections have.');
+        $this->assertSame(['Arsenal', 'Home', 'none'], $picks('Arsenal', 'Home', 'none'));
+        $this->assertEquals(new Group('Over 2.5', 'Over 2.5'), Group::pick(' Over 2.5 '));
+    }
+
     /**
      * @param  list<string|null>  $closingOdds
      * @param  array<value-of<Dimension>, list<Group>>  $groups

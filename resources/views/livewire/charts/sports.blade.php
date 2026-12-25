@@ -23,9 +23,9 @@
         <div class="relative flex flex-row-reverse overflow-x-auto pb-1">
             <table
                 class="shrink-0 table-fixed border-collapse text-[13px] [--sport:6rem] sm:[--sport:8rem]"
+                aria-label="{{ $heatmap->showsRoi ? 'ROI' : 'Profit' }} by sport and month"
                 style="--column: max({{ $heatmap->longestText }}ch + 0.75rem, (100cqw - var(--sport)) / {{ min(count($heatmap->months), 12) }}); width: calc(var(--sport) + {{ count($heatmap->months) }} * var(--column))"
             >
-                <caption class="sr-only">{{ $heatmap->showsRoi ? 'ROI' : 'Profit' }} by sport and month</caption>
                 <colgroup>
                     <col style="width: var(--sport)">
                     <col span="{{ count($heatmap->months) }}" style="width: var(--column)">

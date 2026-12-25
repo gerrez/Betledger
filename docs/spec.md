@@ -2121,3 +2121,12 @@ the user still confirms both on the card.
 - **Editable settlement date (6.18, answered by the owner, December 2026).** Build it;
   "now" stays the default; date and time; on the edit form and when settling; partial
   cash-out dates are not editable. Covering a full cash out is an assumption.
+- **Charts (9.3–9.7, answered by the owner, December 2026).** The owner confirmed the five
+  tasks proposed in `docs/research/charts-2026-12.md` and said yes to the suggested answer
+  to each of its four questions:
+  - *No break-even line* on the rolling strike rate chart; ROI is the default view.
+  - *Keep both* the losing-run lengths and the profit per bet distribution.
+  - *Bankroll history at today's exchange rates,* because old rates aren't stored; the
+    page says so.
+  - *A separate "Charts" item* in the desktop sidebar; phones reach the page from
+    Statistics.

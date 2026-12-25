@@ -124,7 +124,7 @@ editable. The **type** can't be changed once the account has bets, deleted ones 
 | `probability` | decimal(5,2), nullable | the user's estimate of the chance the bet wins, as a percentage (`55.50` = 55.5 %), above 0 and at most 100 |
 | `bet_value` | decimal(11,2), nullable | the bet's value as a percentage; `total_odds × probability` when there is a probability, else as entered (see "Probability and bet value") |
 | `status` | enum `open`, `settled` | |
-| `settled_at` | datetime, nullable | when the bet was settled: now when it becomes settled, or an earlier date and time given then, and changeable while it is settled (6.18, see "Settlement date (6.18)"). Never before `placed_at` or in the future when typed. Drives the "Recently settled" sort and is shown on the bet page and in the CSV export and API. Statistics only use it for a fully cashed-out bet (`event_at`), and the Bankroll page shows all-time balances only |
+| `settled_at` | datetime, nullable | when the bet was settled: now when it becomes settled, or an earlier date and time given then, and changeable while it is settled (6.18, see "Settlement date (6.18)"). Never before `placed_at` or in the future when typed. Drives the "Recently settled" sort and is shown on the bet page and in the CSV export and API. Statistics only use it for a fully cashed-out bet (`event_at`), and the bankroll chart when it is earlier than the event date (see "Charts") |
 | `payout` | bigint, nullable | minor units, set on settlement |
 | `payout_is_manual` | bool | true when the user replaced the calculated payout with the amount actually paid |
 | `profit` | bigint, nullable | `payout − stake` (free bets: `payout`) |
@@ -457,7 +457,7 @@ the list's `from`/`to`; weekdays are not linked (the list has no weekday filter)
 ## Charts
 
 The Charts page (`/charts`, 9.3) shows the settled bets as charts, under the question each
-answers. It has Statistics' date range and filters, but opens on **All time**, and it
+answers, and last the bankroll balance, which has rules of its own. It has Statistics' date range and filters, but opens on **All time**, and it
 remembers its own (see Remembered filters). Figures are in the base currency, a bet counts
 on its event date in the user's time zone, and free bets follow the toggle, all as on
 Statistics. Desktop has it in the sidebar; below 1024 px Statistics links to it, the page
@@ -552,6 +552,37 @@ column or point shows its figures, and a visually hidden table has them for scre
    - Bets that made exactly 0 (void, break-even and lost free bets) have a grey bar of
      their own. Losing bets are red, left of it, and winning ones green, right of it.
    - Pointing at or tapping a bar shows how many bets it has and what they made together.
+
+**Money**
+
+7. **Bankroll balance over time** (9.7), full width: a line of the total balance in the base
+   currency at the end of each day, week or month (`App\Domain\Bankroll\BalanceHistoryCalculator`).
+   The period follows from the range, as for profit over time.
+   - **It follows the Bankroll page's total balance** (see "Bankroll"), so a range that ends
+     today ends on that total. Each account is added up in its own currency and converted
+     once at its **current** rate; an account with bets in another currency than its own is
+     added up in the base currency with the bets' own rates. The past is therefore valued at
+     today's exchange rates, which the card says: it moves when a rate changes and can
+     differ from Statistics (owner, December 2026).
+   - Accounts left out of the total are left out with their bets, for all of history. A
+     transfer to or from one moves the line, and the card says so when there is one.
+   - **Dates**, as days in the user's time zone. Deposits, withdrawals and transfers count on
+     their date. A bet's stake leaves on the day it was placed. Its money comes back on the
+     earlier of its event date and its settlement date, and a partial cash out's amount on
+     the day it was cashed out, but never before the stake left. A free bet takes no stake
+     and adds only what it returns.
+   - What is dated after today counts today, as the Bankroll page counts it already.
+   - The date range only sets what is shown: the line starts at the left edge from the true
+     balance before the range, which also shows as text. It doesn't start before the first
+     day money moved, nor go beyond today. **The other filters don't apply**, so the card
+     also shows when no settled bets match them.
+   - A period with deposits has a triangle pointing up below the line, and one with
+     withdrawals a triangle pointing down above it. The label at the point and the table for
+     screen readers have the amounts, at today's rates.
+   - The axis fits the balances instead of always including 0, so that a small change of a
+     large bankroll shows. When it leaves 0 out, the card says so and the area under the line
+     isn't filled. The other charts always include 0.
+   - Without any money by the end of the range, the card links to the Bankroll page.
 
 ## Bankroll
 
@@ -1627,7 +1658,7 @@ the user still confirms both on the card.
     leg's start (confirmed). Built as `bets.event_at` (see the bets table): a bet without
     start times counts on its placed date; open bets are still filtered by placed date;
     the "Recently settled" sort keeps the settlement date (the Bankroll page shows
-    all-time balances only, so no date moves it); the API and the CSV export are
+    all-time balances only, so no date moves it; its chart is under "Charts"); the API and the CSV export are
     unchanged. Assumed in 6.1: an imported Sportmarket bet keeps its
     game date as its event date when it is edited, un-settled or settled again, because
     the export has no start time and `settled_at` changes when it is settled again (or
@@ -2316,6 +2347,15 @@ the user still confirms both on the card.
   strike rate minus 1; one far-off win widens the bands instead of going into an "and more"
   bar, which would hide the big win the card is about; a lost free bet counts with the void
   bets, as it made exactly 0.
+- **Bankroll balance over time (assumed in 9.7).** See "Charts". Assumed: anything dated
+  after today counts today, the simplest rule that keeps the last point equal to the Bankroll
+  page; the line starts on the first day money moved, also when the range starts earlier;
+  points are days, weeks or months as on the other charts, so a deposit and a withdrawal in
+  the same month have both marks on one point; only deposits and withdrawals are marked, not
+  transfers to or from an account left out of the total; a bet without a start time gets its
+  money back on the day it was placed, as that is its event date, even when part of it was
+  cashed out later; an account without any bets sees "No charts yet" instead of this
+  chart, also when it has deposits, as the page has no date range to choose until then.
 - **Possible duplicates in the Sportmarket import (assumed in 6.10).** See "Bets already
   entered by hand (6.10)" under Import from Sportmarket. Assumed: open and settled bets
   count, a bet in Settings → Deleted bets doesn't (importing the order adds nothing the

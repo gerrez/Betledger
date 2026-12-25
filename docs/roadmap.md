@@ -944,7 +944,7 @@ For all of them:
         break-even bets as their own bar. It says nothing about losing runs (it ignores
         order), so don't present it as if it did (the owner keeps it, December 2026).
       - Tests: the window, free bets, too few bets, bin edges, isolation.
-- [ ] **9.7 Bankroll balance over time.** How much money did I have? A balance history
+- [x] **9.7 Bankroll balance over time.** How much money did I have? A balance history
       class in `app/Domain/Bankroll` (`BankrollQuery` sums all time, so it needs the same
       rows by date), drawn as a line with deposits and withdrawals marked.
       - **Date a bet counts on.** The stake leaves on the day it was placed. The money

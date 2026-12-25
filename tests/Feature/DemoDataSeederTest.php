@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Domain\AccountType;
+use App\Domain\Bankroll\BalancePoint;
 use App\Domain\Bankroll\BankrollQuery;
 use App\Domain\BetStatus;
 use App\Domain\BetType;
@@ -76,6 +77,13 @@ class DemoDataSeederTest extends TestCase
         $this->assertFalse($rows['Value strategy']->countsInTotal);
         $this->assertSame(5000, $rows['Value strategy']->figures->balance);
         $this->assertSame(15000, $rows['Sportmarket']->figures->openStake);
+
+        // Enough to see on the Charts page: over a year of balances, with marks (9.7).
+        $points = app(BankrollQuery::class)->balanceHistory($demo)->points ?? [];
+        $this->assertGreaterThan(12, count($points));
+        $this->assertSame($bankroll->total->balance, $points[count($points) - 1]->balance);
+        $this->assertGreaterThan(2, count(array_filter($points, fn (BalancePoint $point): bool => $point->deposits > 0)));
+        $this->assertGreaterThan(0, count(array_filter($points, fn (BalancePoint $point): bool => $point->withdrawals > 0)));
 
         $other = User::query()->where('email', DemoDataSeeder::OTHER_EMAIL)->sole();
         $this->assertSame('UTC', $other->timezone);

@@ -2,13 +2,17 @@
 
 namespace App\Domain\Bankroll;
 
+use App\Domain\Settlement\CashedOut;
 use App\Domain\Settlement\Leg;
 use App\Domain\Settlement\SettlementCalculator;
 use App\Domain\TransactionType;
 use App\Models\Bet;
 use App\Models\Bookmaker;
+use App\Models\PartialCashOut;
 use App\Models\Selection;
 use App\Models\User;
+use Carbon\CarbonImmutable;
+use Illuminate\Support\Carbon;
 
 /**
  * Load a user's bankroll: their accounts (active first, then by name), the sums of
@@ -20,11 +24,73 @@ final class BankrollQuery
     public function __construct(
         private BankrollCalculator $calculator,
         private SettlementCalculator $settlement,
+        private BalanceHistoryCalculator $history,
     ) {}
 
     public function bankroll(User $user): Bankroll
     {
         return $this->calculator->calculate($this->accounts($user), $this->bets($user), $user->base_currency);
+    }
+
+    /**
+     * The total balance over time between two days (null: no limit), from the same accounts,
+     * transactions, transfers and bets as bankroll(), but by date.
+     */
+    public function balanceHistory(User $user, ?CarbonImmutable $from = null, ?CarbonImmutable $to = null): ?BalanceHistory
+    {
+        $accounts = array_values($user->bookmakers()->get()->map(fn (Bookmaker $bookmaker): BookmakerAccount => $this->account($bookmaker))->all());
+
+        return $this->history->history($accounts, $this->movements($user), $this->datedBets($user), $user->localTime()->today(), $from, $to);
+    }
+
+    /**
+     * @return list<Movement>
+     */
+    private function movements(User $user): array
+    {
+        $movements = [];
+
+        foreach ($user->bankrollTransactions()->get(['bookmaker_id', 'type', 'amount', 'occurred_on']) as $transaction) {
+            $type = $transaction->type === TransactionType::Deposit ? MovementType::Deposit : MovementType::Withdrawal;
+            $movements[] = new Movement($transaction->bookmaker_id, $type, $transaction->occurred_on->toDateString(), $transaction->amount);
+        }
+
+        foreach ($user->bankrollTransfers()->get(['from_bookmaker_id', 'to_bookmaker_id', 'amount_out', 'amount_in', 'occurred_on']) as $transfer) {
+            $day = $transfer->occurred_on->toDateString();
+            $movements[] = new Movement($transfer->from_bookmaker_id, MovementType::TransferOut, $day, $transfer->amount_out);
+            $movements[] = new Movement($transfer->to_bookmaker_id, MovementType::TransferIn, $day, $transfer->amount_in);
+        }
+
+        return $movements;
+    }
+
+    /**
+     * @return list<DatedBet>
+     */
+    private function datedBets(User $user): array
+    {
+        $localTime = $user->localTime();
+        $day = fn (Carbon $instant): string => $localTime->toLocal($instant)->toDateString();
+
+        $bets = $user->bets()
+            ->with('partialCashOuts:id,bet_id,stake,amount,cashed_out_at')
+            ->get(['id', 'bookmaker_id', 'stake', 'currency', 'exchange_rate', 'is_free_bet', 'status', 'placed_at', 'event_at', 'settled_at', 'profit']);
+
+        return array_values($bets->map(fn (Bet $bet): DatedBet => new DatedBet(
+            accountId: $bet->bookmaker_id,
+            currency: $bet->currency,
+            stake: $bet->stake,
+            profit: $bet->isSettled() ? $bet->profit : null,
+            exchangeRate: $bet->exchange_rate,
+            isFreeBet: $bet->is_free_bet,
+            placedOn: $day($bet->placed_at),
+            eventOn: $day($bet->event_at),
+            settledOn: $bet->settled_at === null ? null : $day($bet->settled_at),
+            partialCashOuts: array_values($bet->partialCashOuts->map(fn (PartialCashOut $partial): array => [
+                'day' => $day($partial->cashed_out_at),
+                'cashedOut' => new CashedOut($partial->stake, $partial->amount),
+            ])->all()),
+        ))->all());
     }
 
     /**
@@ -52,19 +118,30 @@ final class BankrollQuery
 
         $bookmakers = $user->bookmakers()->orderByDesc('is_active')->orderBy('name')->get();
 
-        return array_values($bookmakers->map(fn (Bookmaker $bookmaker): BookmakerAccount => new BookmakerAccount(
+        return array_values($bookmakers->map(fn (Bookmaker $bookmaker): BookmakerAccount => $this->account(
+            $bookmaker,
+            deposits: $sums[$bookmaker->id]['deposits'] ?? 0,
+            withdrawals: $sums[$bookmaker->id]['withdrawals'] ?? 0,
+            transfersIn: $transfersIn[$bookmaker->id] ?? 0,
+            transfersOut: $transfersOut[$bookmaker->id] ?? 0,
+        ))->all());
+    }
+
+    private function account(Bookmaker $bookmaker, int $deposits = 0, int $withdrawals = 0, int $transfersIn = 0, int $transfersOut = 0): BookmakerAccount
+    {
+        return new BookmakerAccount(
             id: $bookmaker->id,
             name: $bookmaker->name,
             currency: $bookmaker->currency,
             exchangeRate: $bookmaker->exchange_rate,
             isActive: $bookmaker->is_active,
-            deposits: $sums[$bookmaker->id]['deposits'] ?? 0,
-            withdrawals: $sums[$bookmaker->id]['withdrawals'] ?? 0,
+            deposits: $deposits,
+            withdrawals: $withdrawals,
             type: $bookmaker->type,
             countsInTotal: $bookmaker->counts_in_total,
-            transfersIn: $transfersIn[$bookmaker->id] ?? 0,
-            transfersOut: $transfersOut[$bookmaker->id] ?? 0,
-        ))->all());
+            transfersIn: $transfersIn,
+            transfersOut: $transfersOut,
+        );
     }
 
     /**

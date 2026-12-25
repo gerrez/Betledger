@@ -187,7 +187,7 @@ class DemoDataSeeder extends Seeder
             $leg('Arsenal', 'Liverpool', 'Premier League', 'Over/Under', 'Over 2.5', '1.90', null, -3),
         ]);
         // Decided last month but only settled now: statistics and Home count it in last
-        // month (its event date), the bankroll and "Recently settled" by today.
+        // month (its event date), "Recently settled" by today.
         $lastMonthDaysAgo = (int) now()->startOfMonth()->subDays(3)->startOfDay()->diffInDays(now()->startOfDay());
         $this->placeBet($bet365, 3000, daysAgo: $lastMonthDaysAgo, notes: 'Result entered late.', settledAt: now(), selections: [
             $leg('Liverpool', 'FC Barcelona', 'Champions League', '1X2', 'Liverpool', '2.40', SelectionResult::Won, $lastMonthDaysAgo),

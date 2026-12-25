@@ -12,11 +12,12 @@ use Carbon\CarbonImmutable;
 /**
  * A line of amounts or percentages as <x-chart.line> draws it: an SVG line from a starting
  * value on the left edge through a value per point, the last at the right edge, on a value
- * axis with round steps that always includes 0, and dates under a few of the points. A point
- * also has its label, value and position, for the label shown on hover or tap and the table
- * for screen readers. The line goes through every point, but of more than MAX_LABELLED only
- * that many, evenly spread, have those. Coordinates are in a WIDTH × HEIGHT view box the SVG
- * stretches to fit.
+ * axis with round steps, and dates under a few of the points. A point also has its label,
+ * value and position, for the label shown on hover or tap and the table for screen readers,
+ * and may have marks: what happened there, drawn as a triangle that points up or down, with
+ * its amount in the label and in words in the table. The line goes through every point, but
+ * of more than MAX_LABELLED only that many, evenly spread, have those. Coordinates are in a
+ * WIDTH × HEIGHT view box the SVG stretches to fit.
  */
 final readonly class LineChart
 {
@@ -32,17 +33,17 @@ final readonly class LineChart
 
     /**
      * @param  string  $line  the SVG path of the line
-     * @param  string  $area  the SVG path of the area between the line and 0
+     * @param  string|null  $area  the SVG path of the area between the line and 0; null when 0 isn't on the axis
      * @param  list<array{value: string, y: string, isZero: bool}>  $ticks  the value axis, top to bottom
      * @param  list<array{label: string, left: string, isLast: bool, isMinor: bool}>  $dates  the date axis, left to right
-     * @param  array{string, string}  $headings  of the table: what a point is and what its value is
-     * @param  list<array{label: string, value: string, left: string, top: string, isRightHalf: bool, isNearTop: bool}>  $points  those with a label, left to right, positions as a share of the chart's width and height
+     * @param  array{0: string, 1: string, 2?: string}  $headings  of the table: what a point is, what its value is and, for a chart with marks, what those are
+     * @param  list<array{label: string, value: string, left: string, top: string, isRightHalf: bool, isNearTop: bool, marks: list<array{isUp: bool, amount: string, text: string}>}>  $points  those with a label, left to right, positions as a share of the chart's width and height
      */
     private function __construct(
         public string $caption,
         public string $description,
         public string $line,
-        public string $area,
+        public ?string $area,
         public array $ticks,
         public array $dates,
         public array $headings,
@@ -50,15 +51,16 @@ final readonly class LineChart
     ) {}
 
     /**
-     * @param  non-empty-list<array{label: string, date: string, value: int, text: string}>  $points  label in full, date as under the chart, value in the axis's units (see ValueAxis) and as text
-     * @param  array{string, string}  $headings
+     * @param  non-empty-list<array{label: string, date: string, value: int, text: string, marks?: list<array{isUp: bool, amount: string, text: string}>}>  $points  label in full, date as under the chart, value in the axis's units (see ValueAxis) and as text
+     * @param  array{0: string, 1: string, 2?: string}  $headings
      * @param  int|null  $start  the value before the first point; null when there was none, so the line starts at the first point
      * @param  bool  $isPercentage  whether the values are percentages instead of money
+     * @param  bool  $fitsValues  whether the axis may leave 0 out to fit the values
      */
-    public static function through(array $points, string $caption, string $description, array $headings, ?int $start = 0, bool $isPercentage = false): self
+    public static function through(array $points, string $caption, string $description, array $headings, ?int $start = 0, bool $isPercentage = false, bool $fitsValues = false): self
     {
         $values = array_column($points, 'value');
-        $axis = ValueAxis::covering([$start ?? 0, ...$values]);
+        $axis = $fitsValues ? ValueAxis::fitting([$start ?? $values[0], ...$values]) : ValueAxis::covering([$start ?? 0, ...$values]);
         $count = count($points);
 
         // A line needs two ends: a single point without a start is one to itself, a dot.
@@ -70,13 +72,13 @@ final readonly class LineChart
         }
 
         $line = 'M'.implode(' L', $coordinates);
-        $zero = $axis->y(0, self::HEIGHT);
+        $zero = $axis->includesZero() ? $axis->y(0, self::HEIGHT) : null;
 
         return new self(
             caption: $caption,
             description: $description,
             line: $line,
-            area: $line.' L'.self::WIDTH." {$zero} L{$first} {$zero} Z",
+            area: $zero === null ? null : $line.' L'.self::WIDTH." {$zero} L{$first} {$zero} Z",
             ticks: $isPercentage ? $axis->percentTicks(self::HEIGHT) : $axis->moneyTicks(self::HEIGHT),
             dates: self::dates(array_column($points, 'date')),
             headings: $headings,
@@ -86,12 +88,12 @@ final readonly class LineChart
 
     /**
      * A period's point for through(): its date in full ("19 Oct 2026", "Week of 19 Oct
-     * 2026", "October 2026") and as under the chart ("19 Oct", "Oct 2026"), and its signed
-     * amount.
+     * 2026", "October 2026") and as under the chart ("19 Oct", "Oct 2026"), and its amount,
+     * signed unless it is a balance.
      *
      * @return array{label: string, date: string, value: int, text: string}
      */
-    public static function periodPoint(Period $period, CarbonImmutable $start, int $value, Currency $currency): array
+    public static function periodPoint(Period $period, CarbonImmutable $start, int $value, Currency $currency, bool $signed = true): array
     {
         return [
             'label' => match ($period) {
@@ -101,18 +103,24 @@ final readonly class LineChart
             },
             'date' => $start->format($period === Period::Month ? 'M Y' : 'j M'),
             'value' => $value,
-            'text' => Money::format($value, $currency, signed: true),
+            'text' => Money::format($value, $currency, $signed),
         ];
     }
 
     /**
-     * The points as a table: label and value.
+     * The points as a table: label, value and, for a chart with marks, what those say.
      *
      * @return list<list<string>>
      */
     public function tableRows(): array
     {
-        return array_map(fn (array $point): array => [$point['label'], $point['value']], $this->points);
+        $hasMarks = isset($this->headings[2]);
+
+        return array_map(fn (array $point): array => [
+            $point['label'],
+            $point['value'],
+            ...($hasMarks ? [$point['marks'] === [] ? 'None' : implode(', ', array_column($point['marks'], 'text'))] : []),
+        ], $this->points);
     }
 
     /**
@@ -150,8 +158,8 @@ final readonly class LineChart
      * The points that get a label, where they sit. A label in the right half opens to the
      * left of its point and one near the top opens below it, so labels stay inside the chart.
      *
-     * @param  non-empty-list<array{label: string, date: string, value: int, text: string}>  $points
-     * @return list<array{label: string, value: string, left: string, top: string, isRightHalf: bool, isNearTop: bool}>
+     * @param  non-empty-list<array{label: string, date: string, value: int, text: string, marks?: list<array{isUp: bool, amount: string, text: string}>}>  $points
+     * @return list<array{label: string, value: string, left: string, top: string, isRightHalf: bool, isNearTop: bool, marks: list<array{isUp: bool, amount: string, text: string}>}>
      */
     private static function placed(array $points, ValueAxis $axis): array
     {
@@ -170,6 +178,7 @@ final readonly class LineChart
                 'top' => $axis->top($point['value']),
                 'isRightHalf' => 2 * $number > $count,
                 'isNearTop' => $axis->isNearTop($point['value']),
+                'marks' => $point['marks'] ?? [],
             ];
         }
 

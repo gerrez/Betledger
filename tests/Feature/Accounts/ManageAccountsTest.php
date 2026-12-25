@@ -505,6 +505,123 @@ class ManageAccountsTest extends TestCase
         $this->assertSame('Bet365', $bookmaker->refresh()->name);
     }
 
+    public function test_a_new_account_updates_its_rate_automatically_unless_unticked(): void
+    {
+        $user = User::factory()->create();
+        $this->actingAs($user);
+
+        Livewire::test(Index::class)
+            ->call('create')
+            ->assertSet('rate_updates_automatically', true)
+            ->assertDontSee('Update rate automatically')
+            ->set('name', 'Bet365')
+            ->set('currency', 'GBP')
+            ->assertSee('Update rate automatically')
+            ->set('exchange_rate', '1.17')
+            ->call('save')
+            ->assertHasNoErrors()
+            ->call('create')
+            ->set('name', 'Danske Spil')
+            ->set('currency', 'DKK')
+            ->set('exchange_rate', '0.1341')
+            ->set('rate_updates_automatically', false)
+            ->call('save')
+            ->assertHasNoErrors();
+
+        $this->assertTrue($user->bookmakers()->where('name', 'Bet365')->sole()->rate_updates_automatically);
+        $this->assertFalse($user->bookmakers()->where('name', 'Danske Spil')->sole()->rate_updates_automatically);
+    }
+
+    public function test_automatic_updates_can_be_turned_off_and_on_again(): void
+    {
+        $user = User::factory()->create();
+        $account = Bookmaker::factory()->for($user)->inCurrency(Currency::Gbp, '1.17')->create();
+        $this->actingAs($user);
+
+        $page = Livewire::test(Index::class)
+            ->call('edit', $account->id)
+            ->assertSet('rate_updates_automatically', true)
+            ->set('rate_updates_automatically', false)
+            ->call('save')
+            ->assertHasNoErrors();
+
+        $this->assertFalse($account->refresh()->rate_updates_automatically);
+
+        $page->call('edit', $account->id)
+            ->assertSet('rate_updates_automatically', false)
+            ->set('rate_updates_automatically', true)
+            ->call('save')
+            ->assertHasNoErrors();
+
+        $this->assertTrue($account->refresh()->rate_updates_automatically);
+    }
+
+    public function test_the_page_shows_the_date_of_the_last_automatic_update(): void
+    {
+        $user = User::factory()->create();
+        Bookmaker::factory()->for($user)->inCurrency(Currency::Gbp, '1.17')->create(['rate_updated_on' => '2026-12-24']);
+
+        $this->actingAs($user)
+            ->get(route('accounts.index'))
+            ->assertSeeInOrder(['1 GBP = 1.17 EUR', 'ECB rate of 24 Dec 2026']);
+    }
+
+    public function test_the_update_date_stays_until_the_rate_is_changed_by_hand(): void
+    {
+        $user = User::factory()->create();
+        $account = Bookmaker::factory()->for($user)->inCurrency(Currency::Gbp, '1.17')->create(['rate_updated_on' => '2026-12-24']);
+        $this->actingAs($user);
+
+        $page = Livewire::test(Index::class)
+            ->call('edit', $account->id)
+            ->set('name', 'Renamed')
+            ->call('save')
+            ->assertHasNoErrors();
+
+        $this->assertSame('2026-12-24', $account->refresh()->rate_updated_on?->toDateString());
+
+        $page->call('edit', $account->id)
+            ->set('exchange_rate', '1.2')
+            ->call('save')
+            ->assertHasNoErrors()
+            ->assertDontSee('ECB rate of');
+
+        $this->assertNull($account->refresh()->rate_updated_on);
+    }
+
+    public function test_saving_an_untouched_rate_keeps_one_updated_while_the_form_was_open(): void
+    {
+        $user = User::factory()->create();
+        $account = Bookmaker::factory()->for($user)->inCurrency(Currency::Gbp, '1.17')->create();
+        $this->actingAs($user);
+
+        $page = Livewire::test(Index::class)->call('edit', $account->id);
+
+        // The daily update, a query like the command's.
+        Bookmaker::query()->whereKey($account->id)->update(['exchange_rate' => '1.19', 'rate_updated_on' => '2026-12-24']);
+
+        $page->set('name', 'Renamed')->call('save')->assertHasNoErrors();
+
+        $this->assertSame('1.19000000', $account->refresh()->exchange_rate);
+        $this->assertSame('2026-12-24', $account->rate_updated_on?->toDateString());
+    }
+
+    public function test_users_cannot_change_whether_another_users_rate_updates(): void
+    {
+        $account = Bookmaker::factory()->inCurrency(Currency::Gbp, '1.17')->create();
+        $this->actingAs(User::factory()->create());
+
+        Livewire::test(Index::class)
+            ->call('create')
+            ->set('editingId', $account->id)
+            ->set('name', 'Hijacked')
+            ->set('rate_updates_automatically', false)
+            ->call('save')
+            ->assertNotFound();
+
+        $this->assertTrue($account->refresh()->rate_updates_automatically);
+    }
+
     public function test_only_the_owner_may_update_a_bookmaker(): void
     {
         $bookmaker = Bookmaker::factory()->create();

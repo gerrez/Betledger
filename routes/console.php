@@ -11,3 +11,7 @@ Artisan::command('inspire', function () {
 
 // Deletes bets for good once they have been deleted for Bet::DAYS_KEPT_DELETED days.
 Schedule::command('model:prune', ['--model' => [Bet::class]])->daily();
+
+// Sets account exchange rates from the ECB's reference rates (4.7), published on working
+// days around 16:00 Central European Time.
+Schedule::command('rates:update')->dailyAt('17:00')->timezone('Europe/Berlin');

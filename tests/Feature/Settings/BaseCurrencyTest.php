@@ -68,6 +68,19 @@ class BaseCurrencyTest extends TestCase
         $this->assertSame('0.13410000', $someoneElses->refresh()->exchange_rate);
     }
 
+    public function test_changing_the_base_currency_clears_the_dates_of_the_automatic_updates(): void
+    {
+        $user = User::factory()->create();
+        $british = Bookmaker::factory()->for($user)->inCurrency(Currency::Gbp, '1.17')->create(['rate_updated_on' => '2026-12-24']);
+        $someoneElses = Bookmaker::factory()->inCurrency(Currency::Gbp, '1.17')->create(['rate_updated_on' => '2026-12-24']);
+
+        $user->changeBaseCurrency(Currency::Dkk);
+
+        // The rate was set against the old base currency.
+        $this->assertNull($british->refresh()->rate_updated_on);
+        $this->assertNotNull($someoneElses->refresh()->rate_updated_on);
+    }
+
     public function test_the_base_currency_cannot_change_once_the_user_has_bets(): void
     {
         $user = User::factory()->create();

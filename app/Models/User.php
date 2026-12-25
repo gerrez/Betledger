@@ -178,7 +178,9 @@ class User extends Authenticatable // implements MustVerifyEmail
 
     /**
      * Switch to another base currency. Bookmakers in the new base currency get the
-     * fixed rate of 1; other rates are left for the user to review.
+     * fixed rate of 1; other rates are left for the user to review, or for the next
+     * automatic update (4.7). No rate still counts as updated: they were all set against
+     * the old base currency.
      *
      * @throws LogicException when the user has bets
      */
@@ -195,6 +197,8 @@ class User extends Authenticatable // implements MustVerifyEmail
         DB::transaction(function () use ($currency): void {
             $this->base_currency = $currency;
             $this->save();
+
+            $this->bookmakers()->update(['rate_updated_on' => null]);
 
             $this->bookmakers()
                 ->where('currency', $currency)

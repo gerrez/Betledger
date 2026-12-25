@@ -88,8 +88,10 @@ class DemoDataSeeder extends Seeder
     private function seedDemoUser(User $user): void
     {
         $unibet = $user->bookmakers()->create(['name' => 'Unibet', 'currency' => Currency::Eur, 'exchange_rate' => '1']);
-        $bet365 = $user->bookmakers()->create(['name' => 'Bet365', 'currency' => Currency::Gbp, 'exchange_rate' => '1.17']);
-        $danskeSpil = $user->bookmakers()->create(['name' => 'Danske Spil', 'currency' => Currency::Dkk, 'exchange_rate' => '0.1341']);
+        // Bet365 shows the date of an automatic rate update, as if it ran yesterday;
+        // Danske Spil keeps its typed rate (4.7).
+        $bet365 = $user->bookmakers()->create(['name' => 'Bet365', 'currency' => Currency::Gbp, 'exchange_rate' => '1.17', 'rate_updated_on' => today()->subDay()]);
+        $danskeSpil = $user->bookmakers()->create(['name' => 'Danske Spil', 'currency' => Currency::Dkk, 'exchange_rate' => '0.1341', 'rate_updates_automatically' => false]);
         $oldBookie = $user->bookmakers()->create(['name' => 'Old Bookie', 'currency' => Currency::Eur, 'exchange_rate' => '1', 'is_active' => false]);
         // One open bet entered by hand (below). Settings → Import fills it from
         // tests/Fixtures/sportmarket/orders.csv, and the bets list's Import filter, Select

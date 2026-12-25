@@ -49,6 +49,10 @@
                                             1 {{ $account->currency->value }} = {{ $account->formattedExchangeRate() }} {{ $baseCurrency->value }}
                                         @endif
                                     </p>
+
+                                    @if ($account->rate_updated_on !== null)
+                                        <p class="text-sm text-muted">ECB rate of {{ $account->rate_updated_on->format('j M Y') }}</p>
+                                    @endif
                                 </div>
 
                                 <div class="flex items-center gap-2">
@@ -128,6 +132,12 @@
                     autocomplete="off"
                     required
                     :description="'How many '.$baseCurrency->value.' you get for 1 '.$currency.'. Bets copy the rate when you save them, so changing it later does not rewrite old bets.'"
+                />
+
+                <flux:checkbox
+                    wire:model="rate_updates_automatically"
+                    label="Update rate automatically"
+                    description="Once a day the European Central Bank’s rate replaces the one above, also one you typed. Untick it to keep your own rate."
                 />
             @endif
 

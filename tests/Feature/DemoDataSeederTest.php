@@ -55,6 +55,9 @@ class DemoDataSeederTest extends TestCase
         $this->assertSame(3, $demo->bets()->whereNotNull('probability')->count());
         $this->assertSame(4, $demo->bets()->whereNotNull('bet_value')->count());
         $this->assertFalse($demo->canChangeBaseCurrency());
+        // One rate shows an automatic update, one is kept by hand (4.7).
+        $this->assertNotNull($demo->bookmakers()->where('name', 'Bet365')->sole()->rate_updated_on);
+        $this->assertFalse($demo->bookmakers()->where('name', 'Danske Spil')->sole()->rate_updates_automatically);
         $this->assertSame(7, $demo->bankrollTransactions()->count());
         $this->assertSame(3, $demo->bankrollTransfers()->count());
 

@@ -18,8 +18,9 @@ use Livewire\Component;
 
 /**
  * The user's accounts: bookmakers, wallets and virtual accounts (see "Account types" under
- * "Bankroll" in docs/spec.md), with their currency, rate and whether they count in the
- * total balance. The model is still called Bookmaker.
+ * "Bankroll" in docs/spec.md), with their currency, rate, whether the rate updates
+ * automatically and whether they count in the total balance. The model is still called
+ * Bookmaker.
  */
 #[Title('Accounts')]
 class Index extends Component
@@ -37,6 +38,11 @@ class Index extends Component
     public string $currency = '';
 
     public string $exchange_rate = '';
+
+    public bool $rate_updates_automatically = true;
+
+    /** The edited account's rate as the form opened with it. */
+    public string $openedRate = '';
 
     public bool $counts_in_total = true;
 
@@ -70,6 +76,7 @@ class Index extends Component
         $this->name = '';
         $this->currency = $this->user()->base_currency->value;
         $this->exchange_rate = ExchangeRate::SAME_CURRENCY;
+        $this->rate_updates_automatically = true;
         $this->counts_in_total = AccountType::Bookmaker->countsInTotalByDefault();
         $this->typeLocked = false;
         $this->currencyLocked = false;
@@ -89,6 +96,8 @@ class Index extends Component
         $this->name = $account->name;
         $this->currency = $account->currency->value;
         $this->exchange_rate = $account->formattedExchangeRate();
+        $this->openedRate = $this->exchange_rate;
+        $this->rate_updates_automatically = $account->rate_updates_automatically;
         $this->counts_in_total = $account->counts_in_total;
         $this->typeLocked = ! $account->canChangeType();
         $this->currencyLocked = ! $account->canChangeCurrency();
@@ -140,6 +149,12 @@ class Index extends Component
             $this->offerFirstBet = $validated['type'] === AccountType::Bookmaker->value && $this->user()->bookmakers()->holdingBets()->doesntExist();
             $this->user()->bookmakers()->create($validated);
         } else {
+            // An untouched rate isn't written back: the daily update may have replaced it
+            // while the form was open.
+            if ($validated['exchange_rate'] === $this->openedRate && $validated['currency'] === $editing->currency->value) {
+                unset($validated['exchange_rate']);
+            }
+
             $editing->update($validated);
         }
 
@@ -204,6 +219,7 @@ class Index extends Component
                     }
                 },
             ],
+            'rate_updates_automatically' => ['boolean'],
             'counts_in_total' => ['boolean'],
         ];
     }

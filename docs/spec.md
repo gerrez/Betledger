@@ -18,7 +18,8 @@ how they are actually performing.
   creates each account with `php artisan user:create <email> <name> [--timezone=…]
   [--currency=…]`, which asks for the password (6.12). On the first sign-in, Home asks
   for the base currency and time zone (see "First-run setup (8.8)").
-- **Bookmakers** with their own currency and a fixed exchange rate to the base currency.
+- **Bookmakers** with their own currency and an exchange rate to the base currency, typed
+  by hand or updated daily (see "Automatic exchange rates").
 - **Bets**: singles and accumulators (parlays), entered manually, optionally flagged as
   **free bets**.
 - **Settlement** per selection: won, lost, void/push, half-won, half-lost. Reversible.
@@ -80,6 +81,8 @@ accounts. The table keeps its name; see "Account types" under "Bankroll".
 | `type` | string | `bookmaker` (default), `wallet` or `virtual` (`App\Domain\AccountType`); only `bookmaker` holds bets |
 | `currency` | char(3) | ISO 4217 |
 | `exchange_rate` | decimal(18,8) | 1 unit of `currency` = this many units of base currency; `1` when same as base |
+| `rate_updates_automatically` | bool | whether the daily ECB rates set `exchange_rate`; default true |
+| `rate_updated_on` | date, nullable | date of the ECB rates the current rate comes from; null for a typed rate |
 | `is_active` | bool | inactive bookmakers are hidden from the bet form but keep their history |
 | `counts_in_total` | bool | whether the balance is part of the total balance; default true (see "Account types") |
 | timestamps | | |
@@ -89,9 +92,6 @@ transfers (all are amounts in its currency): the Accounts page shows it read-onl
 the reason, and saving another currency is refused with a validation error. The rate stays
 editable. The **type** can't be changed once the account has bets, deleted ones included
 (`Bookmaker::canChangeType()`).
-
-Planned, not there yet: 4.7 adds an "Update rate automatically" flag (on by default) and
-the date of the last automatic update (see "Automatic exchange rates").
 
 ### Lists: `sports`, `competitions`, `teams`, `markets`, `tipsters`, `tags`
 
@@ -579,18 +579,20 @@ schema and domain, 4.10b builds the pages.
 
 ### Automatic exchange rates (4.7)
 
-*Planned, not built yet.*
-
 An account in another currency than the base currency has "Update rate automatically" (on
-by default). Once a day the app fetches the European Central Bank's reference rates and
-sets the rate of each such account: 1 unit of its currency in the base currency, via EUR
-when the base currency is not EUR, rounded half up to 8 decimals. The account shows the
-date of its last automatic update.
+by default). Once a day (17:00 Central European Time) `php artisan rates:update` fetches
+the European Central Bank's reference rates and sets the rate of each such account,
+inactive ones included: 1 unit of its currency in the base currency, via EUR when the base
+currency is not EUR, rounded half up to 8 decimals. The request sends nothing about any
+user. The account shows the date of the ECB rates its rate comes from. In production it
+needs Laravel's scheduler (see `docs/SETUP.md`).
 
 With the box unticked, or when the ECB lists no rate for either currency, the rate is the
 one typed by hand. When ticked, a typed rate is replaced at the next update, so the first
 run replaces the rates typed on existing accounts unless they are unticked first. A failed
-fetch or a day without new rates changes nothing.
+fetch changes nothing, and on a day without new rates (weekends, bank holidays) the newest
+ones are those already set. The date is cleared when the rate or currency is changed by
+hand, and when the base currency changes.
 
 A bet copies the account's current rate when saved, whatever its date, and the rate stays
 editable on the bet; saved bets are never changed. The total balance, deposits,
@@ -1637,6 +1639,13 @@ the user still confirms both on the card.
     per-account opt-out, the last rate kept on failure, and today's rate on backdated
     bets. The rounding to 8 decimals and showing the last update date are assumptions
     the owner wasn't asked about.
+  - **Exchange rate date (assumed in 4.7).** The date shown on an account is the ECB's
+    date for the rates, not the day the app fetched them, and it is cleared once the rate
+    is no longer that one (typed by hand, currency or base currency changed).
+  - **Exchange rate run (assumed in 4.7).** The update runs at 17:00 Central European
+    Time, after the ECB publishes around 16:00, and includes inactive accounts, whose
+    balances are still shown in the base currency. Ticking the box or saving an account
+    fetches nothing; the next run sets the rate.
 - **From the December 2026 owner requests (owner).** Questions behind the tasks added to
   `docs/roadmap.md` in December 2026 (4.10–4.12, Phase 8 and Phase 9). Each task builds
   its stated default until the owner answers.

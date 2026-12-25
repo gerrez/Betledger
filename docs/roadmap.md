@@ -182,7 +182,7 @@ PR; split into schema/domain and UI PRs when it is too big for one review.
       the Lists page; bets move to the kept entry.
 - [x] **4.6 Import in BetLedger's own format.** Import the 4.2 export format, reusing the
       4.1 upload/preview/confirm flow.
-- [ ] **4.7 Automatic exchange rates.** Rates for accounts in another currency than the
+- [x] **4.7 Automatic exchange rates.** Rates for accounts in another currency than the
       base currency update daily from the European Central Bank's free reference rates
       (no key; only rates are requested, no user data is sent).
       - A scheduled daily command sets each account's `exchange_rate`, going via EUR

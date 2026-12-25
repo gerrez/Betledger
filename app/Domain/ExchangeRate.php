@@ -11,7 +11,7 @@ final class ExchangeRate
     /** The rate of a currency to itself. */
     public const SAME_CURRENCY = '1';
 
-    private const PATTERN = '/^\d{1,10}(\.\d{1,8})?$/';
+    private const PATTERN = '/^\d{1,10}(\.\d{1,8})?$/D';
 
     /**
      * Whether the rate is a positive decimal that fits the column: at most 10 digits

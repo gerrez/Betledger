@@ -9,8 +9,8 @@ use App\Domain\RoundStep;
 use Closure;
 
 /**
- * The value axis of a chart: about STEPS round steps that cover the values and always
- * include 0. Values are integers in which UNIT is one whole unit of the axis: money in minor
+ * The value axis of a chart: about STEPS round steps that cover the values and include 0,
+ * unless the chart asks for one that fits the values. Values are integers in which UNIT is one whole unit of the axis: money in minor
  * units (100 = 1 euro) or percentages in hundredths (100 = 1 %). Positions come as a
  * share of the chart's height, or as a coordinate in an SVG view box of a given height.
  */
@@ -33,13 +33,35 @@ final readonly class ValueAxis
      */
     public static function covering(array $values): self
     {
-        $highest = max([0, ...$values]);
-        $lowest = min([0, ...$values]);
+        return self::between(min([0, ...$values]), max([0, ...$values]));
+    }
+
+    /**
+     * An axis that only covers the values, so that small changes of a large amount show. It
+     * may leave 0 out (see includesZero()); values that are all the same still get one from 0.
+     *
+     * @param  non-empty-list<int>  $values
+     */
+    public static function fitting(array $values): self
+    {
+        $lowest = min($values);
+        $highest = max($values);
+
+        return $lowest === $highest ? self::covering($values) : self::between($lowest, $highest);
+    }
+
+    private static function between(int $lowest, int $highest): self
+    {
         $step = RoundStep::smallest(fn (int $step): bool => $step * self::STEPS >= $highest - $lowest);
         $bottom = self::floorToStep($lowest, $step);
         $top = -self::floorToStep(-$highest, $step);
 
         return new self($top === $bottom ? $bottom + self::STEPS * $step : $top, $bottom, $step);
+    }
+
+    public function includesZero(): bool
+    {
+        return $this->bottom <= 0 && $this->top >= 0;
     }
 
     /**

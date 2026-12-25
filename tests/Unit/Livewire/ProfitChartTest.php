@@ -36,10 +36,10 @@ class ProfitChartTest extends TestCase
         ], $chart->dates);
         $this->assertSame(['Week', 'Cumulative profit'], $chart->headings);
         $this->assertSame([
-            ['label' => 'Week of 28 Sep 2026', 'value' => '+210.00 kr', 'left' => '25.0%', 'top' => '79.0%', 'isRightHalf' => false, 'isNearTop' => false],
-            ['label' => 'Week of 5 Oct 2026', 'value' => '+480.00 kr', 'left' => '50.0%', 'top' => '52.0%', 'isRightHalf' => false, 'isNearTop' => false],
-            ['label' => 'Week of 12 Oct 2026', 'value' => '+390.00 kr', 'left' => '75.0%', 'top' => '61.0%', 'isRightHalf' => true, 'isNearTop' => false],
-            ['label' => 'Week of 19 Oct 2026', 'value' => '+820.00 kr', 'left' => '100.0%', 'top' => '18.0%', 'isRightHalf' => true, 'isNearTop' => true],
+            ['label' => 'Week of 28 Sep 2026', 'value' => '+210.00 kr', 'left' => '25.0%', 'top' => '79.0%', 'isRightHalf' => false, 'isNearTop' => false, 'marks' => []],
+            ['label' => 'Week of 5 Oct 2026', 'value' => '+480.00 kr', 'left' => '50.0%', 'top' => '52.0%', 'isRightHalf' => false, 'isNearTop' => false, 'marks' => []],
+            ['label' => 'Week of 12 Oct 2026', 'value' => '+390.00 kr', 'left' => '75.0%', 'top' => '61.0%', 'isRightHalf' => true, 'isNearTop' => false, 'marks' => []],
+            ['label' => 'Week of 19 Oct 2026', 'value' => '+820.00 kr', 'left' => '100.0%', 'top' => '18.0%', 'isRightHalf' => true, 'isNearTop' => true, 'marks' => []],
         ], $chart->points);
     }
 
@@ -69,7 +69,7 @@ class ProfitChartTest extends TestCase
         $this->assertSame(['4', '3', '2', '1', '0'], array_column($chart->ticks, 'value'));
         $this->assertSame('M0 260 L1000 260', $chart->line);
         $this->assertSame([['label' => 'Oct 2026', 'left' => '100.0%', 'isLast' => true, 'isMinor' => false]], $chart->dates);
-        $this->assertSame([['label' => 'October 2026', 'value' => '€0.00', 'left' => '100.0%', 'top' => '100.0%', 'isRightHalf' => true, 'isNearTop' => false]], $chart->points);
+        $this->assertSame([['label' => 'October 2026', 'value' => '€0.00', 'left' => '100.0%', 'top' => '100.0%', 'isRightHalf' => true, 'isNearTop' => false, 'marks' => []]], $chart->points);
     }
 
     public function test_five_periods_spread_from_the_first_to_the_last_are_labelled(): void

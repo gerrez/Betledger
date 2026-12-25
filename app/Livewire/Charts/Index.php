@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Charts;
 
+use App\Domain\Bankroll\BankrollQuery;
 use App\Domain\BetStatus;
 use App\Domain\Navigation\RememberedFilters;
 use App\Domain\Setup\SetupProgress;
@@ -18,7 +19,7 @@ use Livewire\Component;
 /**
  * The charts page: Statistics' date range and filters, remembered apart from Statistics'
  * own, over cards with a chart each, grouped under the question they answer. The charts
- * cover settled bets only.
+ * cover settled bets only, except the bankroll's: it has all bets, whatever the filters.
  */
 #[Title('Charts')]
 class Index extends Component
@@ -50,7 +51,7 @@ class Index extends Component
     #[Url]
     public string $window = '100';
 
-    public function render(StatisticsQuery $query, StatisticsCalculator $calculator, RememberedFilters $remembered): View
+    public function render(StatisticsQuery $query, StatisticsCalculator $calculator, BankrollQuery $bankroll, RememberedFilters $remembered): View
     {
         $user = $this->user();
         $this->showTypedDates();
@@ -72,6 +73,7 @@ class Index extends Component
             'drawdown' => DrawdownChart::fromSeries($calculator->drawdownOverTime($bets, ...$this->days()), $user->base_currency),
             'losingRuns' => LosingRunsChart::fromCounts($calculator->losingRuns($bets)),
             'distribution' => ProfitDistributionChart::fromBins($calculator->profitDistribution($bets), $user->base_currency),
+            'bankroll' => $hasBets ? BankrollChart::fromHistory($bankroll->balanceHistory($user, ...$this->days()), $user->base_currency) : null,
         ]);
     }
 

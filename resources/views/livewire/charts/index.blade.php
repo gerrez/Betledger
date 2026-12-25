@@ -41,6 +41,10 @@
             </x-chart.section>
         @endif
 
+        <x-chart.section title="Money">
+            @include('livewire.charts.bankroll')
+        </x-chart.section>
+
         @include('livewire.statistics.filter-sheet')
     @endif
 </div>

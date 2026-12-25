@@ -37,6 +37,34 @@ class ValueAxisTest extends TestCase
         $this->assertSame(['0', '200'], [$ticks[0]['y'], $ticks[count($ticks) - 1]['y']]);
     }
 
+    /**
+     * @return array<string, array{non-empty-list<int>, list<string>, bool}>
+     */
+    public static function fittingAxes(): array
+    {
+        return [
+            'a small change of a large amount' => [[300000, 305000], ['3,060', '3,040', '3,020', '3,000'], false],
+            'both below 0' => [[-305000, -300100], ['−3,000', '−3,020', '−3,040', '−3,060'], false],
+            'from 0' => [[0, 300000], ['3,000', '2,000', '1,000', '0'], true],
+            'both sides' => [[-12000, 4100], ['50', '0', '−50', '−100', '−150'], true],
+            'all the same' => [[300000, 300000], ['3,000', '2,000', '1,000', '0'], true],
+            'less than a whole unit' => [[300020, 300070], ['3,001', '3,000'], false],
+        ];
+    }
+
+    /**
+     * @param  non-empty-list<int>  $values
+     * @param  list<string>  $labels
+     */
+    #[DataProvider('fittingAxes')]
+    public function test_an_axis_that_fits_the_values_may_leave_zero_out(array $values, array $labels, bool $includesZero): void
+    {
+        $axis = ValueAxis::fitting($values);
+
+        $this->assertSame($labels, array_column($axis->moneyTicks(200), 'value'));
+        $this->assertSame($includesZero, $axis->includesZero());
+    }
+
     public function test_percentages_are_labelled_with_their_sign_and_unit(): void
     {
         $ticks = ValueAxis::covering([-1250, 5000])->percentTicks(140);

@@ -245,7 +245,20 @@
 
                         @if ($card->settle !== null && ! $selecting)
                             <div role="group" aria-labelledby="settle-{{ $card->id }}" class="flex flex-col gap-2">
-                                <span id="settle-{{ $card->id }}" class="text-[13px] text-muted">{{ $card->settle['prompt'] }}</span>
+                                <div class="flex flex-wrap items-center justify-between gap-x-4">
+                                    <span id="settle-{{ $card->id }}" class="text-[13px] text-muted">{{ $card->settle['prompt'] }}</span>
+
+                                    <button
+                                        type="button"
+                                        wire:click="{{ $datingBet === $card->id ? 'closeSettlementDate' : "editSettlementDate({$card->id})" }}"
+                                        aria-expanded="{{ $datingBet === $card->id ? 'true' : 'false' }}"
+                                        class="relative ml-auto text-[13px] font-medium text-accent-content after:absolute after:-inset-x-2 after:-inset-y-2.5 hover:underline"
+                                    >{{ $datingBet === $card->id ? 'Settle now instead' : 'Earlier date?' }}</button>
+                                </div>
+
+                                @if ($datingBet === $card->id)
+                                    <x-settled-at-fields :format="$dateFormat" />
+                                @endif
 
                                 <div class="grid grid-cols-5 gap-1.5">
                                     @foreach ($results as $result)

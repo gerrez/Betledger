@@ -15,6 +15,7 @@ use App\Models\Tag;
 use App\Models\Team;
 use App\Models\Tipster;
 use App\Models\User;
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
@@ -69,10 +70,12 @@ final class RecordBet
      * payout the user entered by hand is replaced by the calculated one. The event date
      * is worked out again on every edit (a changed start time or placed date
      * can move the bet).
+     *
+     * @param  CarbonInterface|null  $settledAt  a corrected settlement date, if the bet stays settled; null keeps it
      */
-    public function update(Bet $bet, BetData $data): Bet
+    public function update(Bet $bet, BetData $data, ?CarbonInterface $settledAt = null): Bet
     {
-        return DB::transaction(function () use ($bet, $data): Bet {
+        return DB::transaction(function () use ($bet, $data, $settledAt): Bet {
             $user = $bet->user;
             $settlementInputs = $this->settlementInputs($bet->load('selections'));
 
@@ -102,6 +105,10 @@ final class RecordBet
 
             if ($this->settlementInputs($bet) !== $settlementInputs) {
                 $this->settleBet->recalculate($bet);
+            }
+
+            if ($settledAt !== null && $bet->isSettled()) {
+                $this->settleBet->changeSettledAt($bet, $settledAt);
             }
 
             return $bet;

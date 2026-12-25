@@ -114,8 +114,8 @@ the date of the last automatic update (see "Automatic exchange rates").
 | `tipster_id` | fk tipsters, nullable | |
 | `type` | enum `single`, `accumulator` | must match the number of selections |
 | `placed_at` | datetime | |
-| `event_at` | datetime | when the bet was decided, which statistics count a settled bet on (6.1): the latest `event_starts_at` of its selections (an accumulator counts on its last leg), else `placed_at`, never before `placed_at`. A bet cashed out in full before that counts on the cash out (`settled_at`), also never before `placed_at`. A Sportmarket import uses its game date (`imported_event_at`) and keeps it when edited, unless a selection gets a start time. Worked out (`App\Domain\Bets\EventDate`) whenever a bet is recorded, edited, settled or imported; settling by results doesn't change it. Indexed with `user_id`. Internal: not in the API or the CSV export |
-| `imported_event_at` | datetime, nullable | for an imported bet with an `external_ref`: the instant it was imported with (its game date, the same instant as its `settled_at` then), so `event_at` can be worked out again after a cash out is undone; null for other bets. Internal: not in the API or the CSV export |
+| `event_at` | datetime | when the bet was decided, which statistics count a settled bet on (6.1): the latest `event_starts_at` of its selections (an accumulator counts on its last leg), else `placed_at`, never before `placed_at`. A bet cashed out in full before that counts on the cash out (`settled_at`), also never before `placed_at`. A Sportmarket import uses its game date (`imported_event_at`) and keeps it when edited, unless a selection gets a start time. Worked out (`App\Domain\Bets\EventDate`) whenever a bet is recorded, edited, settled or imported, or its settlement date is changed (6.18); settling by results doesn't change it. Indexed with `user_id`. Internal: not in the API or the CSV export |
+| `imported_event_at` | datetime, nullable | for an imported bet with an `external_ref`: the instant it was imported with (its game date, the same instant as its `settled_at` then), so `event_at` can be worked out again after a cash out is undone; null for other bets. Internal: not in the API. The CSV export carries it (6.18), so a corrected `settled_at` doesn't move the game date on re-import |
 | `stake` | bigint | minor units, in the bet's `currency` |
 | `currency` | char(3) | copied from the bookmaker when saved |
 | `exchange_rate` | decimal(18,8) | **copied from the bookmaker when saved**, so updating a bookmaker's rate later does not rewrite history. Editable on the bet. |
@@ -124,7 +124,7 @@ the date of the last automatic update (see "Automatic exchange rates").
 | `probability` | decimal(5,2), nullable | the user's estimate of the chance the bet wins, as a percentage (`55.50` = 55.5 %), above 0 and at most 100 |
 | `bet_value` | decimal(11,2), nullable | the bet's value as a percentage; `total_odds × probability` when there is a probability, else as entered (see "Probability and bet value") |
 | `status` | enum `open`, `settled` | |
-| `settled_at` | datetime, nullable | when the result was recorded; drives the "Recently settled" sort and is shown on the bet page and in the CSV export and API. Statistics don't use it, and the Bankroll page shows all-time balances only |
+| `settled_at` | datetime, nullable | when the bet was settled: now when it becomes settled, or an earlier date and time given then, and changeable while it is settled (6.18, see "Settlement date (6.18)"). Never before `placed_at` or in the future when typed. Drives the "Recently settled" sort and is shown on the bet page and in the CSV export and API. Statistics only use it for a fully cashed-out bet (`event_at`), and the Bankroll page shows all-time balances only |
 | `payout` | bigint, nullable | minor units, set on settlement |
 | `payout_is_manual` | bool | true when the user replaced the calculated payout with the amount actually paid |
 | `profit` | bigint, nullable | `payout − stake` (free bets: `payout`) |
@@ -753,6 +753,7 @@ and `bet_id` groups the rows of an accumulator. Bets are ordered by `placed_at`,
 | `result` | `selections.result` | empty = pending |
 | `cash_out_amount` | `bets.cash_out_amount` | money; empty when the bet isn't cashed out (added in 4.4a, so it comes after the selection's columns but is the bet's) |
 | `partial_cash_outs` | `partial_cash_outs` | the bet's partial cash outs, oldest first, ` \| `-separated, each "amount for stake at time": `40.00 for 50.00 at 2026-11-23T14:05:00Z`; empty when there are none (added in 4.4b, the bet's) |
+| `imported_event_at` | `bets.imported_event_at` | UTC; the game date of a bet imported from Sportmarket, empty for others (added in 6.18, the bet's) |
 
 The rows are built by `App\Domain\Export\BetsCsv` and written by
 `App\Http\Controllers\Settings\ExportBetsController`, which reads the bets through the
@@ -773,7 +774,7 @@ check, nothing saved) and `RecordBets` (save).
 **Reading the file.** Columns are found by their header names, so their order doesn't
 matter and columns added later by a newer export are ignored; a missing column, a row
 with the wrong number of cells or without a `bet_id`, or a file without bets refuses the
-whole file. Columns added to the export after 4.6 (`cash_out_amount`, `partial_cash_outs`) may be missing,
+whole file. Columns added to the export after 4.6 (`cash_out_amount`, `partial_cash_outs`, `imported_event_at`) may be missing,
 so older exports still import; a missing one reads as empty. A byte order mark is allowed. Rows are grouped into bets by `bet_id` (never
 matched to existing bets) and a bet's selections are put in `selection_position` order,
 which must number them 1, 2, … The bet's columns must be the same on every row of a bet.
@@ -782,7 +783,7 @@ which must number them 1, 2, … The bet's columns must be the same on every row
 `exchange_rate` (with `base_currency`), `stake`, `is_free_bet`, `probability`,
 `bet_value` (when there is no probability), `settled_at`, `payout` (when
 `payout_is_manual` is `yes`), `tipster`, `tags`, `notes`, `external_ref`,
-`cash_out_amount`, `partial_cash_outs` and every selection column. What BetLedger works out (`type`, `total_odds`, `status`, `profit`, a
+`cash_out_amount`, `partial_cash_outs`, `imported_event_at` and every selection column. What BetLedger works out (`type`, `total_odds`, `status`, `profit`, a
 calculated `payout`, and the bet value from a probability) is worked out again from the
 results by the settlement rules, so it can't disagree with them.
 - *Bookmaker.* The user's bookmaker with that name (the same spelling first, else
@@ -794,8 +795,9 @@ results by the settlement rules, so it can't disagree with them.
   payout is kept as a manual payout. A bet with a `cash_out_amount` is cashed out for
   it, whatever its results, and gets the file's `settled_at`. Partial cash outs are kept
   as they were (amounts, stakes and times) and must leave part of the stake on. A bet with an `external_ref` (one imported from
-  Sportmarket) and no start times is decided on its `settled_at`, as when it was first
-  imported (`event_at`).
+  Sportmarket) and no start times is decided on its game date, as when it was first
+  imported (`event_at`): the file's `imported_event_at`, or, in an export from before
+  6.18 that lacks it, its `settled_at`.
 - *List entries* match the user's own by name, ignoring case, or are added, as in the
   bet form. Tags and teams are split on ` | `.
 - *Dates and times* must be written as the export writes them, `2026-11-23T14:05:00Z`.
@@ -1296,7 +1298,8 @@ the user still confirms both on the card.
 - **Settle service (assumed in 2.9).** Results are set one selection at a time
   (`App\Domain\Bets\SettleBet`), and "Clear result" clears every selection's result,
   making the bet open again. A bet that becomes settled is settled at the time of the
-  change; one that stays settled keeps its settlement date, so an accumulator settled
+  change (or on the earlier date and time the user gives then, 6.18); one that stays
+  settled keeps its settlement date, so an accumulator settled
   as lost by one leg keeps that date when its other legs get results later. Setting the
   result a selection already has is no change and keeps a manual payout. A manual
   payout can only be entered on a settled bet and can't be negative (the bet detail
@@ -1464,7 +1467,8 @@ the user still confirms both on the card.
   on the click, so Cancel (the close button) leaves the bet as it was. Saving settles
   the bet through the settle service like the other changes in "Editing bets": a bet
   that becomes settled is settled at the time of saving, one that stays settled keeps
-  its settlement date, and choosing the result a selection already has is no change and
+  its settlement date (which the form shows, and lets the user change, since 6.18), and
+  choosing the result a selection already has is no change and
   keeps a manual payout. While the payout was entered by hand, the form's warning lists
   results among the changes that replace it; there is no extra confirmation, as for the
   form's other changes. The payout preview follows the chosen results: "Payout" once
@@ -1523,7 +1527,8 @@ the user still confirms both on the card.
     all-time balances only, so no date moves it); the API and the CSV export are
     unchanged. Assumed in 6.1: an imported Sportmarket bet keeps its
     game date as its event date when it is edited, un-settled or settled again, because
-    the export has no start time and `settled_at` changes when it is settled again; it
+    the export has no start time and `settled_at` changes when it is settled again (or
+    when the user corrects it, 6.18); it
     only moves if the user gives a selection a start time (then the latest start
     counts). If an edit moves its placed date past the game date, the event date is
     the placed date for as long as it is the later of the two.
@@ -2008,8 +2013,8 @@ the user still confirms both on the card.
     undoing it restores the event date, and editing start times or the placed date keeps
     the rule. A partial cash out changes nothing (below). Assumed: a Sportmarket bet
     without start times that was un-settled and cashed out after its game date counts on
-    its game date, but on the cash out once exported and imported again, because the
-    export has no game date (as for any Sportmarket bet settled again later).
+    its game date. (Until 6.18 it moved to the cash out once exported and imported again,
+    because the export had no game date; it now has `imported_event_at`.)
   - *Strike rate.* By the sign of the profit, as for any bet; a free bet cashed out for 0
     is neither a win nor a loss, like a void one.
   - *Export and import.* The export gets a last column `cash_out_amount` (the column
@@ -2136,6 +2141,27 @@ the user still confirms both on the card.
 - **Editable settlement date (6.18, answered by the owner, December 2026).** Build it;
   "now" stays the default; date and time; on the edit form and when settling; partial
   cash-out dates are not editable. Covering a full cash out is an assumption.
+- **Settlement date (6.18).** Built as `SettleBet` (an optional date for the moment a bet
+  becomes settled, and `changeSettledAt()` afterwards) and
+  `App\Domain\Bets\SettlementDate` (not before `placed_at`, not in the future). The
+  fields are a date in the user's format and a 24-hour time in their zone, both or
+  neither when settling. On the bet page an open bet has "Set an earlier settled date",
+  used by its result buttons; the cash-out form always has the two fields while the bet
+  is open; each open card in the bets list has "Earlier date?". On the edit form the
+  fields show while the saved bet is settled, and the bet page's "Settled" row links
+  there. Assumed:
+  - *Result buttons on the edit form* settle at the time of saving; the date can be
+    changed once the bet is saved as settled.
+  - *The minute the bet was placed* is allowed (times are typed to the minute) and is
+    stored as the placed instant.
+  - *Saved dates are left alone.* An edit that changes neither time keeps the saved
+    instant, seconds included, even one the rules would refuse (an import's game date is
+    23:59, which can still be to come on the day itself). Moving the placed time past the
+    settled time is refused on the edit form; the API has no way to change either.
+  - *Partial cash outs* don't limit the date: they are stamped when recorded, which for a
+    bet entered after the fact is later than when it happened.
+  - *Accumulators.* A date typed for a result that leaves the bet open stays in the
+    fields for the next one; it is used by the result that settles the bet.
 - **Result states (assumed in 8.11).** The check marks the pressed button whatever its
   result (no icon per result). The outcome badge uses the list card's chip wording (8.7),
   so an accumulator that didn't profit reads "Lost", "Void" or "Break even" (owner, 25 December 2026), not the UX review's

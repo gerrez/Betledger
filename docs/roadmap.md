@@ -454,10 +454,10 @@ test for anything that reads or changes user data.
         match (including event name in another case and both edges of the 24 hours),
         near misses (other stake, other bookmaker, other event name, outside the
         window), a bet with `external_ref` not matching, opt-in import, isolation.
-- [ ] **6.18 Editable settlement date.** Asked for by the owner: correct when a bet was
-      settled. Today it affects the "Recently settled" sort, the bet page's "Settled"
-      row, the CSV export and the API; no bankroll or statistics figure uses it yet, but
-      a bankroll-over-time chart (9.2) may.
+- [x] **6.18 Editable settlement date.** Asked for by the owner: correct when a bet was
+      settled. It affects the "Recently settled" sort, the bet page's "Settled" row, the
+      CSV export, the API and, for a fully cashed-out bet, the date statistics count it
+      on (`event_at`); a bankroll-over-time chart (9.7) may use it too.
       - Domain: `SettleBet` takes an optional "settled at" for the moment a bet becomes
         settled (default now, as today) and gets a method that changes the date of an
         already settled bet. Un-settling still clears it, a bet that stays settled keeps

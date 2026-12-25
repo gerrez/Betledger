@@ -90,7 +90,7 @@ class ExportTest extends TestCase
         $response->assertOk()->assertDownload('betledger-bets-2026-11-23.csv');
         $this->assertSame('text/csv; charset=UTF-8', $response->headers->get('Content-Type'));
         $this->assertStringStartsWith("\u{FEFF}bet_id,external_ref,", (string) $response->streamedContent());
-        $this->assertStringEndsWith("result,cash_out_amount,partial_cash_outs\r\n", (string) $response->streamedContent());
+        $this->assertStringEndsWith("result,cash_out_amount,partial_cash_outs,imported_event_at\r\n", (string) $response->streamedContent());
     }
 
     public function test_single_and_accumulator_bets_with_their_details(): void
@@ -172,6 +172,7 @@ class ExportTest extends TestCase
             'result' => 'won',
             'cash_out_amount' => '',
             'partial_cash_outs' => '',
+            'imported_event_at' => '',
         ], $rows[0]);
 
         $legs = array_slice($rows, 1);

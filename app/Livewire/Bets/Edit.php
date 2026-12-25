@@ -3,20 +3,26 @@
 namespace App\Livewire\Bets;
 
 use App\Domain\Bets\RecordBet;
+use App\Domain\Bets\SettlementDate;
+use App\Domain\TimeOfDay;
+use App\Livewire\Concerns\TypesSettledAt;
 use App\Models\Bet;
+use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\Title;
 
 /**
- * The bet form for an existing bet, with result buttons per selection and its placed
- * time. Saving settles the bet again when its stake, odds, results or selections change.
+ * The bet form for an existing bet, with result buttons per selection, its placed time
+ * and, while it is settled, its settlement time. Saving settles the bet again when its
+ * stake, odds, results or selections change.
  */
 #[Title('Edit bet')]
 class Edit extends BetForm
 {
     use ReturnsToList;
+    use TypesSettledAt;
 
     #[Locked]
     public Bet $bet;
@@ -36,6 +42,10 @@ class Edit extends BetForm
 
         $this->placed_date = $this->dateFormat()->format($placedAt);
         $this->placed_time = $placedAt->format(self::TIME);
+
+        if ($bet->isSettled()) {
+            [$this->settled_date, $this->settled_time] = $this->savedSettledAt();
+        }
     }
 
     /**
@@ -51,7 +61,10 @@ class Edit extends BetForm
     {
         Gate::authorize('update', $this->bet);
 
-        $recordBet->update($this->bet, $this->validatedBetData());
+        $data = $this->validatedBetData();
+
+        // Only a changed date is applied, so the saved instant keeps its seconds.
+        $recordBet->update($this->bet, $data, $this->settledAtIsAsSaved() ? null : $this->typedSettledAt());
 
         Feedback::plain('Bet updated.')->flash();
 
@@ -86,6 +99,7 @@ class Edit extends BetForm
 
         $this->placed_date = $this->dateFormat()->normalize($this->placed_date);
         $this->placed_time = $this->normalizedTime($this->placed_time);
+        $this->normalizeSettledAt();
     }
 
     /**
@@ -97,6 +111,7 @@ class Edit extends BetForm
             ...parent::rules(),
             'placed_date' => ['required', $this->dateRule()],
             'placed_time' => ['required', 'string', $this->timeRule()],
+            ...($this->bet->isSettled() ? $this->settledAtRules(required: true) : []),
         ];
     }
 
@@ -109,6 +124,69 @@ class Edit extends BetForm
             ...parent::messages(),
             'placed_date.required' => 'Enter the date.',
             'placed_time.required' => 'Enter the time.',
+            'settled_date.required' => 'Enter the date.',
+            'settled_time.required' => 'Enter the time.',
         ];
+    }
+
+    /**
+     * The settled date is checked against the placed time, so a change to either
+     * re-checks it.
+     *
+     * @return list<string>
+     */
+    protected function fieldsToRecheck(string $name): array
+    {
+        return match ($name) {
+            'placed_date', 'placed_time', 'settled_time' => [$name, 'settled_date'],
+            default => parent::fieldsToRecheck($name),
+        };
+    }
+
+    protected function placedAtForSettlement(): ?CarbonInterface
+    {
+        $isTyped = $this->dateFormat()->parse($this->placed_date) !== null && TimeOfDay::fromInput($this->placed_time) !== null;
+
+        return $isTyped ? $this->placedAt() : null;
+    }
+
+    /**
+     * A saved date left as it is may be in the future (an import's game date, 23:59 on
+     * the day itself), and is only checked against a placed time that was changed.
+     */
+    protected function settledAtProblem(CarbonImmutable $settledAt): ?string
+    {
+        $placedAt = $this->placedAtForSettlement();
+        $isAsSaved = $this->settledAtIsAsSaved();
+
+        if ($placedAt === null || ($isAsSaved && $placedAt->equalTo($this->bet->placed_at))) {
+            return null;
+        }
+
+        return SettlementDate::problem($settledAt, $placedAt, $isAsSaved ? null : now());
+    }
+
+    /**
+     * Whether the fields still show the saved settlement date and time.
+     */
+    private function settledAtIsAsSaved(): bool
+    {
+        return [$this->dateFormat()->normalize($this->settled_date), $this->normalizedTime($this->settled_time)] === $this->savedSettledAt();
+    }
+
+    /**
+     * The saved settlement date and time as the fields show them, empty while open.
+     *
+     * @return array{string, string}
+     */
+    private function savedSettledAt(): array
+    {
+        if ($this->bet->settled_at === null) {
+            return ['', ''];
+        }
+
+        $settledAt = $this->user()->localTime()->toLocal($this->bet->settled_at);
+
+        return [$this->dateFormat()->format($settledAt), $settledAt->format(self::TIME)];
     }
 }

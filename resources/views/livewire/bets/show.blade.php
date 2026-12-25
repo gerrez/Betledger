@@ -53,6 +53,26 @@
             <span class="text-sm text-muted">
                 Payout if {{ $detail->isAccumulator ? 'every open selection wins' : 'it wins' }} · profit {{ $detail->potential['profit']->text }}
             </span>
+
+            @if ($editingSettledAt)
+                <div class="mt-1 flex flex-col gap-2">
+                    <x-settled-at-fields :format="$dateFormat" />
+
+                    <p class="text-sm text-muted">Set these, then choose the result. Left empty, the bet is settled now.</p>
+
+                    <button
+                        type="button"
+                        wire:click="closeSettlementDate"
+                        class="h-11 self-start text-sm font-medium text-accent-content hover:underline"
+                    >Settle now instead</button>
+                </div>
+            @elseif (! $editingCashOut)
+                <button
+                    type="button"
+                    wire:click="editSettlementDate"
+                    class="-mb-2 h-11 self-start text-sm font-medium text-accent-content hover:underline"
+                >Set an earlier settled date</button>
+            @endif
         @endif
     </section>
 
@@ -191,6 +211,12 @@
                         </flux:description>
                     </flux:field>
 
+                    @unless ($detail->isCashedOut)
+                        <x-settled-at-fields :format="$dateFormat" />
+
+                        <p class="text-sm text-muted">Optional. Left empty, it is now.</p>
+                    @endunless
+
                     <div class="grid grid-cols-2 gap-2.5">
                         <flux:button wire:click="cancelCashOut" class="h-12!">Cancel</flux:button>
                         <flux:button type="submit" variant="primary" class="h-12!">{{ $detail->isCashedOut ? 'Save amount' : 'Cash out' }}</flux:button>
@@ -302,7 +328,18 @@
         @foreach ($detail->facts as $fact)
             <div wire:key="fact-{{ $loop->index }}" class="flex justify-between gap-4 border-b border-line py-3 last:border-b-0">
                 <dt class="text-sm text-muted">{{ $fact['label'] }}</dt>
-                <dd class="text-right text-sm font-medium">{{ $fact['value'] }}</dd>
+                <dd class="text-right text-sm font-medium">
+                    @if ($fact['isEditable'] ?? false)
+                        <a
+                            href="{{ $editUrl }}"
+                            wire:navigate
+                            aria-label="{{ $fact['label'] }} {{ $fact['value'] }}, change"
+                            class="relative inline-flex items-center gap-1 text-accent-content after:absolute after:-inset-x-2 after:-inset-y-3 hover:underline"
+                        >{{ $fact['value'] }} <flux:icon.pencil-square variant="micro" /></a>
+                    @else
+                        {{ $fact['value'] }}
+                    @endif
+                </dd>
             </div>
         @endforeach
 

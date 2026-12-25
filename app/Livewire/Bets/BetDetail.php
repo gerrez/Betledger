@@ -33,7 +33,7 @@ final readonly class BetDetail
      * @param  array{payout: Amount, profit: Amount}|null  $potential  what an open bet pays if every pending selection wins
      * @param  list<array{id: int, pick: string, meta: string, startsAt: string|null, odds: string, hasResult: bool, buttons: list<array{result: string, label: string, isPressed: bool, tone: 'won'|'lost'|'void'}>, closingOdds: string|null, clv: array{label: string, tone: 'profit'|'loss'|'even'}|null}>  $selections
      * @param  array{percent: string, tone: 'profit'|'loss'|'even'}|null  $clv  the bet's CLV, when every selection has closing odds
-     * @param  list<array{label: string, value: string}>  $facts
+     * @param  list<array{label: string, value: string, isEditable?: bool}>  $facts  an editable one links to the edit form
      * @param  string|null  $confirmResultChange  the warning to confirm before a result changes, while the payout was entered by hand
      * @param  list<array{at: string, amount: Amount, stake: Amount}>  $partialCashOuts  oldest first: when, the amount taken and the part of the stake it cashed out
      * @param  string|null  $stakeOn  the stake still on, once part of the bet was cashed out
@@ -201,7 +201,7 @@ final readonly class BetDetail
     }
 
     /**
-     * @return list<array{label: string, value: string}>
+     * @return list<array{label: string, value: string, isEditable?: bool}>
      */
     private static function facts(Bet $bet, Currency $baseCurrency, LocalTime $localTime, ?string $stakeOn): array
     {
@@ -218,7 +218,7 @@ final readonly class BetDetail
             ['label' => 'Stake', 'value' => $stake],
             $bet->selections->count() > 1 ? ['label' => 'Total odds', 'value' => Odds::format($bet->total_odds)] : null,
             ['label' => 'Placed', 'value' => self::formatDateTime($bet->placed_at, $localTime)],
-            $bet->settled_at === null ? null : ['label' => 'Settled', 'value' => self::formatDateTime($bet->settled_at, $localTime)],
+            $bet->settled_at === null ? null : ['label' => 'Settled', 'value' => self::formatDateTime($bet->settled_at, $localTime), 'isEditable' => true],
             ['label' => 'Sport', 'value' => $sports],
             $bet->tipster === null ? null : ['label' => 'Tipster', 'value' => $bet->tipster->name],
             $bet->tags->isEmpty() ? null : ['label' => 'Tags', 'value' => $bet->tags->map(fn (Tag $tag): string => $tag->name)->sort()->implode(' · ')],

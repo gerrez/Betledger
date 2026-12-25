@@ -7,7 +7,6 @@ use App\Domain\Amount;
 use App\Domain\Bets\BetData;
 use App\Domain\Bets\SelectionData;
 use App\Domain\BetValue;
-use App\Domain\DateFormat;
 use App\Domain\Decimal;
 use App\Domain\ExchangeRate;
 use App\Domain\ListName;
@@ -18,9 +17,9 @@ use App\Domain\Settlement\Leg;
 use App\Domain\Settlement\SelectionResult;
 use App\Domain\Settlement\SettlementCalculator;
 use App\Domain\Setup\SetupStep;
-use App\Domain\TimeOfDay;
 use App\Livewire\Concerns\OffersUndo;
 use App\Livewire\Concerns\RechecksInvalidFields;
+use App\Livewire\Concerns\TypesDateAndTime;
 use App\Models\Bet;
 use App\Models\Bookmaker;
 use App\Models\Selection;
@@ -47,15 +46,13 @@ abstract class BetForm extends Component
 {
     use OffersUndo;
     use RechecksInvalidFields;
+    use TypesDateAndTime;
 
     /** The most selections an accumulator may have. */
     public const MAX_SELECTIONS = 20;
 
     /** The most competitions or teams `suggest()` returns. */
     public const MAX_SUGGESTIONS = 20;
-
-    /** The format of the 24-hour time fields. */
-    protected const TIME = 'H:i';
 
     public string $bookmaker_id = '';
 
@@ -536,40 +533,6 @@ abstract class BetForm extends Component
     }
 
     /**
-     * How the user's date fields are typed and filled (Settings → Preferences).
-     */
-    protected function dateFormat(): DateFormat
-    {
-        return $this->user()->date_format;
-    }
-
-    /**
-     * A date as typed in the user's format (see `DateFormat::parse()`).
-     */
-    protected function dateRule(): Closure
-    {
-        $dateFormat = $this->dateFormat();
-
-        return function (string $attribute, mixed $value, Closure $fail) use ($dateFormat): void {
-            if (! is_string($value) || $dateFormat->parse($value) === null) {
-                $fail("Enter a real date, like {$dateFormat->format($this->user()->localTime()->today())}.");
-            }
-        };
-    }
-
-    /**
-     * A 24-hour time as typed: "18:30", "18.30" or "1830" (see `TimeOfDay::fromInput()`).
-     */
-    protected function timeRule(): Closure
-    {
-        return function (string $attribute, mixed $value, Closure $fail): void {
-            if (! is_string($value) || TimeOfDay::fromInput($value) === null) {
-                $fail('Enter a 24-hour time, like 18:30.');
-            }
-        };
-    }
-
-    /**
      * Show the details, the bet's or a selection's, that hold a field that failed.
      */
     private function showDetailsWithErrors(ValidationException $exception): void
@@ -608,15 +571,6 @@ abstract class BetForm extends Component
             $this->selections[$index]['event_starts_date'] = $dateFormat->normalize($this->selections[$index]['event_starts_date']);
             $this->selections[$index]['event_starts_time'] = $this->normalizedTime($this->selections[$index]['event_starts_time']);
         }
-    }
-
-    /**
-     * A typed time as "HH:MM" when it is valid ("1830" → "18:30"), else as typed, trimmed,
-     * for validation to reject.
-     */
-    protected function normalizedTime(string $typed): string
-    {
-        return TimeOfDay::fromInput($typed) ?? trim($typed);
     }
 
     /**

@@ -72,10 +72,10 @@ final readonly class RollingChart
                 isPercentage: true,
             ),
             last: $last,
-            lastTone: $showsStrikeRate ? 'even' : TotalsDisplay::tone($last),
+            lastTone: TotalsDisplay::tone($last),
             emptyText: match (true) {
                 $points !== [] => null,
-                $series->missing() > 0 => 'This needs '.$series->window.' settled bets and there '.($series->available === 1 ? 'is' : 'are')." {$series->available} so far: {$series->missing()} more ".($series->missing() === 1 ? 'is' : 'are').' needed.',
+                $series->missing() > 0 => "This needs {$series->window} settled bets. You have {$series->available} so far, so {$series->missing()} more to go.",
                 $showsStrikeRate => "None of the last {$series->window} bets won or lost, so there is no strike rate.",
                 default => "The last {$series->window} bets were all free bets, which have no turnover, so there is no ROI.",
             },

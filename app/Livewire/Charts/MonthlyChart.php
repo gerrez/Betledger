@@ -30,7 +30,7 @@ final readonly class MonthlyChart
     /**
      * @param  list<array{value: string, y: string, isZero: bool}>  $profitTicks
      * @param  list<array{value: string, y: string, isZero: bool}>  $roiTicks
-     * @param  list<array{key: string, label: string, year: string|null, name: string, bets: int, betCount: string, isFaded: bool, href: string|null, profit: Amount, roi: string, roiTone: 'profit'|'loss'|'even', profitBar: array{top: string, height: string, tone: 'profit'|'loss'|'even', isClipped: bool}|null, roiBar: array{top: string, height: string, tone: 'profit'|'loss'|'even', isClipped: bool}|null, clippedRoi: string|null}>  $months  left to right; a month without bets has no bars and no link, and `year` is set where the axis names it
+     * @param  list<array{key: string, label: string, year: string|null, name: string, bets: int, betCount: string, isFaded: bool, href: string|null, profit: Amount, roi: string, roiTone: 'profit'|'loss'|'even', profitBar: array{top: string, height: string, tone: 'profit'|'loss'|'even', isDown: bool, isClipped: bool}|null, roiBar: array{top: string, height: string, tone: 'profit'|'loss'|'even', isDown: bool, isClipped: bool}|null, clippedRoi: string|null}>  $months  left to right; a month without bets has no bars and no link, and `year` is set where the axis names it
      */
     private function __construct(
         public string $description,

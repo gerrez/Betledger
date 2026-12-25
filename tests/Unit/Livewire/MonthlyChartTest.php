@@ -22,8 +22,8 @@ class MonthlyChartTest extends TestCase
         $this->assertSame('per month from August 2026 to September 2026', $chart->description);
         $this->assertSame(['200', '100', '0', '−100'], array_column($chart->profitTicks, 'value'));
         $this->assertSame(['20%', '10%', '0%', '−10%'], array_column($chart->roiTicks, 'value'));
-        $this->assertSame(['top' => '0.0%', 'height' => '66.7%', 'tone' => 'profit', 'isClipped' => false], $chart->months[0]['profitBar']);
-        $this->assertSame(['top' => '66.7%', 'height' => '33.3%', 'tone' => 'loss', 'isClipped' => false], $chart->months[1]['roiBar']);
+        $this->assertSame(['top' => '0.0%', 'height' => '66.7%', 'tone' => 'profit', 'isDown' => false, 'isClipped' => false], $chart->months[0]['profitBar']);
+        $this->assertSame(['top' => '66.7%', 'height' => '33.3%', 'tone' => 'loss', 'isDown' => true, 'isClipped' => false], $chart->months[1]['roiBar']);
         $this->assertSame(['+€200.00', '−€100.00'], array_map(fn (array $month): string => $month['profit']->text, $chart->months));
         $this->assertSame(['+20.0%', '−10.0%'], array_column($chart->months, 'roi'));
         $this->assertSame(['bets of 2026-08', 'bets of 2026-09'], array_column($chart->months, 'href'));
@@ -76,7 +76,7 @@ class MonthlyChartTest extends TestCase
         $chart = $this->chart($this->bets('2026-08', 1, profit: 0));
 
         $this->assertSame('in August 2026', $chart->description);
-        $this->assertSame(['top' => '100.0%', 'height' => '0.0%', 'tone' => 'even', 'isClipped' => false], $chart->months[0]['profitBar']);
+        $this->assertSame(['top' => '100.0%', 'height' => '0.0%', 'tone' => 'even', 'isDown' => false, 'isClipped' => false], $chart->months[0]['profitBar']);
     }
 
     public function test_the_year_is_named_on_the_first_and_last_month_and_each_january(): void

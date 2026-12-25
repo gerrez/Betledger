@@ -11,7 +11,6 @@ use App\Livewire\Charts\RollingChart;
 use App\Livewire\Statistics\Index as StatisticsIndex;
 use App\Models\Bet;
 use App\Models\Bookmaker;
-use App\Models\Selection;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Features\SupportTesting\Testable;
@@ -83,11 +82,11 @@ class FormAndSpreadTest extends TestCase
         $this->bets('2026-09-01', 40, SelectionResult::Won);
         $this->bets('2026-10-05', 20, SelectionResult::Won);
 
-        Livewire::test(Index::class)->assertSee('This needs 100 settled bets and there are 60 so far: 40 more are needed.')
-            ->set('window', '250')->assertSee('This needs 250 settled bets and there are 60 so far: 190 more are needed.')
-            ->set('window', '50')->assertDontSee('are needed')
+        Livewire::test(Index::class)->assertSee('This needs 100 settled bets. You have 60 so far, so 40 more to go.')
+            ->set('window', '250')->assertSee('This needs 250 settled bets. You have 60 so far, so 190 more to go.')
+            ->set('window', '50')->assertDontSee('more to go')
             // The bets before the range count towards the window.
-            ->set('window', '100')->call('useRange', 'month')->assertSee('there are 60 so far');
+            ->set('window', '100')->call('useRange', 'month')->assertSee('You have 60 so far');
     }
 
     public function test_a_window_without_a_figure_says_why(): void
@@ -138,7 +137,7 @@ class FormAndSpreadTest extends TestCase
         $this->assertSame(['Made exactly 0', '2', '€0.00'], $chart->tableRows()[5]);
         $this->assertSame(['Won up to €2', '0', '€0.00'], $chart->tableRows()[6]);
         $this->assertSame(['Won €14–€16', '2', '+€30.00'], $chart->tableRows()[13]);
-        $this->assertSame(['marked', null, 'count', 'profit'], array_map(fn (int $bin): ?string => $chart->bins[$bin]['bar']['tone'] ?? null, [0, 1, 5, 13]));
+        $this->assertSame(['loss', null, 'count', 'profit'], array_map(fn (int $bin): ?string => $chart->bins[$bin]['bar']['tone'] ?? null, [0, 1, 5, 13]));
         $this->assertSame([["\u{2212}6", '14.3%'], ['0', '39.3%'], ['6', '64.3%'], ['12', '85.7%']], array_map(fn (array $edge): array => [$edge['label'], $edge['left']], $chart->edges));
 
         $page->call('toggleFreeBets');
@@ -199,7 +198,7 @@ class FormAndSpreadTest extends TestCase
     private function bets(string $day, int $count, SelectionResult $result, bool $isFreeBet = false, ?Bookmaker $bookmaker = null): array
     {
         return array_values(Bet::factory()->count($count)->forBookmaker($bookmaker ?? $this->bookmaker)
-            ->has(Selection::factory()->state(['position' => 1, 'odds' => '2.50']), 'selections')
+            ->single('2.50')
             ->settled($result)
             ->create(['placed_at' => "{$day} 12:00", 'stake' => 1000, 'is_free_bet' => $isFreeBet])
             ->all());

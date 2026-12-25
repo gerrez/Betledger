@@ -370,6 +370,7 @@ final class StatisticsCalculator
     {
         $before = $this->settledInEventOrder($earlier);
         $settled = [...$before, ...$this->settledInEventOrder($bets)];
+        $start = null;
         $points = [];
         $profit = $turnover = $winners = $losers = 0;
 
@@ -384,21 +385,24 @@ final class StatisticsCalculator
                 }
             }
 
-            if ($index >= $window - 1) {
-                $points[$index] = new RollingPoint(
-                    $bet->eventAt ?? throw new InvalidArgumentException('Form over the last bets needs the event date of every settled bet.'),
-                    $this->ratio($profit, $turnover),
-                    $this->ratio($winners, $winners + $losers),
-                );
+            if ($index < $window - 1) {
+                continue;
+            }
+
+            $point = new RollingPoint(
+                $bet->eventAt ?? throw new InvalidArgumentException('Form over the last bets needs the event date of every settled bet.'),
+                $this->ratio($profit, $turnover),
+                $this->ratio($winners, $winners + $losers),
+            );
+
+            if ($index < count($before)) {
+                $start = $point;
+            } else {
+                $points[] = $point;
             }
         }
 
-        return new RollingSeries(
-            $window,
-            array_values(array_filter($points, fn (int $index): bool => $index >= count($before), ARRAY_FILTER_USE_KEY)),
-            $points[count($before) - 1] ?? null,
-            count($settled),
-        );
+        return new RollingSeries($window, $points, $start, count($settled));
     }
 
     /**
@@ -424,7 +428,6 @@ final class StatisticsCalculator
             return [];
         }
 
-        // Bands are numbered from the one at 0: 1, 2 … for wins and -1, -2 … for losses.
         $band = fn (int $profit, int $width): int => intdiv(abs($profit) + $width - 1, $width) * ($profit <=> 0);
         $lowest = min(0, ...$profits);
         $highest = max(0, ...$profits);
@@ -436,6 +439,7 @@ final class StatisticsCalculator
         }
 
         return array_map(fn (int $number): ProfitBin => new ProfitBin(
+            number: $number,
             low: ($number > 0 ? $number - 1 : $number) * $width,
             high: ($number < 0 ? $number + 1 : $number) * $width,
             bets: count($byBand[$number] ?? []),

@@ -24,7 +24,7 @@ final readonly class ProfitDistributionChart
 
     /**
      * @param  list<array{value: string, y: string, isZero: bool}>  $ticks  the number of bets
-     * @param  list<array{name: string, bets: int, betCount: string, profit: Amount, bar: array{top: string, height: string, tone: 'profit'|'loss'|'even'|'count'|'marked', isClipped: bool}|null}>  $bins  left to right; a band without bets has no bar
+     * @param  list<array{name: string, bets: int, betCount: string, profit: Amount, bar: array{top: string, height: string, tone: 'profit'|'loss'|'even'|'count'|'marked', isDown: bool, isClipped: bool}|null}>  $bins  left to right; a band without bets has no bar
      * @param  list<array{label: string, left: string}>  $edges  amounts in whole units, left to right
      */
     private function __construct(
@@ -44,22 +44,20 @@ final readonly class ProfitDistributionChart
             return null;
         }
 
-        $bars = Bars::counts(array_column($bins, 'bets'));
+        $bars = Bars::counts(array_column($bins, 'bets'), array_map(fn (ProfitBin $bin): string => match ($bin->number <=> 0) {
+            1 => 'profit',
+            -1 => 'loss',
+            0 => 'count',
+        }, $bins));
         $columns = [];
 
         foreach ($bins as $index => $bin) {
-            $bar = $bars->bars[$index];
-
             $columns[] = [
                 'name' => self::name($bin, $currency),
                 'bets' => $bin->bets,
                 'betCount' => Feedback::betCount($bin->bets),
                 'profit' => Amount::of($bin->profit, $currency, signed: true),
-                'bar' => $bar === null ? null : [...$bar, 'tone' => match (true) {
-                    $bin->high > 0 => 'profit',
-                    $bin->low < 0 => 'marked',
-                    default => 'count',
-                }],
+                'bar' => $bars->bars[$index],
             ];
         }
 
@@ -81,7 +79,7 @@ final readonly class ProfitDistributionChart
      */
     private static function name(ProfitBin $bin, Currency $currency): string
     {
-        if ($bin->low === $bin->high) {
+        if ($bin->number === 0) {
             return 'Made exactly 0';
         }
 
@@ -89,7 +87,7 @@ final readonly class ProfitDistributionChart
         $near = min(abs($bin->low), abs($bin->high));
         $far = max(abs($bin->low), abs($bin->high));
 
-        return ($bin->high > 0 ? 'Won ' : 'Lost ').($near === 0 ? 'up to '.$amount($far) : $amount($near).'–'.$amount($far));
+        return ($bin->number > 0 ? 'Won ' : 'Lost ').($near === 0 ? 'up to '.$amount($far) : $amount($near).'–'.$amount($far));
     }
 
     /**
@@ -102,21 +100,20 @@ final readonly class ProfitDistributionChart
     private static function edges(array $bins): array
     {
         $count = count($bins);
-        $losses = count(array_filter($bins, fn (ProfitBin $bin): bool => $bin->low < 0));
-        $wins = $count - $losses - 1;
+        $every = 1;
 
-        for ($every = 1; intdiv($losses, $every) + intdiv($wins, $every) > self::EDGE_LABELS; $every++);
+        while (intdiv(-$bins[0]->number, $every) + intdiv($bins[$count - 1]->number, $every) > self::EDGE_LABELS) {
+            $every++;
+        }
 
         $edges = [];
 
         foreach ($bins as $index => $bin) {
-            $number = $index - $losses;
-
-            if ($number % $every === 0) {
+            if ($bin->number % $every === 0) {
                 // In half columns: the left edge of a loss, the middle of 0, the right edge of a win.
                 $edges[] = [
-                    'label' => Money::formatWholeUnits($number < 0 ? $bin->low : $bin->high),
-                    'left' => Percent::format(Decimal::divide((string) (2 * $index + 1 + ($number <=> 0)), (string) (2 * $count))),
+                    'label' => Money::formatWholeUnits($bin->number < 0 ? $bin->low : $bin->high),
+                    'left' => Percent::format(Decimal::divide((string) (2 * $index + 1 + ($bin->number <=> 0)), (string) (2 * $count))),
                 ];
             }
         }

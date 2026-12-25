@@ -15,7 +15,7 @@ final readonly class LosingRunsChart
     /**
      * @param  string  $longest  the longest run in words: "7 losses in a row, once"
      * @param  list<array{value: string, y: string, isZero: bool}>  $ticks
-     * @param  list<array{length: int, name: string, times: string, isLongest: bool, bar: array{top: string, height: string, tone: 'profit'|'loss'|'even'|'count'|'marked', isClipped: bool}|null}>  $runs  one per length, left to right; a length that never happened has no bar
+     * @param  list<array{length: int, name: string, times: string, isLongest: bool, bar: array{top: string, height: string, tone: 'profit'|'loss'|'even'|'count'|'marked', isDown: bool, isClipped: bool}|null}>  $runs  one per length, left to right; a length that never happened has no bar
      */
     private function __construct(
         public string $longest,
@@ -34,7 +34,7 @@ final readonly class LosingRunsChart
             return null;
         }
 
-        $bars = Bars::counts(array_values($counts), marksLast: true);
+        $bars = Bars::counts(array_values($counts), [...array_fill(0, count($counts) - 1, 'count'), 'marked']);
         $runs = [];
 
         foreach ($counts as $length => $count) {

@@ -785,6 +785,7 @@ class StatisticsCalculatorTest extends TestCase
     public function test_the_profit_distribution_always_has_the_band_at_zero_unless_nothing_is_settled(): void
     {
         $this->assertSame([[-100, 0, 1, -50], [0, 0, 0, 0]], $this->bins($this->calculator->profitDistribution([$this->settled(1000, -50, '2026-10-01')])));
+        $this->assertSame([-1, 0], array_column($this->calculator->profitDistribution([$this->settled(1000, -50, '2026-10-01')]), 'number'));
         $this->assertSame([[0, 0, 1, 0]], $this->bins($this->calculator->profitDistribution([$this->settled(1000, 0, '2026-10-01')])));
         $this->assertSame([], $this->calculator->profitDistribution([$this->open(1000, '2026-10-01')]));
     }

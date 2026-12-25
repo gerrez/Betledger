@@ -30,6 +30,7 @@ use Flux\Flux;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
@@ -62,10 +63,10 @@ class Index extends Component
     public const MAX_SEARCH_LENGTH = 100;
 
     /**
-     * The filter properties (the search not included). Team, odds band and free bets are
-     * set only by a link (from a statistics row), so they have a chip but no field.
+     * The filter properties (the search not included). Team, pick, odds band and free bets
+     * are set only by a link (from a statistics row), so they have a chip but no field.
      */
-    public const FILTERS = ['bookmaker', 'sport', 'competition', 'team', 'market', 'tipster', 'tag', 'type', 'odds', 'freeBets', 'from', 'to', 'importBatch', 'closingOdds'];
+    public const FILTERS = ['bookmaker', 'sport', 'competition', 'team', 'market', 'pick', 'tipster', 'tag', 'type', 'odds', 'freeBets', 'from', 'to', 'importBatch', 'closingOdds'];
 
     /**
      * The URL value of an entry filter that picks the bets without such an entry.
@@ -111,6 +112,12 @@ class Index extends Component
 
     #[Url]
     public string $market = '';
+
+    /**
+     * A pick's text: the bets with a selection with exactly that pick; empty for all. "none" is a pick like any other here.
+     */
+    #[Url]
+    public string $pick = '';
 
     #[Url]
     public string $tipster = '';
@@ -212,6 +219,16 @@ class Index extends Component
      */
     #[Locked]
     public array $pinned = [];
+
+    /**
+     * Livewire reads URL values as JSON, which would make the pick "2.50" 2.5, so the pick
+     * is taken from the URL as it is.
+     */
+    public function mount(Request $request): void
+    {
+        $pick = $request->query('pick');
+        $this->pick = is_string($pick) ? $pick : '';
+    }
 
     /**
      * Every change of tab, search, filter or order starts again at page 1; a new tab also
@@ -527,6 +544,7 @@ class Index extends Component
             'competition' => $this->competition,
             'team' => $this->team,
             'market' => $this->market,
+            'pick' => $this->pick,
             'tipster' => $this->tipster,
             'tag' => $this->tag,
             'type' => $this->type,
@@ -644,6 +662,7 @@ class Index extends Component
             includeFreeBets: $this->freeBets !== 'exclude',
             status: $status,
             oddsBand: OddsBand::tryFrom($this->odds),
+            pick: $this->pick === '' ? null : $this->pick,
         );
 
         $bets = $query->search($query->filtered($user, $filter), $this->searchTerm());
@@ -678,6 +697,7 @@ class Index extends Component
             'competition' => $entry($filter->competitionId),
             'team' => $entry($filter->teamId),
             'market' => $entry($filter->marketId),
+            'pick' => $filter->pick,
             'tipster' => $entry($filter->tipsterId),
             'tag' => $entry($filter->tagId),
             'type' => $filter->type?->value,
@@ -716,6 +736,10 @@ class Index extends Component
                 $name = $id === StatisticsFilter::NONE ? null : $relation->whereKey($id)->value('name');
                 $chips[] = ['filter' => $filter, 'label' => "{$dimension->label()}: ".(is_string($name) ? $name : 'unknown')];
             }
+        }
+
+        if ($this->pick !== '') {
+            $chips[] = ['filter' => 'pick', 'label' => Dimension::Pick->label().": {$this->pick}"];
         }
 
         $type = BetType::tryFrom($this->type);

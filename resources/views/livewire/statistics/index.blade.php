@@ -280,7 +280,7 @@
                             <details class="group">
                                 <summary class="flex min-h-11 cursor-pointer list-none items-center gap-2 py-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [&::-webkit-details-marker]:hidden">
                                     <span class="grid min-w-0 grow grid-cols-[minmax(0,1fr)_auto_auto] items-baseline gap-x-3 gap-y-0.5">
-                                        <span @class(['truncate font-semibold', 'text-muted' => $row['isNone']])>{{ $row['label'] }}</span>
+                                        <span @class(['truncate font-semibold group-open:whitespace-normal group-open:break-words', 'text-muted' => $row['isNone']])>{{ $row['label'] }}</span>
                                         <x-money :amount="$row['totals']->profit" class="text-right font-semibold" />
                                         <span class="text-right text-[13px] whitespace-nowrap">
                                             <span @class([

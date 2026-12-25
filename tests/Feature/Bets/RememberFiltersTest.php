@@ -160,9 +160,22 @@ class RememberFiltersTest extends TestCase
         $this->get('/bets')->assertRedirect('/bets?status=all');
     }
 
+    public function test_the_pick_filter_is_remembered_exactly_however_long_the_pick(): void
+    {
+        foreach (['2.50', str_repeat('Æ', 255)] as $pick) {
+            $this->get(route('bets.index', ['status' => 'settled', 'pick' => $pick]))->assertOk();
+
+            $this->get('/bets')->assertRedirect('/bets?'.http_build_query(['status' => 'settled', 'pick' => $pick]));
+        }
+
+        Livewire::withQueryParams(['pick' => '2.50'])->test(Index::class)->assertSet('pick', '2.50')->call('removeFilter', 'pick');
+
+        $this->get('/bets')->assertOk();
+    }
+
     public function test_overlong_values_from_an_edited_url_are_not_remembered(): void
     {
-        $this->get('/statistics?range=all&from='.str_repeat('9', 101))->assertOk();
+        $this->get('/statistics?range=all&from='.str_repeat('9', 256))->assertOk();
 
         $this->get('/statistics')->assertRedirect('/statistics?range=all');
     }

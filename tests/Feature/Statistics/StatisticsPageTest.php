@@ -184,6 +184,32 @@ class StatisticsPageTest extends TestCase
             ->assertSee('Football');
     }
 
+    public function test_the_breakdown_by_pick(): void
+    {
+        ['lost' => $lost] = $this->seedBets();
+        $this->user->selections()->update(['pick' => 'Home']);
+        $this->firstSelection($lost)->update(['pick' => 'Over 2.5']);
+        $accumulator = Bet::factory()->forBookmaker($this->unibet)->accumulator(['1.50', '2.00'])->settled()->create(['stake' => 1000, 'placed_at' => '2026-10-16 12:00']);
+        $accumulator->selections()->update(['pick' => 'Home']);
+        $accumulator->selections()->where('position', 2)->update(['pick' => 'Arsenal']);
+        $someoneElses = Bet::factory()->single('5.00')->settled()->create(['placed_at' => '2026-10-15 12:00']);
+        $this->firstSelection($someoneElses)->update(['pick' => 'Their pick']);
+        $this->actingAs($this->user);
+
+        $page = Livewire::test(Index::class)
+            ->assertSeeInOrder(['More', 'Pick', 'Month'])
+            ->set('dimension', 'pick')
+            ->assertSeeInOrder(['Home', 'Arsenal', 'Over 2.5'])
+            ->assertSee('Accumulators count under every value their selections include')
+            ->assertDontSee('Their pick');
+
+        // Home: won @ 2.10 and the won accumulator @ 3.00, which counts under Arsenal too.
+        $this->assertSame([['Home', 2, '+130.00'], ['Arsenal', 1, '+20.00'], ['Over 2.5', 1, '−58.50']], array_map(
+            fn (array $row): array => [$row['label'], $row['totals']->settledBets, $row['totals']->profit->text],
+            $page->viewData('breakdown'),
+        ));
+    }
+
     public function test_the_breakdown_by_month_and_weekday(): void
     {
         $this->seedBets();

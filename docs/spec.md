@@ -414,9 +414,11 @@ in event order (`event_at`, ties by bet id), free bets included when they are:
 1. **Profit over time:** cumulative profit line, grouped by day/week/month (automatic by
    range).
 2. **Breakdowns:** the totals table split by bookmaker, sport, competition, team, market,
-   tipster, tag and bet type. Selection-level dimensions (sport, competition, team,
-   market): an accumulator counts under **every distinct value its selections have**, so
+   pick, tipster, tag and bet type. Selection-level dimensions (sport, competition, team,
+   market, pick): an accumulator counts under **every distinct value its selections have**, so
    breakdown rows can add up to more than the overall total (decided). The UI says so.
+   A **pick** (9.1) is one row per text exactly as written, only leading and trailing
+   spaces ignored: "Home" and "home", or "Over 2,5" and "Over 2.5", are separate rows.
    Also by **month** and **weekday** of the event date (`event_at`, in the user's time
    zone; 6.8), open bets included by their expected event date.
    **Order** (6.8): months newest first, weekdays Monday to Sunday, every other dimension
@@ -443,7 +445,8 @@ links to the bets list's Settled tab with the page's date range, filters and fre
 choice plus the row's value, so the list shows exactly the bets the row counts. The
 "No competition / No teams / No market / No tipster / No tags" rows link with the value
 `none` (a selection without one, as in the breakdown). Odds ranges link with
-`odds=<band>` (above the band below's upper bound, up to and including its own). Team,
+`odds=<band>` (above the band below's upper bound, up to and including its own), picks
+with `pick=<text>` (the same exact match; "none" is a pick like any other). Team, pick,
 `none`, odds range and `free=exclude` are URL-only filters on the list, shown as
 removable chips. A month links with the days of that month inside the page's range as
 the list's `from`/`to`; weekdays are not linked (the list has no weekday filter).
@@ -1344,10 +1347,10 @@ the user still confirms both on the card.
   Ratios with one decimal,
   "Beat the close" as a whole percentage, and "—" where there is nothing to divide by.
   The breakdown has tabs for sport, bookmaker, tipster and bet type, and "More" for
-  competition, team, market, tag, month and weekday (6.8). Its "Bets" column counts
+  competition, team, market, pick (9.1), tag, month and weekday (6.8). Its "Bets" column counts
   settled bets, with "+n open" below when the row has open bets. The note under the
   table explains that accumulators count under every value (sport, competition, team,
-  market), that a bet counts under each of its tags, or (month, weekday) that bets count
+  market, pick), that a bet counts under each of its tags, or (month, weekday) that bets count
   on their event date. Odds-range bars are full width at ±25 % ROI, as in the
   mockup. A user without bets sees "No statistics yet" with a New bet button; a range or
   filters that match no bets say so (with Clear filters).
@@ -1676,6 +1679,11 @@ the user still confirms both on the card.
     written. "Arsenal" (as the home team) and "Home" are different bets, and grouping
     picks sensibly is up to the user. Only leading and trailing spaces are ignored; case
     and "2,5" vs "2.5" are not.
+  - *Pick filter (assumed in 9.1).* Only the bets list has it, as the task asks; Statistics
+    can break down by pick but not filter by one. It is remembered with the list's other
+    filters (8.14), and the totals line (8.7) follows it. A pick no bet has any more is
+    kept, shows an empty list and can be removed with its chip. Characters other than
+    spaces (a pasted non-breaking space, say) are part of the pick.
   - *Another user's bet (8.12).* **Answered by the owner:** 404, so the page doesn't
     confirm that the record exists.
   - *Statistics range picker (assumed in 8.9).* The button names the range ("90 days",
@@ -1875,7 +1883,7 @@ the user still confirms both on the card.
     linked; the row matching the filter is. Multi-value filters could lift this later.
   - *Rows without settled bets* (only open bets, or an empty odds range) are not linked:
     the Settled tab would be empty.
-  - *Team, odds range and free bets on the list* have no field in the Filters sheet,
+  - *Team, odds range, free bets and (9.1) pick on the list* have no field in the Filters sheet,
     only a chip from a link, as the task asked for the odds range. A team field could be
     added to the sheet later.
 - **Reset account (assumed in 6.19).** See "Reset account". The request was "all bets

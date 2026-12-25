@@ -1,4 +1,4 @@
-{{-- One bar of Bars in its column (a `relative` box as high as the plot), with its value as `label` at its end if given. For bars that count something, `tone` is "count", or "marked" for the one to point out. --}}
+{{-- One bar of Bars in its column (a `relative` box as high as the plot), with its value as `label` at its end if given. For bars that count something, `tone` is "count", or "marked" for a red one: the one to point out, or bets that lost. --}}
 @props(['bar', 'label' => null, 'faded' => false])
 
 <span

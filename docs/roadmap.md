@@ -929,7 +929,7 @@ For all of them:
         is a loss, and a push neither extends nor breaks a run.
       - Tests: deepest and last points equal the Risk tiles, several bets on one day,
         pushes, isolation.
-- [ ] **9.6 Form and spread.** Two cards, worked out in `app/Domain/Statistics`.
+- [x] **9.6 Form and spread.** Two cards, worked out in `app/Domain/Statistics`.
       - **Rolling ROI / strike rate:** one point per settled bet, the ROI or strike rate
         of the last N settled bets (a window of bets, not days), with ROI and strike rate
         defined as in `StatisticsCalculator::totals()`. Switches: ROI (default) | Strike,

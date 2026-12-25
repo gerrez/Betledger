@@ -1,22 +1,6 @@
 {{-- Month × sport heatmap (SportHeatmap, `$heatmap`): a table that needs no JavaScript, the newest month in view. --}}
 <x-chart.card title="Month × sport heatmap" :caption="($heatmap->showsRoi ? 'ROI' : 'Profit in '.$currency->value).', by month of the event'">
-    <div role="group" aria-label="Show in the heatmap" class="flex gap-1 self-start rounded-full bg-line p-1">
-        @foreach (['profit' => 'Profit', 'roi' => 'ROI'] as $value => $label)
-            @php($isShown = ($value === 'roi') === $heatmap->showsRoi)
-
-            <button
-                type="button"
-                wire:key="measure-{{ $value }}"
-                wire:click="$set('measure', '{{ $value }}')"
-                aria-pressed="{{ $isShown ? 'true' : 'false' }}"
-                @class([
-                    'h-11 min-w-16 rounded-full px-3 text-[13px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent lg:h-9',
-                    'bg-surface font-semibold text-ink shadow-sm' => $isShown,
-                    'font-medium text-muted hover:text-ink' => ! $isShown,
-                ])
-            >{{ $label }}</button>
-        @endforeach
-    </div>
+    <x-chart.switch label="Show in the heatmap" property="measure" :options="['profit' => 'Profit', 'roi' => 'ROI']" :selected="$heatmap->showsRoi ? 'roi' : 'profit'" />
 
     {{-- Twelve months fill the width; narrower ones than the figures need scroll sideways instead. A reversed row starts scrolled to its right end. --}}
     <div class="@container">

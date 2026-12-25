@@ -3,16 +3,21 @@
 namespace App\Domain\Statistics;
 
 use App\Domain\Decimal;
+use App\Domain\RoundStep;
 use Carbon\CarbonImmutable;
 use InvalidArgumentException;
 
 /**
  * Statistics rules from docs/spec.md over bets already reduced to BetFigures (in the
  * base currency, filtered): totals, breakdowns, odds bands, profit over time, risk
- * figures, and the drawdowns and losing runs behind them.
+ * figures, the drawdowns and losing runs behind them, form over the last bets and the
+ * spread of profit per bet.
  */
 final class StatisticsCalculator
 {
+    /** The most bands of profitDistribution(), the one at 0 included. */
+    public const MAX_PROFIT_BINS = 15;
+
     /**
      * @param  list<BetFigures>  $bets
      */
@@ -350,6 +355,92 @@ final class StatisticsCalculator
         }
 
         return $runs;
+    }
+
+    /**
+     * ROI and strike rate of the last `window` settled bets, defined as in totals(), after
+     * each of the bets. A window counts bets, not days, in event order (ties by bet id), and
+     * reaches back into the earlier bets: the settled bets that came before all of these.
+     *
+     * @param  list<BetFigures>  $bets
+     * @param  positive-int  $window
+     * @param  list<BetFigures>  $earlier
+     */
+    public function rolling(array $bets, int $window, array $earlier = []): RollingSeries
+    {
+        $before = $this->settledInEventOrder($earlier);
+        $settled = [...$before, ...$this->settledInEventOrder($bets)];
+        $points = [];
+        $profit = $turnover = $winners = $losers = 0;
+
+        foreach ($settled as $index => $bet) {
+            // The bet that enters the window counts, the one that leaves it no longer does.
+            foreach ([[1, $bet], [-1, $settled[$index - $window] ?? null]] as [$sign, $moved]) {
+                if ($moved !== null) {
+                    $profit += $sign * ($moved->profit ?? 0);
+                    $turnover += $sign * ($moved->isFreeBet ? 0 : $moved->stake);
+                    $winners += $sign * (int) $moved->isWin();
+                    $losers += $sign * (int) $moved->isLoss();
+                }
+            }
+
+            if ($index >= $window - 1) {
+                $points[$index] = new RollingPoint(
+                    $bet->eventAt ?? throw new InvalidArgumentException('Form over the last bets needs the event date of every settled bet.'),
+                    $this->ratio($profit, $turnover),
+                    $this->ratio($winners, $winners + $losers),
+                );
+            }
+        }
+
+        return new RollingSeries(
+            $window,
+            array_values(array_filter($points, fn (int $index): bool => $index >= count($before), ARRAY_FILTER_USE_KEY)),
+            $points[count($before) - 1] ?? null,
+            count($settled),
+        );
+    }
+
+    /**
+     * How many settled bets made how much: bands of a round width from the biggest loss to
+     * the biggest win, empty ones included, with the bets that made exactly 0 (void,
+     * break-even, a lost free bet) in a band of their own. The width is the smallest that
+     * needs at most MAX_PROFIT_BINS bands. Empty without settled bets.
+     *
+     * @param  list<BetFigures>  $bets
+     * @return list<ProfitBin>
+     */
+    public function profitDistribution(array $bets): array
+    {
+        $profits = [];
+
+        foreach ($bets as $bet) {
+            if ($bet->profit !== null) {
+                $profits[] = $bet->profit;
+            }
+        }
+
+        if ($profits === []) {
+            return [];
+        }
+
+        // Bands are numbered from the one at 0: 1, 2 … for wins and -1, -2 … for losses.
+        $band = fn (int $profit, int $width): int => intdiv(abs($profit) + $width - 1, $width) * ($profit <=> 0);
+        $lowest = min(0, ...$profits);
+        $highest = max(0, ...$profits);
+        $width = RoundStep::smallest(fn (int $width): bool => $band($highest, $width) - $band($lowest, $width) < self::MAX_PROFIT_BINS);
+        $byBand = [];
+
+        foreach ($profits as $profit) {
+            $byBand[$band($profit, $width)][] = $profit;
+        }
+
+        return array_map(fn (int $number): ProfitBin => new ProfitBin(
+            low: ($number > 0 ? $number - 1 : $number) * $width,
+            high: ($number < 0 ? $number + 1 : $number) * $width,
+            bets: count($byBand[$number] ?? []),
+            profit: array_sum($byBand[$number] ?? []),
+        ), range($band($lowest, $width), $band($highest, $width)));
     }
 
     /**

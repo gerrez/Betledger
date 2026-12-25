@@ -5,6 +5,7 @@ namespace App\Livewire\Charts;
 use App\Domain\Decimal;
 use App\Domain\Money;
 use App\Domain\Percent;
+use App\Domain\RoundStep;
 use Closure;
 
 /**
@@ -19,7 +20,7 @@ final readonly class ValueAxis
     public const STEPS = 4;
 
     /** What one whole unit is in the values; the axis never steps by less. */
-    public const UNIT = 100;
+    public const UNIT = RoundStep::UNIT;
 
     private function __construct(
         public int $top,
@@ -34,11 +35,19 @@ final readonly class ValueAxis
     {
         $highest = max([0, ...$values]);
         $lowest = min([0, ...$values]);
-        $step = self::step($highest - $lowest);
+        $step = RoundStep::smallest(fn (int $step): bool => $step * self::STEPS >= $highest - $lowest);
         $bottom = self::floorToStep($lowest, $step);
         $top = -self::floorToStep(-$highest, $step);
 
         return new self($top === $bottom ? $bottom + self::STEPS * $step : $top, $bottom, $step);
+    }
+
+    /**
+     * A fraction ("0.057") as a value of an axis of percentages, in hundredths of a percent.
+     */
+    public static function percentage(string $fraction): int
+    {
+        return Decimal::toInteger(Decimal::multiply($fraction, (string) (100 * self::UNIT)));
     }
 
     /**
@@ -120,27 +129,6 @@ final readonly class ValueAxis
     private function share(int $length): string
     {
         return Percent::format(Decimal::divide((string) $length, (string) ($this->top - $this->bottom)));
-    }
-
-    /**
-     * A round step: the smallest of 1, 2 or 5 whole units, then 10, 20, 25 or 50 times a
-     * power of ten, that covers the span in STEPS steps.
-     */
-    private static function step(int $span): int
-    {
-        foreach ([1, 2, 5] as $units) {
-            if ($units * self::UNIT * self::STEPS >= $span) {
-                return $units * self::UNIT;
-            }
-        }
-
-        for ($magnitude = self::UNIT; ; $magnitude *= 10) {
-            foreach ([10, 20, 25, 50] as $factor) {
-                if ($factor * $magnitude * self::STEPS >= $span) {
-                    return $factor * $magnitude;
-                }
-            }
-        }
     }
 
     private static function floorToStep(int $value, int $step): int

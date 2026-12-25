@@ -480,9 +480,27 @@ column or point shows its figures, and a visually hidden table has them for scre
      has a **← Back to charts** chip.
    - More months than fit scroll sideways, starting at the newest.
 
+2. **Form over your last bets** (9.6): the ROI or strike rate of the last N settled bets, as a
+   line with one point per settled bet in the range. It counts bets, not days, in event
+   order (ties by bet id), with ROI and strike rate as on Statistics.
+   - Two switches, **ROI | Strike** and N = **50 | 100 | 250**, open on ROI and 100. They are
+     kept in the URL (`form=strike`, `window=250`) and remembered with the page's filters.
+   - The window reaches back before the date range, to earlier bets that pass the same
+     filters, so a short range isn't empty. The line then starts at the left edge with the
+     form when the range began; otherwise it starts at the first bet with N bets up to it.
+   - With fewer than N bets up to the end of the range, the card says how many more are
+     needed. A bet after which there is no figure (N free bets have no turnover, N pushes
+     no strike rate) has no point; without any point the card says why.
+   - The points are spaced by bet, so the dates under them are not evenly spaced in time.
+     Of more than 250 points the line shows all, but only 250, evenly spread, have a label
+     and a row in the table for screen readers.
+   - The card says that the line is noisy: at odds around 2.00 (and level stakes) the ROI of
+     100 bets swings by roughly ±20 points from luck alone, and the strike rate by ±10.
+     There is no break-even line on the strike rate (owner, December 2026).
+
 **Where do I win or lose?**
 
-2. **Month × sport heatmap** (9.4), full width: a table that needs no JavaScript, with a row
+3. **Month × sport heatmap** (9.4), full width: a table that needs no JavaScript, with a row
    per sport (most settled bets first, then by name), the same months as columns and an
    "All bets" row below. A **Profit | ROI** switch, kept in the URL (`show=roi`) and
    remembered with the page's filters, picks what the cells show.
@@ -505,7 +523,7 @@ column or point shows its figures, and a visually hidden table has them for scre
 
 **How bad do losing runs get?**
 
-3. **Drawdown over time** (9.5): how far cumulative betting profit is below its best so far,
+4. **Drawdown over time** (9.5): how far cumulative betting profit is below its best so far,
    0 at a new high and negative otherwise. It comes from the bets, never the bankroll
    balance, so a withdrawal doesn't look like a loss.
    - It is worked out bet by bet, by the rules of the risk figures (see Statistics), and
@@ -518,11 +536,22 @@ column or point shows its figures, and a visually hidden table has them for scre
      for the same range and filters, and also show as text above the chart. A date range
      starts again from 0, as those tiles do.
    - When profit never fell, a line of text replaces the chart.
-4. **Losing-run lengths** (9.5): a bar for how many times 1, 2, 3 … bets in a row were lost,
+5. **Losing-run lengths** (9.5): a bar for how many times 1, 2, 3 … bets in a row were lost,
    up to the longest run, which is marked "Longest" and equals the **Longest losing
    streak** tile. Wins, losses and pushes are as for the streaks: a lost free bet is a loss,
    and a push neither extends nor breaks a run. A run still going counts with its length so
    far. Many lengths scroll sideways.
+6. **Profit per bet** (9.6): a bar for how many bets made how much, to see whether profit is
+   spread out or carried by a few big wins. It ignores the order of the bets, so the card
+   says that it tells nothing about losing runs (the owner keeps it here, December 2026).
+   - The bands have a round width in whole units (1, 2, 5, 10, 20, 25, 50, 100 …): the
+     smallest that covers the biggest loss to the biggest win in at most 15 bars. Bands
+     without bets stay, so a lone big win shows how far out it is.
+   - An amount on the edge of two bands counts in the one nearer 0: with bands of €10, a win
+     of exactly €10 is in "up to €10".
+   - Bets that made exactly 0 (void, break-even and lost free bets) have a grey bar of
+     their own. Losing bets are red, left of it, and winning ones green, right of it.
+   - Pointing at or tapping a bar shows how many bets it has and what they made together.
 
 ## Bankroll
 
@@ -2279,6 +2308,14 @@ the user still confirms both on the card.
   the drawdown starts at the first bet, not at the start of the range as profit over time
   does, because before it there is nothing to fall from; the losing run you are in counts
   as a run of its length so far.
+- **Form and spread (assumed in 9.6).** See "Charts". Assumed: a range without settled bets
+  shows the page's "no settled bets" message instead of the form card too, although there are
+  bets before it, since a point is a bet in the range; the axis of the strike rate starts at
+  0 % like every other, so a change of a few points looks as small as it is; the ±10 points
+  for the strike rate are the owner's ±20 for ROI at odds of 2.00, where ROI is twice the
+  strike rate minus 1; one far-off win widens the bands instead of going into an "and more"
+  bar, which would hide the big win the card is about; a lost free bet counts with the void
+  bets, as it made exactly 0.
 - **Possible duplicates in the Sportmarket import (assumed in 6.10).** See "Bets already
   entered by hand (6.10)" under Import from Sportmarket. Assumed: open and settled bets
   count, a bet in Settings → Deleted bets doesn't (importing the order adds nothing the

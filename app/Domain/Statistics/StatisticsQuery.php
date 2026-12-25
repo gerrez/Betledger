@@ -56,6 +56,21 @@ final class StatisticsQuery
     }
 
     /**
+     * The last settled bets by event date (ties by bet id) that pass the filter, at most
+     * the limit, for a window of bets that reaches back before a range.
+     *
+     * @return list<BetFigures>
+     */
+    public function lastSettled(User $user, StatisticsFilter $filter, int $limit): array
+    {
+        return $this->figuresOf($user, $this->betFilter->filtered($user, $filter)
+            ->where('bets.status', BetStatus::Settled)
+            ->orderByDesc('bets.event_at')
+            ->orderByDesc('bets.id')
+            ->limit($limit));
+    }
+
+    /**
      * The figures of the bets that a query on the user's bets finds, such as the bets
      * list's (the filters and a search). The query is limited to the user's bets again,
      * so another user's bets can't get in.

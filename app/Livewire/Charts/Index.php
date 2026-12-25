@@ -5,6 +5,7 @@ namespace App\Livewire\Charts;
 use App\Domain\BetStatus;
 use App\Domain\Navigation\RememberedFilters;
 use App\Domain\Setup\SetupProgress;
+use App\Domain\Statistics\BetFigures;
 use App\Domain\Statistics\StatisticsCalculator;
 use App\Domain\Statistics\StatisticsQuery;
 use App\Livewire\Statistics\DateRange;
@@ -36,6 +37,19 @@ class Index extends Component
     #[Url(as: 'show')]
     public string $measure = 'profit';
 
+    /**
+     * What the form card shows: "strike", or anything else for ROI.
+     */
+    #[Url]
+    public string $form = 'roi';
+
+    /**
+     * How many bets the form card looks back: one of RollingChart::WINDOWS; anything else
+     * means the default.
+     */
+    #[Url]
+    public string $window = '100';
+
     public function render(StatisticsQuery $query, StatisticsCalculator $calculator, RememberedFilters $remembered): View
     {
         $user = $this->user();
@@ -44,6 +58,7 @@ class Index extends Component
         $bets = $query->bets($user, $this->filter(BetStatus::Settled));
         $hasBets = $bets !== [] || $user->bets()->exists();
         $months = $calculator->monthly($bets);
+        $window = RollingChart::window($this->window);
 
         return view('livewire.charts.index', [
             ...$this->filterViewData($user, count($bets)),
@@ -52,9 +67,11 @@ class Index extends Component
             'setupStep' => $hasBets ? null : SetupProgress::of($user)->nextStep(),
             'hasMatchingBets' => $bets !== [],
             'monthly' => MonthlyChart::fromMonths($months, $user->base_currency, $this->monthLink(...)),
+            'rolling' => RollingChart::fromSeries($calculator->rolling($bets, $window, $bets === [] ? [] : $this->betsBefore($query, $window)), $this->form === 'strike'),
             'heatmap' => SportHeatmap::of($calculator->sportsByMonth($bets), $months, $this->measure === 'roi', $this->heatmapLink(...)),
             'drawdown' => DrawdownChart::fromSeries($calculator->drawdownOverTime($bets, ...$this->days()), $user->base_currency),
             'losingRuns' => LosingRunsChart::fromCounts($calculator->losingRuns($bets)),
+            'distribution' => ProfitDistributionChart::fromBins($calculator->profitDistribution($bets), $user->base_currency),
         ]);
     }
 
@@ -76,7 +93,27 @@ class Index extends Component
      */
     private function pageQuery(): array
     {
-        return [...$this->filterQuery(), ...($this->measure === 'roi' ? ['show' => 'roi'] : [])];
+        $window = RollingChart::window($this->window);
+
+        return [
+            ...$this->filterQuery(),
+            ...($this->measure === 'roi' ? ['show' => 'roi'] : []),
+            ...($this->form === 'strike' ? ['form' => 'strike'] : []),
+            ...($window === RollingChart::DEFAULT_WINDOW ? [] : ['window' => (string) $window]),
+        ];
+    }
+
+    /**
+     * The last settled bets before the page's range that pass its filters, for the form over
+     * the last bets; none when the range has no first day.
+     *
+     * @return list<BetFigures>
+     */
+    private function betsBefore(StatisticsQuery $query, int $limit): array
+    {
+        [$from] = $this->days();
+
+        return $from === null ? [] : $query->lastSettled($this->user(), $this->filter(BetStatus::Settled, [null, $from->subDay()]), $limit);
     }
 
     /**

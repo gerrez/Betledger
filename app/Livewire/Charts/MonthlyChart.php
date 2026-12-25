@@ -4,7 +4,6 @@ namespace App\Livewire\Charts;
 
 use App\Domain\Amount;
 use App\Domain\Currency;
-use App\Domain\Decimal;
 use App\Domain\Percent;
 use App\Domain\Statistics\MonthTotals;
 use App\Domain\Statistics\Totals;
@@ -127,6 +126,6 @@ final readonly class MonthlyChart
      */
     public static function roi(Totals $totals): ?int
     {
-        return $totals->roi === null ? null : Decimal::toInteger(Decimal::multiply($totals->roi, '10000'));
+        return $totals->roi === null ? null : ValueAxis::percentage($totals->roi);
     }
 }

@@ -15,8 +15,10 @@ use App\Domain\Statistics\MonthTotals;
 use App\Domain\Statistics\OddsBand;
 use App\Domain\Statistics\OddsBandRow;
 use App\Domain\Statistics\Period;
+use App\Domain\Statistics\ProfitBin;
 use App\Domain\Statistics\ProfitPoint;
 use App\Domain\Statistics\RiskFigures;
+use App\Domain\Statistics\RollingPoint;
 use App\Domain\Statistics\SportMonths;
 use App\Domain\Statistics\StatisticsCalculator;
 use App\Domain\Statistics\Streak;
@@ -673,6 +675,120 @@ class StatisticsCalculatorTest extends TestCase
         $this->assertSame([], $this->calculator->losingRuns([]));
     }
 
+    /**
+     * Free bets add profit but no turnover, a lost one is a loss and a push neither: every
+     * window has the ROI and strike rate totals() gives for its bets.
+     */
+    public function test_rolling_form_is_the_roi_and_strike_rate_of_the_last_bets_after_each_bet(): void
+    {
+        $bets = [
+            $this->settled(1000, 1500, '2026-10-01 12:00', betId: 1),
+            $this->settled(3000, -3000, '2026-10-01 12:00', betId: 2),
+            $this->settled(1000, 700, '2026-10-02', isFreeBet: true, betId: 3),
+            $this->settled(1000, 0, '2026-10-03', factor: '0', isFreeBet: true, betId: 4),
+            $this->settled(1000, 0, '2026-10-04', betId: 5),
+            $this->settled(2000, 1000, '2026-10-05', betId: 6),
+        ];
+        $series = $this->calculator->rolling([...array_reverse($bets), $this->open(1000, '2026-10-02')], 3);
+
+        $this->assertSame(['2026-10-02', '2026-10-03', '2026-10-04', '2026-10-05'], array_map(fn (RollingPoint $point): string => $point->at->toDateString(), $series->points));
+        $this->assertSame(['-0.2000000000', '-0.7666666666', '0.7000000000', '0.3333333333'], array_column($series->points, 'roi'));
+        $this->assertSame(['0.6666666666', '0.3333333333', '0.5000000000', '0.5000000000'], array_column($series->points, 'strikeRate'));
+        $this->assertNull($series->before);
+        $this->assertSame(0, $series->missing());
+
+        foreach ($series->points as $index => $point) {
+            $totals = $this->calculator->totals(array_slice($bets, $index, 3));
+            $this->assertSame([$totals->roi, $totals->strikeRate], [$point->roi, $point->strikeRate]);
+        }
+    }
+
+    public function test_the_rolling_window_reaches_back_into_the_earlier_bets(): void
+    {
+        $earlier = [
+            $this->settled(1000, 1000, '2026-09-03', betId: 3),
+            $this->settled(1000, -1000, '2026-09-01', betId: 1),
+            $this->settled(1000, 1000, '2026-09-02', betId: 2),
+        ];
+        $bets = [$this->settled(1000, -1000, '2026-10-01', betId: 4)];
+
+        $series = $this->calculator->rolling($bets, 3, $earlier);
+        $this->assertSame(['0.3333333333'], array_column($series->points, 'roi'));
+        // Until the range's first bet the form is that of the bets before it.
+        $this->assertEquals(new RollingPoint($this->date('2026-09-03'), '0.3333333333', '0.6666666666'), $series->before);
+
+        $series = $this->calculator->rolling($bets, 4, $earlier);
+        $this->assertSame(['0.0000000000'], array_column($series->points, 'roi'));
+        $this->assertNull($series->before);
+    }
+
+    public function test_rolling_form_with_too_few_bets_has_no_points_and_says_how_many_are_missing(): void
+    {
+        $bets = [$this->settled(1000, 1000, '2026-10-02'), $this->settled(1000, 1000, '2026-10-03'), $this->open(1000, '2026-10-04')];
+
+        $series = $this->calculator->rolling($bets, 5, [$this->settled(1000, 1000, '2026-10-01')]);
+        $this->assertSame([[], 3, 2], [$series->points, $series->available, $series->missing()]);
+        $this->assertSame(50, $this->calculator->rolling([], 50)->missing());
+    }
+
+    public function test_a_rolling_window_of_free_bets_has_no_roi_and_one_of_pushes_no_strike_rate(): void
+    {
+        $free = $this->calculator->rolling([$this->settled(1000, 1000, '2026-10-01', isFreeBet: true)], 1);
+        $this->assertSame([[null], ['1.0000000000']], [array_column($free->points, 'roi'), array_column($free->points, 'strikeRate')]);
+
+        $push = $this->calculator->rolling([$this->settled(1000, 0, '2026-10-01')], 1);
+        $this->assertSame([['0.0000000000'], [null]], [array_column($push->points, 'roi'), array_column($push->points, 'strikeRate')]);
+    }
+
+    /**
+     * From −10.00 to +65.00, bands of 5.00 would be 2 + 1 + 13, one too many, so they are
+     * 10.00 wide. An amount on an edge is in the band nearer 0.
+     */
+    public function test_profit_distribution_counts_bets_in_round_bands_with_the_edge_in_the_band_nearer_zero(): void
+    {
+        $profits = [-1000, -1000, -1, 0, 0, 1, 1000, 1001, 2000, 6500];
+        $bins = $this->calculator->profitDistribution([
+            ...array_map(fn (int $profit): BetFigures => $this->settled(1000, $profit, '2026-10-01'), $profits),
+            $this->settled(1000, 0, '2026-10-01', factor: '0', isFreeBet: true),
+            $this->open(1000, '2026-10-01'),
+        ]);
+
+        $this->assertSame([
+            [-1000, 0, 3, -2001],
+            [0, 0, 3, 0],
+            [0, 1000, 2, 1001],
+            [1000, 2000, 2, 3001],
+            [2000, 3000, 0, 0],
+            [3000, 4000, 0, 0],
+            [4000, 5000, 0, 0],
+            [5000, 6000, 0, 0],
+            [6000, 7000, 1, 6500],
+        ], $this->bins($bins));
+    }
+
+    public function test_the_bands_of_the_profit_distribution_are_as_narrow_as_the_limit_allows(): void
+    {
+        $widths = [];
+
+        // 14 bands of wins and the one at 0 are the most; one cent more needs wider ones.
+        foreach ([1, 1400, 1401, 14000, 14001, 35001, 1_000_000_000] as $profit) {
+            $bins = $this->calculator->profitDistribution([$this->settled(1000, $profit, '2026-10-01')]);
+            $widths[$profit] = $bins[1]->high;
+
+            $this->assertLessThanOrEqual(StatisticsCalculator::MAX_PROFIT_BINS, count($bins));
+            $this->assertSame(1, $bins[count($bins) - 1]->bets);
+        }
+
+        $this->assertSame([1 => 100, 1400 => 100, 1401 => 200, 14000 => 1000, 14001 => 2000, 35001 => 5000, 1_000_000_000 => 100_000_000], $widths);
+    }
+
+    public function test_the_profit_distribution_always_has_the_band_at_zero_unless_nothing_is_settled(): void
+    {
+        $this->assertSame([[-100, 0, 1, -50], [0, 0, 0, 0]], $this->bins($this->calculator->profitDistribution([$this->settled(1000, -50, '2026-10-01')])));
+        $this->assertSame([[0, 0, 1, 0]], $this->bins($this->calculator->profitDistribution([$this->settled(1000, 0, '2026-10-01')])));
+        $this->assertSame([], $this->calculator->profitDistribution([$this->open(1000, '2026-10-01')]));
+    }
+
     public function test_monthly_totals_run_from_the_first_to_the_last_month_with_settled_bets(): void
     {
         $months = $this->calculator->monthly([
@@ -734,6 +850,15 @@ class StatisticsCalculatorTest extends TestCase
         $this->assertEquals($risk->maxDrawdown, $series->deepest);
         $this->assertSame($risk->maxDrawdown->amount ?? 0, max(array_column($this->drawdowns($series), 1)));
         $this->assertSame($risk->currentDrawdown->amount ?? 0, $series->last->amount);
+    }
+
+    /**
+     * @param  list<ProfitBin>  $bins
+     * @return list<array{int, int, int, int}>
+     */
+    private function bins(array $bins): array
+    {
+        return array_map(fn (ProfitBin $bin): array => [$bin->low, $bin->high, $bin->bets, $bin->profit], $bins);
     }
 
     /**

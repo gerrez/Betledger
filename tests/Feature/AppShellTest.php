@@ -23,6 +23,7 @@ class AppShellTest extends TestCase
             'bets' => ['bets.index'],
             'new bet' => ['bets.create'],
             'statistics' => ['statistics'],
+            'charts' => ['charts'],
             'accounts' => ['accounts.index'],
             'bankroll' => ['bankroll.index'],
             'lists' => ['lists.index'],

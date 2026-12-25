@@ -134,6 +134,35 @@ final class StatisticsCalculator
     }
 
     /**
+     * The totals of the settled bets per month of their event date, oldest first: every
+     * month from the first with such bets to the last, those in between without any too.
+     *
+     * @param  list<BetFigures>  $bets
+     * @return list<MonthTotals>
+     */
+    public function monthly(array $bets): array
+    {
+        $totals = [];
+
+        foreach ($this->breakdown(array_values(array_filter($bets, fn (BetFigures $bet): bool => $bet->isSettled())), Dimension::Month) as $row) {
+            $totals[(string) $row->group->key] = $row->totals;
+        }
+
+        if ($totals === []) {
+            return [];
+        }
+
+        $last = CarbonImmutable::parse(max(array_keys($totals)).'-01');
+        $months = [];
+
+        for ($start = CarbonImmutable::parse(min(array_keys($totals)).'-01'); $start->lessThanOrEqualTo($last); $start = Period::Month->next($start)) {
+            $months[] = new MonthTotals($start, $totals[$start->format('Y-m')] ?? $this->totals([]));
+        }
+
+        return $months;
+    }
+
+    /**
      * Cumulative profit of the settled bets by event date (`BetFigures::$eventAt`), one
      * point per period (empty ones included) from the start of the range, or the first
      * settled bet, to its end, or the last settled bet. The period follows from the range unless given.

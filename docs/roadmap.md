@@ -882,12 +882,14 @@ For all of them:
 - Each task extends the demo data where needed, so there is over a year of history and
   more than 100 settled bets to look at.
 
-- [ ] **9.3 Charts page with profit and ROI per month.** You can't see whether you are
+- [x] **9.3 Charts page with profit and ROI per month.** You can't see whether you are
       improving from one month to the next.
       - The new page, with Statistics' date range and filters, but **default All time**
         (90 days is too short to show improvement). A separate "Charts" item in the
         desktop sidebar; the phone tab bar is full, so phones reach it from a link on
         Statistics (owner, December 2026).
+      - The page remembers **its own** date range and filters, apart from Statistics':
+        changing one page never changes the other (owner, 25 December 2026).
       - Turn the parts of `ProfitChart` (round-step axis, tap handling, hidden table) into
         shared chart parts.
       - Two bar charts above each other sharing the months, profit and ROI: never two

@@ -27,6 +27,7 @@ class EmptyStateButtonsTest extends TestCase
         return [
             'bets' => ['bets.index'],
             'statistics' => ['statistics'],
+            'charts' => ['charts'],
             'new bet' => ['bets.create'],
         ];
     }
@@ -58,7 +59,7 @@ class EmptyStateButtonsTest extends TestCase
         Bookmaker::factory()->for($user)->create();
         $this->actingAs($user);
 
-        foreach (['bets.index', 'statistics'] as $page) {
+        foreach (['bets.index', 'statistics', 'charts'] as $page) {
             $this->get(route($page))
                 ->assertOk()
                 ->assertSee(['New bet', route('bets.create')])

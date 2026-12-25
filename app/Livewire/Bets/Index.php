@@ -174,8 +174,8 @@ class Index extends Component
     public string $closingOdds = '';
 
     /**
-     * The page the list was opened from (Statistics, with its filters), which the "Back to
-     * statistics" chip returns to, and which bets opened from this list return to in turn.
+     * The page the list was opened from (Statistics or Charts, with its filters), which the
+     * "Back to statistics" chip returns to, and which bets opened from this list return to in turn.
      * See ReturnTo; anything else is ignored.
      */
     #[Url(as: 'back')]
@@ -534,7 +534,8 @@ class Index extends Component
         return view('livewire.bets.index', [
             'dateFormat' => $user->date_format,
             'listUrl' => route('bets.index', $this->listQuery($back), absolute: false),
-            'statisticsUrl' => ReturnTo::isStatistics($back) ? $back : null,
+            'reportUrl' => ReturnTo::isReport($back) ? $back : null,
+            'reportLabel' => ReturnTo::label($back),
             'tabs' => collect(BetListTab::cases())->mapWithKeys(fn (BetListTab $option): array => [
                 $option->value => $option === BetListTab::Open ? "Open · {$openCount}" : $option->label(),
             ]),

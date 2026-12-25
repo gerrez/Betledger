@@ -20,6 +20,7 @@ use App\Models\Bookmaker;
 use App\Models\Tag;
 use App\Models\Tipster;
 use App\Models\User;
+use Closure;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -221,6 +222,8 @@ class DemoDataSeeder extends Seeder
             ]);
         }
 
+        $this->seedMonthsOfBets($unibet, $leg);
+
         // A bet deleted two days ago, so Settings → Deleted bets has one to restore. It
         // is left out of every other page and total until it is restored.
         $deleted = $this->placeBet($unibet, 1500, daysAgo: 10, selections: [
@@ -245,7 +248,7 @@ class DemoDataSeeder extends Seeder
         // Bankroll: Sportmarket has no transactions, only the open bet above.
         // Old Bookie withdrew more than it held (€50 + €50 profit − €150), so its balance
         // is negative; Bet365 and Danske Spil have balances in their own currency.
-        $this->addTransaction($unibet, TransactionType::Deposit, 30000, daysAgo: 150, note: 'Bank transfer');
+        $this->addTransaction($unibet, TransactionType::Deposit, 30000, daysAgo: 480, note: 'Bank transfer');
         $this->addTransaction($unibet, TransactionType::Withdrawal, 10000, daysAgo: 20);
         $this->addTransaction($bet365, TransactionType::Deposit, 20000, daysAgo: 140, note: 'Debit card');
         $this->addTransaction($danskeSpil, TransactionType::Deposit, 100000, daysAgo: 3);
@@ -268,6 +271,45 @@ class DemoDataSeeder extends Seeder
         $this->addTransfer($skrill, $unibet, 10000, null, daysAgo: 60, note: 'Topping up');
         $this->addTransfer($skrill, $bet365, 6000, 5100, daysAgo: 45);
         $this->addTransfer($unibet, $valueStrategy, 5000, null, daysAgo: 15, note: 'Set aside for value bets');
+    }
+
+    /**
+     * Settled singles over the 15 months before this one, for the Charts page (9.3): a poor
+     * start that gets better, a month without bets, and a quiet month in which a long shot
+     * won, so its ROI is far above the others.
+     *
+     * @param  Closure(string, string, string, string, string, string, ?SelectionResult, int): array<string, mixed>  $leg
+     */
+    private function seedMonthsOfBets(Bookmaker $bookmaker, Closure $leg): void
+    {
+        // Results per month, the oldest first: Won, Lost, Void, or a long shot (X) that won.
+        $months = ['LWLLWLWLLWLL', 'LLWLWVLLWLWL', 'WLLWLWLLWLVW', 'WLWLLWWLLWLWLL', 'LX', '', 'WLWLWLWVLWLW', 'WLLWWLWLLWWL', 'LWWLWLWWLLW', 'WLWWLLWLWWL', 'WLLW', 'WWLWLWVWLWLW', 'WLWWL', 'WWLWLW', 'WLWWLWWL'];
+        $events = [
+            ['Liverpool', 'Arsenal', 'Premier League', '1.95'],
+            ['Boston Celtics', 'Los Angeles Lakers', 'NBA', '1.90'],
+            ['Real Madrid', 'FC Barcelona', 'La Liga', '2.10'],
+            ['Carlos Alcaraz', 'Jannik Sinner', 'US Open', '2.05'],
+            ['Chelsea', 'Liverpool', 'Premier League', '2.20'],
+        ];
+        $placed = 0;
+
+        foreach ($months as $index => $results) {
+            $month = now()->startOfMonth()->subMonths(count($months) - $index);
+
+            foreach (str_split($results) as $number => $result) {
+                [$home, $away, $competition, $odds] = $events[$placed % count($events)];
+                $daysAgo = (int) $month->copy()->addDays(1 + 2 * $number % 27)->diffInDays(now()->startOfDay());
+
+                $this->placeBet($bookmaker, 1000 + 250 * ($placed % 3), daysAgo: $daysAgo, selections: [
+                    $leg($home, $away, $competition, '1X2', $home, $result === 'X' ? '6.50' : $odds, match ($result) {
+                        'L' => SelectionResult::Lost,
+                        'V' => SelectionResult::Void,
+                        default => SelectionResult::Won,
+                    }, $daysAgo),
+                ]);
+                $placed++;
+            }
+        }
     }
 
     /**

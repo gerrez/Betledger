@@ -6,7 +6,7 @@ use App\Models\User;
 use Illuminate\Contracts\Session\Session;
 
 /**
- * The state a page (the bets list, Statistics) was last left in, as its URL parameters,
+ * The state a page (the bets list, Statistics, Charts) was last left in, as its URL parameters,
  * so that opening the page without parameters (from the menu, say) shows it that way
  * again. Kept in the session, so per device and until logout, and under the user's id,
  * so one user's state never reaches another.
@@ -16,6 +16,8 @@ final class RememberedFilters
     public const BETS = 'bets';
 
     public const STATISTICS = 'statistics';
+
+    public const CHARTS = 'charts';
 
     private const KEY = 'remembered_filters';
 

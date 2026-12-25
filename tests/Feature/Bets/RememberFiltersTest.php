@@ -4,6 +4,7 @@ namespace Tests\Feature\Bets;
 
 use App\Livewire\Bets\Feedback;
 use App\Livewire\Bets\Index;
+use App\Livewire\Charts\Index as ChartsIndex;
 use App\Livewire\Statistics\Index as StatisticsIndex;
 use App\Models\Bet;
 use App\Models\Bookmaker;
@@ -16,7 +17,7 @@ use Livewire\Livewire;
 use Tests\TestCase;
 
 /**
- * The bets list and Statistics opened without URL parameters (from the menu) come back
+ * The bets list, Statistics and Charts opened without URL parameters (from the menu) come back
  * as the user last left them on this device; a URL with parameters wins.
  */
 class RememberFiltersTest extends TestCase
@@ -90,6 +91,25 @@ class RememberFiltersTest extends TestCase
             ->call('sortBreakdown', 'roi');
 
         $this->get('/statistics')->assertRedirect("/statistics?range=custom&from=2026-01-01&to=2026-03-31&sport={$this->sport->id}&free=exclude&by=market&sort=roi&dir=asc");
+    }
+
+    public function test_charts_and_statistics_each_remember_their_own_range_and_filters(): void
+    {
+        Livewire::test(ChartsIndex::class)->call('useRange', 'year')->set('sport', (string) $this->sport->id);
+
+        $this->get('/statistics')->assertOk();
+        $this->get('/charts')->assertRedirect("/charts?range=year&sport={$this->sport->id}");
+
+        Livewire::test(StatisticsIndex::class)->call('useRange', 'all')->set('tipster', (string) $this->tipster->id);
+
+        $this->get('/statistics')->assertRedirect("/statistics?range=all&tipster={$this->tipster->id}");
+        $this->get('/charts')->assertRedirect("/charts?range=year&sport={$this->sport->id}");
+
+        // Each page's default range is left out of what it remembers: all time and 90 days.
+        $this->get('/charts?range=all')->assertOk();
+        $this->get('/statistics?range=90d')->assertOk();
+        $this->get('/charts')->assertOk();
+        $this->get('/statistics')->assertOk();
     }
 
     public function test_a_page_left_in_its_default_state_opens_as_it_is(): void

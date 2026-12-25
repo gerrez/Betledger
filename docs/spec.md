@@ -454,6 +454,32 @@ with `pick=<text>` (the same exact match; "none" is a pick like any other). Team
 removable chips. A month links with the days of that month inside the page's range as
 the list's `from`/`to`; weekdays are not linked (the list has no weekday filter).
 
+## Charts
+
+The Charts page (`/charts`, 9.3) shows the settled bets as charts, under the question each
+answers. It has Statistics' date range and filters, but opens on **All time**, and it
+remembers its own (see Remembered filters). Figures are in the base currency, a bet counts
+on its event date in the user's time zone, and free bets follow the toggle, all as on
+Statistics. Desktop has it in the sidebar; below 1024 px Statistics links to it, the page
+links back, and the Stats tab stays highlighted.
+
+Cards sit side by side where they fit, and a lone card under a heading is full width.
+Charts are SVG and HTML drawn by the server, with no chart library. Pointing at or tapping a
+column shows its figures, and a visually hidden table has them for screen readers.
+
+**Am I improving?**
+
+1. **Profit and ROI per month** (9.3): two bar charts above each other that share their
+   months, each on its own axis, with the number of settled bets under each month. The
+   months run from the first to the last with settled bets in the range; one without any in
+   between is an empty column with 0 bets.
+   - Months with fewer than 10 bets are faded, and the card says why.
+   - The ROI axis stops at ±50 %. A bar that goes further is cut off there and has its value
+     at its end. A month with only free bets has no turnover, so no ROI bar.
+   - A month's name links to its bets, as the breakdown's month rows do (6.7), and that list
+     has a **← Back to charts** chip.
+   - More months than fit scroll sideways, starting at the newest.
+
 ## Bankroll
 
 The Bankroll page (`/bankroll`) shows, per bookmaker and in total: **number of bets**,
@@ -954,9 +980,9 @@ BetLedger", and labels are in sentence case ("Reset account", "Log out").
 
 ### Keeping the user's place (8.4)
 
-A bet opened from the bets list or from Statistics remembers where it was opened from,
+A bet opened from the bets list, Statistics or Charts remembers where it was opened from,
 in its `back` URL parameter (`App\Domain\Navigation\ReturnTo`: only a relative URL of
-`/bets` or `/statistics`, with its query, is accepted; anything else is ignored).
+`/bets`, `/statistics` or `/charts`, with its query, is accepted; anything else is ignored).
 
 - **Back** on the bet page, the close button on its edit form, and the redirects after
   deleting or saving it lead to that exact URL (tab, search, filters, order, page). Without
@@ -1048,14 +1074,16 @@ own, in English, under its field, and all of them show at once.
 
 ### Remembered filters (8.14)
 
-The bets list and Statistics remember the state they were last left in
+The bets list, Statistics and Charts remember the state they were last left in
 (`App\Domain\Navigation\RememberedFilters`), per device: it is kept in the session, under
 the user's id, so it lasts until logout and one user's state never reaches another.
 
 - **Bets list:** tab (unless Open), order, search and filters. Not the page, and not the
   page it was opened from (the "Back to statistics" chip).
 - **Statistics:** range and custom dates, filters, free bets, breakdown dimension and order.
-- Opening either page **without URL parameters** (the menu, Back from a bet opened without
+- **Charts** (9.3): range and custom dates, filters and free bets, **separately from
+  Statistics**: changing one page never changes the other (owner, December 2026).
+- Opening any of them **without URL parameters** (the menu, Back from a bet opened without
   a `back`) redirects to the page with the remembered state in its URL
   (`RestoreRememberedFilters` middleware), so the URL always shows what the page shows.
   A URL **with parameters** (a statistics row, a `back` link, a shared URL) is shown as it
@@ -2185,6 +2213,15 @@ the user still confirms both on the card.
     page says so.
   - *A separate "Charts" item* in the desktop sidebar; phones reach the page from
     Statistics.
+  - *Its own range and filters* (25 December 2026): the page remembers them apart from
+    Statistics', and its default is All time.
+- **Charts page (assumed in 9.3).** See "Charts". Assumed: the months run from the first to
+  the last with settled bets in the range, so "This year" has no empty months before the
+  first bet or after the last one; the ROI axis stops at ±50 % for every range, not at a
+  limit that follows the data; tapping a column shows its figures and tapping the month's
+  name under it opens its bets, since on a phone one tap can't do both; the figures show on
+  a line above the chart, not in a label at the column, which a finger or the scrolling
+  edge would hide.
 - **Possible duplicates in the Sportmarket import (assumed in 6.10).** See "Bets already
   entered by hand (6.10)" under Import from Sportmarket. Assumed: open and settled bets
   count, a bet in Settings → Deleted bets doesn't (importing the order adds nothing the

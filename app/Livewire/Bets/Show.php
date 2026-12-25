@@ -486,7 +486,7 @@ class Show extends Component
             'detail' => BetDetail::fromBet($this->bet, $this->user()->base_currency, $calculator, $this->user()->localTime()),
             'dateFormat' => $this->user()->date_format,
             'backUrl' => $this->listUrl(),
-            'backLabel' => ReturnTo::isStatistics($this->back) ? 'Back to statistics' : 'Back to bets',
+            'backLabel' => ReturnTo::label($this->back),
             'editUrl' => route('bets.edit', ['bet' => $this->bet, ...$this->backQuery()]),
         ]);
     }

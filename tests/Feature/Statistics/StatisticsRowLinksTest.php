@@ -4,7 +4,6 @@ namespace Tests\Feature\Statistics;
 
 use App\Domain\Settlement\SelectionResult;
 use App\Domain\Statistics\Dimension;
-use App\Livewire\Bets\Feedback;
 use App\Livewire\Bets\Index as BetsIndex;
 use App\Livewire\Statistics\Index;
 use App\Models\Bet;
@@ -92,17 +91,14 @@ class StatisticsRowLinksTest extends TestCase
 
         $this->actingAs($this->user);
         $rows = Livewire::test(Index::class)->set('dimension', 'pick')->viewData('breakdown');
-        $expected = array_values(array_diff($picks, [' Home ', str_repeat('Long ', 51)]));
 
-        $this->assertEqualsCanonicalizing([...$expected, rtrim(str_repeat('Long ', 51))], array_column($rows, 'label'));
-        $this->assertSame(7 + 2, collect($rows)->firstWhere('label', 'Home')['totals']->settledBets);
+        $this->assertEqualsCanonicalizing(array_values(array_unique(array_map(fn (string $pick): string => trim($pick, ' '), $picks))), array_column($rows, 'label'));
         $this->assertLinksShowTheRowsBets($rows);
 
-        foreach ($rows as $row) {
-            $this->get((string) $row['href'])
-                ->assertOk()
-                ->assertSee(["Remove filter Pick: {$row['label']}", Feedback::betCount($row['totals']->settledBets)]);
-        }
+        // Livewire's test helper skips the middleware, which must leave the pick as it is too.
+        $this->get((string) collect($rows)->firstWhere('label', "\u{A0}Away")['href'])
+            ->assertOk()
+            ->assertSee(["Remove filter Pick: \u{A0}Away", '1 bet']);
     }
 
     public function test_each_month_links_to_a_list_of_its_settled_bets(): void

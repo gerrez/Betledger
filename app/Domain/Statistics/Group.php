@@ -4,8 +4,8 @@ namespace App\Domain\Statistics;
 
 /**
  * One value a bet counts under in a breakdown: a bookmaker, sport, tag, … (key = its id),
- * a bet type (key = the BetType value), a pick (key = its text), or none (a bet without a tipster, tags,
- * competition, market or teams), whose key and label are null.
+ * a bet type (key = the BetType value), a pick (key = its text), or none (a bet without a
+ * tipster, tags, competition, market or teams), whose key and label are null.
  */
 final readonly class Group
 {

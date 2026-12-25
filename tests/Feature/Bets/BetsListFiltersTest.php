@@ -320,7 +320,7 @@ class BetsListFiltersTest extends TestCase
 
     public function test_the_pick_filter_matches_a_selections_pick_exactly(): void
     {
-        $this->bet('Home bet', ['odds' => '2.00'])->selections()->create(['user_id' => $this->user->id, 'sport_id' => Sport::factory()->for($this->user)->create()->id, 'position' => 2, 'event_name' => 'Second leg', 'pick' => ' Over 2.5 ', 'odds' => '1.50']);
+        Selection::factory()->for($this->bet('Home bet'))->create(['pick' => ' Over 2.5 ']);
         $this->bet('Lowercase bet', ['pick' => 'home']);
         $this->bet('Longer bet', ['pick' => 'Home or draw']);
         Bet::factory()->for(User::factory())->has(Selection::factory()->state(['position' => 1, 'event_name' => 'Their bet', 'pick' => 'Home']), 'selections')->create();

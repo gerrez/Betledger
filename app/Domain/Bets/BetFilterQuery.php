@@ -4,7 +4,6 @@ namespace App\Domain\Bets;
 
 use App\Domain\BetStatus;
 use App\Domain\LikePattern;
-use App\Domain\Statistics\Group;
 use App\Domain\Statistics\StatisticsFilter;
 use App\Models\Bet;
 use App\Models\User;
@@ -34,10 +33,9 @@ final class BetFilterQuery
      * event date (`event_at`) and open bets by their placed date, each day being that day
      * in the user's time zone. Selection-level filters match a bet when any of its
      * selections matches, so "no competition" is a bet with a selection without one, as
-     * in the statistics breakdown. A pick matches its whole text, case included, with only
-     * outer spaces ignored, as the breakdown groups picks (Group::pick()). An odds band
-     * takes the bets whose total odds are above its lower bound and up to and including its
-     * upper bound.
+     * in the statistics breakdown. A pick matches its exact text (Group::pick()). An odds
+     * band takes the bets whose total odds are above its lower bound and up to and including
+     * its upper bound.
      *
      * @return Builder<Bet>
      */
@@ -67,7 +65,7 @@ final class BetFilterQuery
             ->when($filter->marketId !== null, $hasSelection('market_id', $filter->marketId))
             ->when($filter->teamId === StatisticsFilter::NONE, fn (Builder $query) => $query->whereHas('selections', fn (Builder $selections) => $selections->whereDoesntHave('teams')))
             ->when($filter->teamId !== null && $filter->teamId !== StatisticsFilter::NONE, fn (Builder $query) => $query->whereHas('selections.teams', fn (Builder $teams) => $teams->whereKey($filter->teamId)))
-            ->when($filter->pick !== null, fn (Builder $query) => $query->whereHas('selections', fn (Builder $selections) => $selections->whereRaw('TRIM(selections.pick) = ?', [Group::pick((string) $filter->pick)->key])))
+            ->when($filter->pick !== null, fn (Builder $query) => $query->whereHas('selections', fn (Builder $selections) => $selections->whereRaw('TRIM(selections.pick) = ?', [$filter->pick])))
             ->when($filter->oddsBand?->above() !== null, fn (Builder $query) => $query->where('total_odds', '>', $filter->oddsBand?->above()))
             ->when($filter->oddsBand?->upTo() !== null, fn (Builder $query) => $query->where('total_odds', '<=', $filter->oddsBand?->upTo()));
     }

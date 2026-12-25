@@ -5,8 +5,7 @@ namespace App\Domain\Statistics;
 /**
  * What the breakdown table can split bets by. Sport, competition, team, market and pick
  * are selection-level: an accumulator counts under every distinct value its selections
- * have, so rows can add up to more than the total. A pick is taken exactly as written,
- * only leading and trailing spaces ignored. A bet with several tags counts under each
+ * have, so rows can add up to more than the total. A bet with several tags counts under each
  * of them too. Month and weekday follow from the bet's event date (`BetFigures::$eventAt`,
  * already in the user's time zone).
  */

@@ -114,8 +114,7 @@ class Index extends Component
     public string $market = '';
 
     /**
-     * A pick's text: the bets with a selection with exactly that pick, outer spaces
-     * ignored; empty for all. "none" is a pick like any other here.
+     * A pick's text: the bets with a selection with exactly that pick; empty for all. "none" is a pick like any other here.
      */
     #[Url]
     public string $pick = '';

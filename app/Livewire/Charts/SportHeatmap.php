@@ -7,6 +7,7 @@ use App\Domain\Percent;
 use App\Domain\Statistics\MonthTotals;
 use App\Domain\Statistics\SportMonths;
 use App\Domain\Statistics\Totals;
+use App\Livewire\Bets\Feedback;
 use App\Livewire\Statistics\TotalsDisplay;
 use Closure;
 
@@ -22,8 +23,8 @@ final readonly class SportHeatmap
 
     /**
      * @param  list<array{key: string, label: string, year: string|null, name: string}>  $months  left to right; `year` is set where the heading names it
-     * @param  list<array{key: string, name: string, cells: list<array{text: string, tone: 'profit'|'loss'|'even', level: int, bets: int, href: string|null}|null>}>  $sports  a cell per month, null without bets
-     * @param  list<array{text: string, tone: 'profit'|'loss'|'even', level: int, bets: int, href: string|null}|null>  $all  all bets, never shaded
+     * @param  list<array{key: string, name: string, cells: list<array{text: string, tone: 'profit'|'loss'|'even', level: int, betCount: string, href: string|null}|null>}>  $sports  a cell per month, null without bets
+     * @param  list<array{text: string, tone: 'profit'|'loss'|'even', level: int, betCount: string, href: string|null}|null>  $all  all bets, never shaded
      * @param  int  $longestText  the characters of the widest cell, which the columns must hold
      */
     private function __construct(
@@ -77,7 +78,7 @@ final readonly class SportHeatmap
 
     /**
      * @param  int  $limit  the value (minor units, or hundredths of a percent) of the deepest shade; 0 for none
-     * @return array{text: string, tone: 'profit'|'loss'|'even', level: int, bets: int, href: string|null}
+     * @return array{text: string, tone: 'profit'|'loss'|'even', level: int, betCount: string, href: string|null}
      */
     private static function cell(Totals $totals, bool $showsRoi, int $limit, ?string $href): array
     {
@@ -92,7 +93,7 @@ final readonly class SportHeatmap
         $tone = TotalsDisplay::tone($text);
         $level = $tone === 'even' || $limit === 0 ? 0 : min(self::LEVELS, intdiv(self::LEVELS * abs($value) + $limit - 1, $limit));
 
-        return ['text' => $text, 'tone' => $tone, 'level' => $level, 'bets' => $totals->settledBets, 'href' => $href];
+        return ['text' => $text, 'tone' => $tone, 'level' => $level, 'betCount' => Feedback::betCount($totals->settledBets), 'href' => $href];
     }
 
     /**

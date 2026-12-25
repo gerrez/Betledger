@@ -13,12 +13,11 @@
             'text-loss' => $cell['level'] === 0 && $cell['tone'] === 'loss',
             'bg-ink/5' => $cell['level'] === 0 && $cell['tone'] === 'even',
         ];
-        $betCount = \App\Livewire\Bets\Feedback::betCount($cell['bets']);
     @endphp
 
     @if ($cell['href'] === null)
-        <span @class($classes)>{{ $cell['text'] }}<span class="sr-only">, {{ $betCount }}</span></span>
+        <span @class($classes)>{{ $cell['text'] }}<span class="sr-only">, {{ $cell['betCount'] }}</span></span>
     @else
-        <a href="{{ $cell['href'] }}" wire:navigate @class([...$classes, 'hover:ring-2 hover:ring-accent focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent'])>{{ $cell['text'] }}<span class="sr-only">, view {{ $betCount }}</span></a>
+        <a href="{{ $cell['href'] }}" wire:navigate @class([...$classes, 'hover:ring-2 hover:ring-accent focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent'])>{{ $cell['text'] }}<span class="sr-only">, view {{ $cell['betCount'] }}</span></a>
     @endif
 @endif

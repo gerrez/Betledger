@@ -118,7 +118,7 @@ class SportHeatmapTest extends TestCase
             ->set('from', '2026-09-05')
             ->call('toggleFreeBets');
         $cell = $this->heatmap($page)->sports[0]['cells'][0];
-        $this->assertSame(2, $cell['bets']);
+        $this->assertSame('2 bets', $cell['betCount']);
         $page->assertSee('view 2 bets');
 
         parse_str((string) parse_url((string) $cell['href'], PHP_URL_QUERY), $query);
@@ -159,7 +159,7 @@ class SportHeatmapTest extends TestCase
         $page = Livewire::test(Index::class)->assertDontSee(['Curling', 'July 2026']);
         $heatmap = $this->heatmap($page);
         $this->assertSame(['Football'], array_column($heatmap->sports, 'name'));
-        $this->assertSame([1], array_column($heatmap->all, 'bets'));
+        $this->assertSame(['1 bet'], array_column($heatmap->all, 'betCount'));
 
         $page->set('measure', 'roi')->set('sport', (string) $theirSport->id)->assertViewHas('heatmap', null)->assertDontSee('Curling');
     }

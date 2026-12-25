@@ -480,9 +480,32 @@ column or point shows its figures, and a visually hidden table has them for scre
      has a **← Back to charts** chip.
    - More months than fit scroll sideways, starting at the newest.
 
+**Where do I win or lose?**
+
+2. **Month × sport heatmap** (9.4), full width: a table that needs no JavaScript, with a row
+   per sport (most settled bets first, then by name), the same months as columns and an
+   "All bets" row below. A **Profit | ROI** switch, kept in the URL (`show=roi`) and
+   remembered with the page's filters, picks what the cells show.
+   - Each cell shows its signed figure: profit in whole units of the base currency (rounded
+     half up, away from zero), or ROI in whole percent. A sport's cell is shaded green or
+     red in five steps, deeper the bigger the amount: profit against the biggest amount in
+     the table, ROI up to ±50 %, beyond which it is as deep as it gets. A figure that shows
+     as 0 has no colour, and neither has a month of only free bets in ROI view ("—", as it
+     has no turnover). "All bets" isn't shaded; its figures are green or red text.
+   - A month without bets in a sport is an empty cell.
+   - A cell links to its bets: the bets list's Settled tab with the page's date range,
+     filters and free bets choice, the sport and the month's days inside the range (6.7).
+     An "All bets" cell links to the month's bets. While the page is filtered by a sport,
+     the other sports of its accumulators have rows without links.
+   - An accumulator counts under every sport it includes, so the sports can add up to more
+     than "All bets"; the card says so.
+   - The last 12 months fill the card's width where the figures fit; older ones, and on
+     narrow screens more, are reached by scrolling sideways. It starts at the newest, and
+     the sport names stay in place.
+
 **How bad do losing runs get?**
 
-1. **Drawdown over time** (9.5): how far cumulative betting profit is below its best so far,
+3. **Drawdown over time** (9.5): how far cumulative betting profit is below its best so far,
    0 at a new high and negative otherwise. It comes from the bets, never the bankroll
    balance, so a withdrawal doesn't look like a loss.
    - It is worked out bet by bet, by the rules of the risk figures (see Statistics), and
@@ -495,7 +518,7 @@ column or point shows its figures, and a visually hidden table has them for scre
      for the same range and filters, and also show as text above the chart. A date range
      starts again from 0, as those tiles do.
    - When profit never fell, a line of text replaces the chart.
-2. **Losing-run lengths** (9.5): a bar for how many times 1, 2, 3 … bets in a row were lost,
+4. **Losing-run lengths** (9.5): a bar for how many times 1, 2, 3 … bets in a row were lost,
    up to the longest run, which is marked "Longest" and equals the **Longest losing
    streak** tile. Wins, losses and pushes are as for the streaks: a lost free bet is a loss,
    and a push neither extends nor breaks a run. A run still going counts with its length so
@@ -2243,6 +2266,12 @@ the user still confirms both on the card.
   name under it opens its bets, since on a phone one tap can't do both; the figures show on
   a line above the chart, not in a label at the column, which a finger or the scrolling
   edge would hide.
+- **Month × sport heatmap (assumed in 9.4).** See "Charts". Assumed: whole units in the
+  cells, without the symbol (the card names the currency), as twelve columns don't hold
+  cents; profit shades are relative to the biggest sport cell in the whole table, so they
+  don't change while scrolling; "All bets" is a totals row without shades, as in the
+  research sketch; the switch is remembered like the page's filters; a sport filter leaves
+  the other sports of its accumulators unlinked, as the bets list takes one sport.
 - **Losing runs (assumed in 9.5).** See "Charts". Assumed: a period shows its lowest point
   after its own bets, so a month that starts in a fall and only recovers shows the level it
   recovered to, not the one it came in with; the value after the last bet is a point of its

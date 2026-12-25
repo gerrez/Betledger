@@ -64,10 +64,7 @@ final readonly class MonthlyChart
             $roiBar = $rois->bars[$index];
 
             $columns[] = [
-                'key' => $month->start->format('Y-m'),
-                'label' => $month->start->format('M'),
-                'year' => $index === 0 || $index === count($months) - 1 || $month->start->month === 1 ? $month->start->format('Y') : null,
-                'name' => $month->start->format('F Y'),
+                ...self::heading($months, $index),
                 'bets' => $totals->settledBets,
                 'betCount' => Feedback::betCount($totals->settledBets),
                 'isFaded' => ! $isEmpty && $totals->settledBets < self::FEW_BETS,
@@ -95,6 +92,25 @@ final readonly class MonthlyChart
     }
 
     /**
+     * What a month's column is called, on every chart by month: the year is named under
+     * the first and last month and under January.
+     *
+     * @param  list<MonthTotals>  $months
+     * @return array{key: string, label: string, year: string|null, name: string}
+     */
+    public static function heading(array $months, int $index): array
+    {
+        $start = $months[$index]->start;
+
+        return [
+            'key' => $start->format('Y-m'),
+            'label' => $start->format('M'),
+            'year' => $index === 0 || $index === count($months) - 1 || $start->month === 1 ? $start->format('Y') : null,
+            'name' => $start->format('F Y'),
+        ];
+    }
+
+    /**
      * The figures as a table: month, profit, ROI and settled bets.
      *
      * @return list<list<string>>
@@ -109,7 +125,7 @@ final readonly class MonthlyChart
     /**
      * The ROI in hundredths of a percent; null without turnover.
      */
-    private static function roi(Totals $totals): ?int
+    public static function roi(Totals $totals): ?int
     {
         return $totals->roi === null ? null : Decimal::toInteger(Decimal::multiply($totals->roi, '10000'));
     }

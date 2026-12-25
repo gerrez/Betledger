@@ -19,6 +19,17 @@ class MoneyTest extends TestCase
         $this->assertSame(0, Money::toMinorUnits('0'));
     }
 
+    public function test_formats_whole_units_rounded_half_up_away_from_zero(): void
+    {
+        $this->assertSame('1,492', Money::formatWholeUnits(149249));
+        $this->assertSame('+1,493', Money::formatWholeUnits(149250, signed: true));
+        $this->assertSame("\u{2212}1,493", Money::formatWholeUnits(-149250, signed: true));
+        $this->assertSame('0', Money::formatWholeUnits(49, signed: true));
+        $this->assertSame('0', Money::formatWholeUnits(-49, signed: true));
+        $this->assertSame("\u{2212}1", Money::formatWholeUnits(-50));
+        $this->assertSame('0', Money::formatWholeUnits(0, signed: true));
+    }
+
     /**
      * @return array<string, array{string}>
      */

@@ -163,6 +163,37 @@ final class StatisticsCalculator
     }
 
     /**
+     * The totals of the settled bets per sport and month of their event date, the sports
+     * in the order of the breakdown by sport (most bets first). An accumulator counts
+     * under each of its sports.
+     *
+     * @param  list<BetFigures>  $bets
+     * @return list<SportMonths>
+     */
+    public function sportsByMonth(array $bets): array
+    {
+        $settled = array_values(array_filter($bets, fn (BetFigures $bet): bool => $bet->isSettled()));
+        $byMonth = [];
+
+        foreach ($settled as $bet) {
+            $byMonth[$bet->groupsIn(Dimension::Month)[0]->key][] = $bet;
+        }
+
+        $totals = [];
+
+        foreach ($byMonth as $month => $monthBets) {
+            foreach ($this->breakdown($monthBets, Dimension::Sport) as $row) {
+                $totals[$row->group->key ?? ''][$month] = $row->totals;
+            }
+        }
+
+        return array_map(
+            fn (BreakdownRow $row): SportMonths => new SportMonths($row->group, $totals[$row->group->key ?? '']),
+            $this->breakdown($settled, Dimension::Sport),
+        );
+    }
+
+    /**
      * Cumulative profit of the settled bets by event date (`BetFigures::$eventAt`), one
      * point per period (empty ones included) from the start of the range, or the first
      * settled bet, to its end, or the last settled bet. The period follows from the range unless given.

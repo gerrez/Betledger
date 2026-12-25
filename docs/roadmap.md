@@ -901,7 +901,7 @@ For all of them:
         clipped bar with its value.
       - Tapping a month opens its bets, linked as the breakdown's month rows are (6.7).
       - Tests: month figures, empty months, dark mode classes, isolation.
-- [ ] **9.4 Month × sport heatmap.** Shows where you win or lose, and when.
+- [x] **9.4 Month × sport heatmap.** Shows where you win or lose, and when.
       - A real HTML table that needs no JavaScript: sports as rows (most bets first),
         months as columns left to right, the last 12 visible and older ones by scrolling,
         and an "All bets" row. Each cell shows its number, on a colour that is deeper the

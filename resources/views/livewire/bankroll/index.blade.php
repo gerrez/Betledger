@@ -137,7 +137,7 @@
     @endif
 
     <flux:modal wire:model.self="showForm" class="w-full md:w-[28rem]">
-        <form wire:submit="save" class="space-y-6">
+        <form wire:submit="save" novalidate class="space-y-6">
             <flux:heading size="lg">{{ $editingId === null ? 'Add transaction' : 'Edit transaction' }}</flux:heading>
 
             @if ($editingId === null)
@@ -182,7 +182,7 @@
     </flux:modal>
 
     <flux:modal wire:model.self="showTransferForm" class="w-full md:w-[28rem]">
-        <form wire:submit="saveTransfer" class="space-y-6">
+        <form wire:submit="saveTransfer" novalidate class="space-y-6">
             <div class="space-y-2">
                 <flux:heading size="lg">{{ $editingTransferId === null ? 'Add transfer' : 'Edit transfer' }}</flux:heading>
                 <flux:text>Money you move between two of your accounts. Use deposits and withdrawals for money from or to outside BetLedger.</flux:text>

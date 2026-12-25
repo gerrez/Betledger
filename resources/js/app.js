@@ -684,14 +684,24 @@ document.addEventListener('change', (event) => {
 });
 
 /**
+ * Whether a Flux error element is showing a message; it is in the page also when empty.
+ */
+function hasMessage(error) {
+    return error.textContent.trim() !== '';
+}
+
+/**
  * After a failed save a form dispatches `scroll-to-first-error`; the first error message
  * is scrolled to the middle of the screen, which keeps it clear of the sticky save bar
- * and the header. Waits two frames so the response has been rendered.
+ * and the header; errors in a closed dialog are skipped. Waits two frames so the response
+ * has been rendered.
  */
 window.addEventListener('scroll-to-first-error', () => {
     requestAnimationFrame(() => {
         requestAnimationFrame(() => {
-            const error = [...document.querySelectorAll('[data-flux-error]')].find((element) => element.textContent.trim() !== '');
+            const error = [...document.querySelectorAll('[data-flux-error]')].find(
+                (element) => hasMessage(element) && element.getClientRects().length > 0,
+            );
 
             error?.scrollIntoView({
                 block: 'center',
@@ -699,4 +709,31 @@ window.addEventListener('scroll-to-first-error', () => {
             });
         });
     });
+});
+
+/**
+ * On a `novalidate` form that shows errors, a changed field is sent when you leave it, so
+ * the server can check it again (`RechecksInvalidFields`); a `wire:model` without `.live`
+ * sends nothing on its own. A form without errors makes no extra requests. Waits for the
+ * event to finish, so `wire:model.blur` has the value.
+ */
+document.addEventListener('change', (event) => {
+    const field = event.target;
+
+    if (!(field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement) || field.type === 'file') {
+        return;
+    }
+
+    // A `wire:model.live` field already sends its value.
+    if ([...field.attributes].some((attribute) => attribute.name.startsWith('wire:model.live'))) {
+        return;
+    }
+
+    const form = field.closest('form[novalidate]');
+    const component = field.closest('[wire\\:id]');
+    const showsError = [...(form?.querySelectorAll('[data-flux-error]') ?? [])].some(hasMessage);
+
+    if (showsError && component !== null) {
+        setTimeout(() => window.Livewire.find(component.getAttribute('wire:id'))?.$commit());
+    }
 });

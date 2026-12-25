@@ -76,7 +76,7 @@
     @endif
 
     <flux:modal wire:model.self="showForm" class="w-full md:w-[28rem]">
-        <form wire:submit="save" class="space-y-6">
+        <form wire:submit="save" novalidate class="space-y-6">
             <flux:heading size="lg">{{ $editingId === null ? 'Add account' : 'Edit account' }}</flux:heading>
 
             @if ($typeLocked)

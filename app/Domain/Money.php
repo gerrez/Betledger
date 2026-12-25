@@ -51,11 +51,33 @@ final class Money
      */
     public static function stakeProblem(string $amount): ?string
     {
+        return self::problem($amount, 'stake', '25 or 25.50', '25.50');
+    }
+
+    /**
+     * `stakeProblem()` for a deposit, withdrawal or transfer, which has the same limits.
+     */
+    public static function amountProblem(string $amount): ?string
+    {
+        return self::problem($amount, 'amount', '100 or 100.50', '100.50');
+    }
+
+    /**
+     * `stakeProblem()` for an amount the bookmaker paid, which can be 0; null when
+     * `isValidPayout()` accepts it.
+     */
+    public static function paidAmountProblem(string $amount, string $example): ?string
+    {
+        return self::problem($amount, 'amount paid', $example, $example, isPayout: true);
+    }
+
+    private static function problem(string $amount, string $subject, string $example, string $decimals, bool $isPayout = false): ?string
+    {
         return match (true) {
-            preg_match('/^\d+(\.\d+)?$/', $amount) !== 1 => 'Enter the stake as a number, like 25 or 25.50.',
-            preg_match('/\.\d{3,}$/', $amount) === 1 => 'The stake can have at most 2 decimals, like 25.50.',
-            preg_match(self::STAKE_PATTERN, $amount) !== 1 => 'The stake is too large.',
-            ! self::isValidStake($amount) => 'The stake must be above 0.',
+            preg_match('/^\d+(\.\d+)?$/', $amount) !== 1 => "Enter the {$subject} as a number, like {$example}.",
+            preg_match('/\.\d{3,}$/', $amount) === 1 => "The {$subject} can have at most 2 decimals, like {$decimals}.",
+            preg_match($isPayout ? self::PAYOUT_PATTERN : self::STAKE_PATTERN, $amount) !== 1 => "The {$subject} is too large.",
+            ! $isPayout && self::toMinorUnits($amount) === 0 => "The {$subject} must be above 0.",
             default => null,
         };
     }

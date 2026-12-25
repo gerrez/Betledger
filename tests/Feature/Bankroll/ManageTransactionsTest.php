@@ -128,12 +128,12 @@ class ManageTransactionsTest extends TestCase
     public static function invalidAmounts(): array
     {
         return [
-            'missing' => ['', 'required'],
-            'zero' => ['0', 'Enter the amount as a number above 0'],
-            'negative' => ['-5', 'Enter the amount as a number above 0'],
-            'too large' => ['1000000000', 'Enter the amount as a number above 0'],
-            'three decimals' => ['10.555', 'Enter the amount as a number above 0'],
-            'not a number' => ['ten', 'Enter the amount as a number above 0'],
+            'missing' => ['', 'Enter the amount.'],
+            'zero' => ['0', 'The amount must be above 0.'],
+            'negative' => ['-5', 'Enter the amount as a number, like 100 or 100.50.'],
+            'too large' => ['1000000000', 'The amount is too large.'],
+            'three decimals' => ['10.555', 'The amount can have at most 2 decimals, like 100.50.'],
+            'not a number' => ['ten', 'Enter the amount as a number, like 100 or 100.50.'],
         ];
     }
 

@@ -114,7 +114,7 @@
                 </div>
             </div>
         @else
-            <form wire:submit="save" class="space-y-6" wire:key="rename-step">
+            <form wire:submit="save" novalidate class="space-y-6" wire:key="rename-step">
                 <flux:heading size="lg">Rename {{ $type->singular() }}</flux:heading>
 
                 <div class="space-y-2">

@@ -19,7 +19,7 @@
     @endif
 
     <flux:modal name="confirm-account-reset" :show="$errors->isNotEmpty()" focusable class="max-w-lg">
-        <form wire:submit="resetAccount" class="space-y-6">
+        <form wire:submit="resetAccount" novalidate class="space-y-6">
             <div>
                 <flux:heading size="lg">{{ __('Are you sure you want to reset your account?') }}</flux:heading>
             </div>

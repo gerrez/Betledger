@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Settings;
 
+use App\Livewire\Concerns\RechecksInvalidFields;
 use App\Models\User;
 use Flux\Flux;
 use Illuminate\Contracts\View\View;
@@ -16,13 +17,13 @@ use Livewire\Component;
  */
 class ResetAccountForm extends Component
 {
+    use RechecksInvalidFields;
+
     public string $password = '';
 
     public function resetAccount(): void
     {
-        $this->validate([
-            'password' => ['required', 'string', 'current_password'],
-        ]);
+        $this->validate();
 
         $user = $this->user();
 
@@ -35,6 +36,22 @@ class ResetAccountForm extends Component
         Flux::modal('confirm-account-reset')->close();
 
         $this->dispatch('account-reset');
+    }
+
+    /**
+     * @return array<string, list<mixed>>
+     */
+    protected function rules(): array
+    {
+        return ['password' => ['required', 'string', 'current_password']];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    protected function messages(): array
+    {
+        return ['password.required' => 'Enter your password.'];
     }
 
     public function render(): View

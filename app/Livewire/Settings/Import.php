@@ -21,6 +21,7 @@ use App\Domain\Import\Sportmarket\SportmarketImport;
 use App\Domain\LocalTime;
 use App\Domain\Odds;
 use App\Livewire\Bets\Feedback;
+use App\Livewire\Concerns\RechecksInvalidFields;
 use App\Models\Bookmaker;
 use App\Models\User;
 use Illuminate\Contracts\View\View;
@@ -45,6 +46,7 @@ use Livewire\WithFileUploads;
 #[Title('Import')]
 class Import extends Component
 {
+    use RechecksInvalidFields;
     use WithFileUploads;
 
     public const SPORTMARKET = 'sportmarket';
@@ -98,11 +100,13 @@ class Import extends Component
      */
     public function preview(): void
     {
-        $this->validateForm();
+        $this->validate();
 
         $this->previewing = $this->isBetLedger()
             ? $this->readBets() !== null
             : $this->readOrders() !== null;
+
+        $this->showFileError();
     }
 
     /**
@@ -112,7 +116,7 @@ class Import extends Component
      */
     public function import(RecordOrders $recordOrders, RecordBets $recordBets): void
     {
-        $this->validateForm();
+        $this->validate();
 
         if ($this->isBetLedger()) {
             $entries = $this->readBets();
@@ -124,6 +128,7 @@ class Import extends Component
 
         if ($batch === null) {
             $this->previewing = false;
+            $this->showFileError();
 
             return;
         }
@@ -132,6 +137,7 @@ class Import extends Component
 
         if ($created === 0) {
             $this->addError('file', 'There is nothing to import in this file.');
+            $this->showFileError();
 
             return;
         }
@@ -172,21 +178,53 @@ class Import extends Component
         return $this->format === self::BETLEDGER;
     }
 
-    private function validateForm(): void
+    /**
+     * @return array<string, list<mixed>>
+     */
+    protected function rules(): array
     {
-        $this->validate([
+        return [
             'format' => ['required', Rule::in([self::SPORTMARKET, self::BETLEDGER])],
             'bookmaker' => [
                 Rule::requiredIf(! $this->isBetLedger()),
                 Rule::exists('bookmakers', 'id')->where('user_id', $this->user()->id)->where('type', AccountType::Bookmaker->value)->where('is_active', true),
             ],
             'file' => ['required', 'file', 'extensions:csv', 'max:'.self::MAX_KILOBYTES],
-        ], [
+        ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    protected function messages(): array
+    {
+        return [
             'bookmaker.required' => 'Choose the bookmaker to import the bets to.',
             'bookmaker.exists' => 'Choose one of your bookmakers.',
             'file.required' => $this->isBetLedger() ? 'Choose the CSV file from Settings → Export.' : 'Choose the CSV file exported from Sportmarket.',
             'file.extensions' => 'Choose a CSV file.',
-        ]);
+        ];
+    }
+
+    /**
+     * The file is read for the chosen format and bookmaker, so changing either also
+     * checks the file again.
+     *
+     * @return list<string>
+     */
+    protected function fieldsToRecheck(string $name): array
+    {
+        return in_array($name, ['format', 'bookmaker'], true) ? [$name, 'file'] : [$name];
+    }
+
+    /**
+     * Bring a problem with the file's contents into view, like a failed rule.
+     */
+    private function showFileError(): void
+    {
+        if ($this->getErrorBag()->has('file')) {
+            $this->dispatch('scroll-to-first-error');
+        }
     }
 
     /**

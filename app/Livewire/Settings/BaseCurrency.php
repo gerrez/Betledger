@@ -4,8 +4,10 @@ namespace App\Livewire\Settings;
 
 use App\Domain\Currency;
 use App\Domain\LocalTime;
+use App\Livewire\Concerns\RechecksInvalidFields;
 use App\Livewire\Concerns\ValidatesPreferences;
 use Illuminate\Contracts\View\View;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Component;
 
@@ -16,6 +18,7 @@ use Livewire\Component;
  */
 class BaseCurrency extends Component
 {
+    use RechecksInvalidFields;
     use ValidatesPreferences;
 
     public string $base_currency = '';
@@ -40,7 +43,7 @@ class BaseCurrency extends Component
     {
         $user = Auth::user();
 
-        $validated = $this->validate(['base_currency' => $this->currencyRules($user)]);
+        $validated = $this->validate(Arr::only($this->rules(), 'base_currency'));
 
         $user->changeBaseCurrency(Currency::from($validated['base_currency']));
         $user->confirmPreferences();
@@ -54,7 +57,7 @@ class BaseCurrency extends Component
      */
     public function updateTimezone(): void
     {
-        $validated = $this->validate(...$this->timezoneValidation('timezone'));
+        $validated = $this->validate(Arr::only($this->rules(), 'timezone'));
 
         $user = Auth::user();
         $user->timezone = $validated['timezone'];
@@ -62,6 +65,25 @@ class BaseCurrency extends Component
         $user->confirmPreferences();
 
         $this->dispatch('timezone-updated');
+    }
+
+    /**
+     * @return array<string, list<mixed>>
+     */
+    protected function rules(): array
+    {
+        return [
+            'base_currency' => $this->currencyRules(Auth::user()),
+            ...$this->timezoneRules(),
+        ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    protected function messages(): array
+    {
+        return $this->timezoneMessages();
     }
 
     public function render(): View

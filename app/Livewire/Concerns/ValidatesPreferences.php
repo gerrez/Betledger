@@ -33,18 +33,21 @@ trait ValidatesPreferences
     }
 
     /**
-     * The rules and messages for a time zone in the given field.
-     *
-     * @return array{0: array<string, list<string>>, 1: array<string, string>}
+     * @return array<string, list<string>>
      */
-    protected function timezoneValidation(string $field): array
+    protected function timezoneRules(): array
+    {
+        return ['timezone' => ['required', 'string', 'timezone:all']];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    protected function timezoneMessages(): array
     {
         return [
-            [$field => ['required', 'string', 'timezone:all']],
-            [
-                "{$field}.required" => 'Choose a time zone.',
-                "{$field}.timezone" => 'Choose a time zone from the list.',
-            ],
+            'timezone.required' => 'Choose a time zone.',
+            'timezone.timezone' => 'Choose a time zone from the list.',
         ];
     }
 }

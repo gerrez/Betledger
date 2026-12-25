@@ -1,5 +1,5 @@
 <x-settings.section heading="Profile">
-    <form wire:submit="updateProfileInformation" class="w-full space-y-6">
+    <form wire:submit="updateProfileInformation" novalidate class="w-full space-y-6">
         <flux:input wire:model="name" label="{{ __('Name') }}" type="text" name="name" required autocomplete="name" />
 
         <div>

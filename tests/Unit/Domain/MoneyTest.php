@@ -139,6 +139,27 @@ class MoneyTest extends TestCase
         }
     }
 
+    public function test_names_the_problem_with_a_bankroll_amount(): void
+    {
+        $this->assertNull(Money::amountProblem('100.50'));
+        $this->assertSame('The amount must be above 0.', Money::amountProblem('0'));
+        $this->assertSame('The amount can have at most 2 decimals, like 100.50.', Money::amountProblem('10.555'));
+        $this->assertSame('The amount is too large.', Money::amountProblem('1000000000'));
+        $this->assertSame('Enter the amount as a number, like 100 or 100.50.', Money::amountProblem('ten'));
+    }
+
+    public function test_names_the_problem_with_an_amount_paid_which_can_be_zero(): void
+    {
+        $this->assertNull(Money::paidAmountProblem('0', '42.50'));
+        $this->assertSame('The amount paid can have at most 2 decimals, like 42.50.', Money::paidAmountProblem('10.555', '42.50'));
+        $this->assertSame('The amount paid is too large.', Money::paidAmountProblem('1000000000000', '42.50'));
+        $this->assertSame('Enter the amount paid as a number, like 42.50.', Money::paidAmountProblem('-1', '42.50'));
+
+        foreach (['0', '389.50', '10.555', '999999999999.99', '1000000000000', '-1', '', '.5'] as $amount) {
+            $this->assertSame(Money::isValidPayout($amount), Money::paidAmountProblem($amount, '42.50') === null, $amount);
+        }
+    }
+
     public function test_validates_payouts_entered_by_hand(): void
     {
         foreach (['0', '0.5', '389.50', '999999999999.99'] as $payout) {

@@ -1003,23 +1003,27 @@ a bet card right after settling (8.7) is the same banner in the result's colour.
 
 ### Form validation (8.10)
 
-The bet form (New bet and Edit bet) turns off the browser's validation (`novalidate`), so
-every error is the app's own, in English, under its field, and all of them show at once.
+Every form turns off the browser's validation (`novalidate`), so every error is the app's
+own, in English, under its field, and all of them show at once.
 
 - **After a failed save** the form dispatches `scroll-to-first-error`; the first error is
   scrolled to the middle of the screen, which keeps it clear of the sticky save bar.
-- **A field that shows an error is checked again as it changes** (`BetForm::updated()`):
-  the error goes when the value is fixed, or changes to the problem that is left. Fields
-  typed as text check when you leave them; stake, odds and probability check while you
-  type. A decimal comma counts ("1,95").
+- **A field that shows an error is checked again as it changes** (the
+  `RechecksInvalidFields` trait): the error goes when the value is fixed, or changes to
+  the problem that is left. Fields typed as text check when you leave them (`app.js` sends
+  the change, only on a form that shows errors); on the bet form stake, odds and
+  probability check while you type. A decimal comma counts ("1,95").
 - **Messages name the problem.** Stake: "Enter the stake as a number…", "at most 2
   decimals", "too large", "must be above 0". Odds: "Enter the odds as a number…", "at most
   3 decimals", "can’t be above 9,999,999.999", "must be above 1". They come from
   `Money::stakeProblem()` and `Odds::selectionOddsProblem()`.
 - **The payout preview** says "Enter valid odds and a stake to see the payout." while it
   can't be calculated.
-
-Other forms follow in 8.10b.
+- **Amounts** (deposits, withdrawals, transfers, cash outs, the amount actually paid and
+  the stake still on) name the problem the same way, from `Money::amountProblem()`,
+  `paidAmountProblem()` and `stakeProblem()`.
+- **New passwords** (reset password and Settings) show "At least 8 characters." under the
+  field, and a mismatch shows under **Confirm password**.
 
 ### Remembered filters (8.14)
 
@@ -2063,6 +2067,14 @@ the user still confirms both on the card.
     leave them, not on every key; stake, odds and probability already update as you type.
   - *C3 as a hint.* The payout preview shows a one-line hint instead of repeating the
     field's error.
+- **Consistent validation, the other forms (assumed in 8.10b).** See "Form validation
+  (8.10)" under Screens and visual design. Assumed:
+  - *No registration form.* The app is private (6.12), so A4's help text and confirmation
+    error are on the reset password and Settings forms.
+  - *Amounts name the problem too.* The task names stake and odds; bankroll and cash-out
+    amounts get the same kind of messages.
+  - *Checking only while errors show.* A field is sent when you leave it only if its form
+    shows an error, so filling in a form makes no extra requests.
 - **Feedback banner with Undo (assumed in 8.5).** See "Feedback banner with Undo (8.5)"
   under Screens and visual design. Assumed:
   - *Undoing a save deletes the bet softly.* It goes to Settings → Deleted bets like any

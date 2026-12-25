@@ -1,5 +1,5 @@
 <x-settings.section heading="Currency and time zone" subheading="The currency your statistics are shown in, and the time zone your times are in.">
-    <form wire:submit="updateBaseCurrency" class="w-full space-y-6">
+    <form wire:submit="updateBaseCurrency" novalidate class="w-full space-y-6">
         <flux:text>
             Statistics are shown in your base currency. Bets in other currencies are converted
             with the exchange rate saved on each bet.
@@ -35,7 +35,7 @@
 
     <flux:separator variant="subtle" />
 
-    <form wire:submit="updateTimezone" class="my-6 w-full space-y-6">
+    <form wire:submit="updateTimezone" novalidate class="my-6 w-full space-y-6">
         <x-select wire:model="timezone" label="Time zone">
             @foreach ($timezones as $option)
                 <x-select.option :value="$option['value']">{{ $option['label'] }}</x-select.option>

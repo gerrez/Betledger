@@ -22,8 +22,10 @@ final class EntryRules
             'required',
             'string',
             function (string $attribute, mixed $value, Closure $fail): void {
-                if (! is_string($value) || ! Money::isValidStake($value)) {
-                    $fail('Enter the amount as a number above 0, like 100 or 100.50.');
+                $problem = is_string($value) ? Money::amountProblem($value) : null;
+
+                if ($problem !== null) {
+                    $fail($problem);
                 }
             },
         ];

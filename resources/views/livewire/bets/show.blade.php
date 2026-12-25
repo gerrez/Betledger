@@ -76,7 +76,7 @@
             </div>
 
             @if ($editingClosingOddsFor === $selection['id'])
-                <form wire:submit="saveClosingOdds" class="flex flex-col gap-2.5 rounded-xl bg-canvas p-3">
+                <form wire:submit="saveClosingOdds" novalidate class="flex flex-col gap-2.5 rounded-xl bg-canvas p-3">
                     <flux:field>
                         <flux:label>Closing odds</flux:label>
                         <flux:input wire:model="closingOdds" inputmode="decimal" autocomplete="off" autofocus />
@@ -179,7 +179,7 @@
     @if ($detail->result === null || $detail->isCashedOut)
         <section class="flex flex-col gap-3 rounded-[18px] border border-line bg-surface p-4">
             @if ($editingCashOut)
-                <form wire:submit="saveCashOut" class="flex flex-col gap-2.5">
+                <form wire:submit="saveCashOut" novalidate class="flex flex-col gap-2.5">
                     <flux:field>
                         <flux:label>Cash-out amount</flux:label>
                         <flux:input.group>
@@ -202,7 +202,7 @@
                     </div>
                 </form>
             @elseif ($editingPartialCashOut)
-                <form wire:submit="savePartialCashOut" class="flex flex-col gap-2.5">
+                <form wire:submit="savePartialCashOut" novalidate class="flex flex-col gap-2.5">
                     <flux:field>
                         <flux:label>Amount taken</flux:label>
                         <flux:input.group>
@@ -272,7 +272,7 @@
     @else
         <section class="flex flex-col gap-3 rounded-[18px] border border-line bg-surface p-4">
             @if ($editingPayout)
-                <form wire:submit="savePayout" class="flex flex-col gap-2.5">
+                <form wire:submit="savePayout" novalidate class="flex flex-col gap-2.5">
                     <flux:field>
                         <flux:label>Amount actually paid</flux:label>
                         <flux:input.group>

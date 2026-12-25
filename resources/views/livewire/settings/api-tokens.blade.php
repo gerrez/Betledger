@@ -1,5 +1,5 @@
 <x-settings.layout heading="API tokens" subheading="Scripts and apps use a token to record bets on your account through the API. Anyone with a token can add bets for you, so keep it secret and revoke it when it’s no longer needed.">
-    <form wire:submit="createToken" class="my-6 w-full space-y-6">
+    <form wire:submit="createToken" novalidate class="my-6 w-full space-y-6">
         <flux:input wire:model="name" label="Token name" placeholder="e.g. Betting spreadsheet" autocomplete="off" maxlength="255" />
 
         <flux:button variant="primary" type="submit">Create token</flux:button>

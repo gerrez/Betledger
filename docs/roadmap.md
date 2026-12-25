@@ -745,7 +745,7 @@ screenshots at 375, 768 and 1280 px in the PR.
         divides evenly. Sortable headers show ↕.
       - Tests: the Today range (including either side of midnight in the user's zone)
         and the URL state of the dropdown.
-- [ ] **8.10 Consistent validation.** The browser's own error bubbles and the app's
+- [x] **8.10 Consistent validation.** The browser's own error bubbles and the app's
       errors are mixed, fixed errors stay on screen, and nothing scrolls to the first
       error (C2–C5, A4).
       - Forms use `novalidate` and the app's messages only. A field's error clears once
@@ -758,7 +758,7 @@ screenshots at 375, 768 and 1280 px in the PR.
         view, and the stake and odds messages (also used for closing odds on the bet
         page). The scroll listener (`scroll-to-first-error` in `app.js`) and
         `Money::stakeProblem()` / `Odds::selectionOddsProblem()` are there for 8.10b.
-      - [ ] **8.10b The other forms.** `novalidate` and the same behaviour on the
+      - [x] **8.10b The other forms.** `novalidate` and the same behaviour on the
         registration, login, password, settings, accounts, bankroll, lists, bet page
         (closing odds, cash out, payout) and import forms, with the registration
         confirmation error under the confirm field and "At least 8 characters" as help

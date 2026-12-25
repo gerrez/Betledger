@@ -1,5 +1,5 @@
 <x-settings.section id="password" heading="Password" subheading="Use a long, random password to keep your account secure.">
-    <form wire:submit="updatePassword" class="space-y-6">
+    <form wire:submit="updatePassword" novalidate class="space-y-6">
         <flux:input
             wire:model="current_password"
             id="update_password_current_passwordpassword"
@@ -11,6 +11,7 @@
         />
         <flux:input
             wire:model="password"
+            description:trailing="At least 8 characters."
             id="update_password_password"
             label="{{ __('New password') }}"
             type="password"

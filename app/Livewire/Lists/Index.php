@@ -6,6 +6,7 @@ use App\Domain\LikePattern;
 use App\Domain\ListName;
 use App\Domain\Lists\DeleteTag;
 use App\Domain\Lists\MergeListEntry;
+use App\Livewire\Concerns\RechecksInvalidFields;
 use App\Models\Competition;
 use App\Models\Market;
 use App\Models\Sport;
@@ -27,6 +28,8 @@ use Livewire\Component;
 #[Title('Lists')]
 class Index extends Component
 {
+    use RechecksInvalidFields;
+
     /**
      * The longest search term that is used; the rest is ignored.
      */
@@ -89,11 +92,9 @@ class Index extends Component
     {
         $entry = $this->findEntry($this->renamingId ?? 0, 'update');
 
-        $this->name = trim($this->name);
+        $this->normalizeField('name');
 
-        $validated = $this->validate([
-            'name' => ['required', 'string', 'max:255', ListName::rule()],
-        ]);
+        $validated = $this->validate();
 
         $sameName = $validated['name'] === $entry->name
             ? null
@@ -157,6 +158,29 @@ class Index extends Component
             $user->bets()->onlyTrashed()->whereKey($deletedBetIds)->forceDelete();
             $entry->delete();
         });
+    }
+
+    /**
+     * @return array<string, list<mixed>>
+     */
+    protected function rules(): array
+    {
+        return ['name' => ['required', 'string', 'max:255', ListName::rule()]];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    protected function messages(): array
+    {
+        return ['name.required' => 'Enter the name.'];
+    }
+
+    protected function normalizeField(string $name): void
+    {
+        if ($name === 'name') {
+            $this->name = trim($this->name);
+        }
     }
 
     public function render(): View

@@ -33,7 +33,7 @@
                                 </p>
                             @else
                                 <form
-                                    wire:submit="confirmPreferences"
+                                    wire:submit="confirmPreferences" novalidate
                                     @if ($suggestsTimezone)
                                         x-data
                                         x-init="$wire.suggestTimezone(Intl.DateTimeFormat().resolvedOptions().timeZone ?? '')"

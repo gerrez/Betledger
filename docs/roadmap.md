@@ -182,9 +182,26 @@ PR; split into schema/domain and UI PRs when it is too big for one review.
       the Lists page; bets move to the kept entry.
 - [x] **4.6 Import in BetLedger's own format.** Import the 4.2 export format, reusing the
       4.1 upload/preview/confirm flow.
-- [ ] **4.7 Automatic exchange rates.** Fetch rates for bookmakers in other currencies;
-      a bet still copies the rate when saved.
-- [ ] **4.8 Each-way and system bets.**
+- [ ] **4.7 Automatic exchange rates.** Rates for accounts in another currency than the
+      base currency update daily from the European Central Bank's free reference rates
+      (no key; only rates are requested, no user data is sent).
+      - A scheduled daily command sets each account's `exchange_rate`, going via EUR
+        when the base currency is not EUR.
+      - Per account, an "Update rate automatically" checkbox, on by default; unticked,
+        the hand-typed rate stays. The account shows the date of its last automatic
+        update.
+      - A currency the ECB doesn't list (either side of the pair) keeps its hand-typed
+        rate.
+      - A failed fetch, or a day with no new rate, keeps the last rate; the next run
+        tries again.
+      - Bets still copy the account's current rate when saved, backdated and imported
+        ones too; saved bets never change.
+      - Tests: unit tests for the cross rate and its rounding; feature tests for the
+        command (updates, unticked account, unlisted currency, failed fetch, saved bets
+        unchanged, all with a faked HTTP response) and for the checkbox, including that
+        user B cannot change user A's account.
+- **4.8 Each-way and system bets.** Dropped (owner, December 2026): the owner places
+  neither. See "Each-way and system bets" under "Open questions" in `docs/spec.md`.
 - [x] **4.9 Probability and bet value (first version).** Asked for by the owner. Two
       optional bet fields: `probability` (a percentage) and `bet_value`, calculated as
       total odds × probability (`App\Domain\BetValue`) or entered directly when there is
@@ -422,19 +439,43 @@ test for anything that reads or changes user data.
         so the owner can work through them.
       - Tests: add, change, clear; invalid values; isolation.
 - [ ] **6.10 Import: warn about bets already entered by hand.** Duplicates are detected
-      only by `external_ref`. Open orders are skipped by the import, so a user who logs
-      them by hand gets the same bet again when the settled order is imported later.
+      only by `external_ref`. Open orders are skipped by the import, and the owner
+      sometimes logs them by hand, so the same bet is added again when the settled
+      order is imported later.
       - In the mapping step, mark an order as a **possible duplicate** when the user
-        has a bet without `external_ref` at the same bookmaker with the same stake,
-        placed within a few minutes of the order, and the same event name
-        (case-insensitive). Load the candidate bets once, not per order.
+        has a bet without `external_ref` at the chosen bookmaker with exactly the same
+        stake, placed at most 24 hours before or after the order, and the same event
+        name (case-insensitive). Load the candidate bets once, not per order.
+      - Sportmarket import only, not the BetLedger-format import.
       - Preview: possible duplicates get their own group with a link to the existing
         bet and are **not imported by default**; a checkbox per order (or "import
         anyway") includes them. Never merge or change the existing bet.
-      - Spec: extend "Import from Sportmarket". Tests: match, near misses (other
-        stake, other bookmaker, outside the time window), opt-in import, isolation.
-      - Only worth doing if the owner logs open Sportmarket bets by hand (open
-        question).
+      - Spec: update "Import from Sportmarket" if the build differs from it. Tests:
+        match (including event name in another case and both edges of the 24 hours),
+        near misses (other stake, other bookmaker, other event name, outside the
+        window), a bet with `external_ref` not matching, opt-in import, isolation.
+- [ ] **6.18 Editable settlement date.** Asked for by the owner: correct when a bet was
+      settled. Today it affects the "Recently settled" sort, the bet page's "Settled"
+      row, the CSV export and the API; no bankroll or statistics figure uses it yet, but
+      a bankroll-over-time chart (9.2) may.
+      - Domain: `SettleBet` takes an optional "settled at" for the moment a bet becomes
+        settled (default now, as today) and gets a method that changes the date of an
+        already settled bet. Un-settling still clears it, a bet that stays settled keeps
+        it. Reject a date before `placed_at` or in the future.
+      - UI: a "Settled" `<x-date-input>` + 24-hour time pair (`DateFormat`, the user's
+        time zone) on the edit form, shown only while the bet is settled; the bet
+        detail's "Settled" row links to it.
+      - When settling: the settle controls, a full cash out included, also take an
+        optional settled date and time. Left empty, it is now. It applies when the bet
+        becomes settled.
+      - Partial cash-out dates stay as recorded.
+      - Check first: a Sportmarket-imported bet without start times takes its statistics
+        date from `settled_at` when a CSV export is re-imported, so an edited date would
+        move it after an export and re-import. Say in the PR how that is handled.
+      - Update the bets table row and the 2.9 and 3.4 notes in `docs/spec.md`.
+      - Tests: unit tests for the validation; feature tests for setting the date when
+        settling, changing it afterwards, and the "Recently settled" order following it;
+        isolation.
 
 ### Safety
 
@@ -529,19 +570,6 @@ test for anything that reads or changes user data.
         Odds bands now find each bet's band once. Caching `BetFigures` was left out:
         it needs invalidation on every change to bets, list names, time zone, and is
         the next step if a user with ~10,000 bets finds the page slow.
-- [ ] **6.18 Editable settlement date.** Since 6.1 statistics no longer depend on
-      `settled_at`, it only matters for the bankroll balance by date (4.3) and the
-      "Recently settled" sort. Build when the owner wants the bankroll to match a
-      bookmaker statement to the day.
-      - Domain: `SettleBet` takes an optional "settled at" for the moment a bet
-        becomes settled (default now, as today) and gets a method that changes the date
-        of an already settled bet. Un-settling still clears it, a bet that stays settled
-        keeps it. Reject a date before `placed_at` or in the future.
-      - UI: a "Settled" date + 24-hour time pair (the 3.3 inputs) on the edit form, shown
-        only while the bet is settled; the bet detail's "Settled" row links to it.
-      - Update the 2.9 and 3.4 notes in `docs/spec.md`.
-      - Tests: unit tests for the validation; a feature test for changing the date and
-        the bankroll moving with it; isolation.
 - [x] **6.19 Reset account.** Asked for by the owner: delete all of one's bets and start
       over without deleting the account. Settings → Profile gets a "Reset Account"
       section above "Delete Account"; its dialog warns that the bets (with their
@@ -797,7 +825,7 @@ screenshots at 375, 768 and 1280 px in the PR.
 
 Asked for by the owner in December 2026.
 
-- [ ] **9.1 Breakdown by pick.** In the statistics breakdown you can't see how picks
+- [x] **9.1 Breakdown by pick.** In the statistics breakdown you can't see how picks
       like "Home", "Away" or "Over 2.5" do across all bets.
       - A `Pick` dimension under "More". One row per pick **exactly as written**
         (only leading and trailing spaces ignored): "Home" and "home", or "Over 2,5"
@@ -813,15 +841,23 @@ Asked for by the owner in December 2026.
         the list.
 - [ ] **9.2 Research: more charts and visualisations.** Today there is one cumulative
       profit chart (plain SVG, 2.14) plus tables and bars. A research task: no app code
-      changes.
-      - Look at what bet trackers and trading journals show, and judge which would
-        answer the owner's real questions. Candidates: profit and ROI per month as bars,
-        bankroll balance over time, drawdown over time, rolling ROI or strike rate, CLV
-        over time, implied vs actual strike rate by odds band (calibration), a
-        month × sport heatmap, and the distribution of profit per bet.
+      changes. Scope agreed with the owner (December 2026).
+      - The charts answer three questions: "Am I improving?", "Where do I win or lose?"
+        and "How bad do losing runs get?"
+      - The owner wants: profit and ROI per month as bars, a month × sport heatmap,
+        bankroll balance over time, drawdown over time, rolling ROI or strike rate, and
+        the distribution of profit per bet. The research decides how each should look
+        and behave, and says so if one wouldn't answer its question.
+      - Out of scope: CLV over time and implied vs actual strike rate (calibration).
+      - The charts live on a new, separate page designed for a computer screen first; it
+        must still be usable on a phone.
+      - Look at what bet trackers and trading journals show (the owner has no
+        favourite).
       - Compare staying with plain SVG and Alpine against a small chart library: size,
         how it fits Livewire, dark mode, accessibility (the hidden-table pattern) and
-        touch.
+        touch. A small library is acceptable if it earns its place.
+      - Say which date the bankroll-over-time chart should count a bet on, and whether
+        it needs 6.18 first.
       - Deliverable: `docs/research/charts-2026-12.md` with a recommendation, a rough
         sketch or screenshot per chart, and 3–5 proposed roadmap tasks for the owner to
         confirm. They are not added to this file until the owner confirms them.

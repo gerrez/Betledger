@@ -13,7 +13,9 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware) {
-        //
+        // The bets list's pick filter matches a pick exactly; the middleware would also strip
+        // characters that aren't spaces (a pasted non-breaking space) from it.
+        $middleware->trimStrings(except: ['pick']);
     })
     ->withExceptions(function (Exceptions $exceptions) {
         // The API always answers in JSON (401, 422, …), also without an `Accept` header.

@@ -189,19 +189,20 @@ class DemoDataSeeder extends Seeder
             $leg('Liverpool', 'FC Barcelona', 'Champions League', '1X2', 'Liverpool', '2.40', SelectionResult::Won, $lastMonthDaysAgo),
         ]);
 
-        // Older settled singles, so the bets list has more than one page.
+        // Older settled singles, so the bets list has more than one page. Some are written as
+        // "Home" or "Away" instead of the team, for the breakdown by pick.
         $history = [
-            ['Arsenal', 'Chelsea', 'Premier League', 'Arsenal', '2.25', SelectionResult::Lost],
-            ['Liverpool', 'Real Madrid', 'Champions League', 'Liverpool', '2.60', SelectionResult::Won],
+            ['Arsenal', 'Chelsea', 'Premier League', 'Home', '2.25', SelectionResult::Lost],
+            ['Liverpool', 'Real Madrid', 'Champions League', 'Home', '2.60', SelectionResult::Won],
             ['Carlos Alcaraz', 'Jannik Sinner', 'US Open', 'Jannik Sinner', '1.85', SelectionResult::Won],
-            ['Boston Celtics', 'Los Angeles Lakers', 'NBA', 'Los Angeles Lakers', '2.35', SelectionResult::Lost],
+            ['Boston Celtics', 'Los Angeles Lakers', 'NBA', 'Away', '2.35', SelectionResult::Lost],
             ['FC Barcelona', 'Real Madrid', 'La Liga', 'FC Barcelona', '2.05', SelectionResult::Void],
-            ['Chelsea', 'Arsenal', 'Premier League', 'Chelsea', '3.10', SelectionResult::Lost],
+            ['Chelsea', 'Arsenal', 'Premier League', 'Home', '3.10', SelectionResult::Lost],
             ['Jannik Sinner', 'Carlos Alcaraz', 'Wimbledon', 'Carlos Alcaraz', '1.95', SelectionResult::Won],
             ['Liverpool', 'Chelsea', 'Premier League', 'Liverpool', '1.70', SelectionResult::Won],
             ['Los Angeles Lakers', 'Boston Celtics', 'NBA', 'Boston Celtics', '1.60', SelectionResult::Lost],
             ['Real Madrid', 'FC Barcelona', 'La Liga', 'Real Madrid', '2.15', SelectionResult::Won],
-            ['Arsenal', 'Liverpool', 'Premier League', 'Liverpool', '2.80', SelectionResult::Lost],
+            ['Arsenal', 'Liverpool', 'Premier League', 'Away', '2.80', SelectionResult::Lost],
             ['Barcelona', 'Chelsea', 'Champions League', 'Barcelona', '1.90', SelectionResult::Won],
             ['Carlos Alcaraz', 'Jannik Sinner', 'Wimbledon', 'Carlos Alcaraz', '1.75', SelectionResult::Lost],
             ['Chelsea', 'Liverpool', 'Premier League', 'Chelsea', '2.45', SelectionResult::Won],

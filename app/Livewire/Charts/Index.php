@@ -30,13 +30,20 @@ class Index extends Component
     #[Url]
     public string $range = 'all';
 
+    /**
+     * What the heatmap's cells show: "roi", or anything else for profit.
+     */
+    #[Url(as: 'show')]
+    public string $measure = 'profit';
+
     public function render(StatisticsQuery $query, StatisticsCalculator $calculator, RememberedFilters $remembered): View
     {
         $user = $this->user();
         $this->showTypedDates();
-        $remembered->remember($user, RememberedFilters::CHARTS, $this->filterQuery());
+        $remembered->remember($user, RememberedFilters::CHARTS, $this->pageQuery());
         $bets = $query->bets($user, $this->filter(BetStatus::Settled));
         $hasBets = $bets !== [] || $user->bets()->exists();
+        $months = $calculator->monthly($bets);
 
         return view('livewire.charts.index', [
             ...$this->filterViewData($user, count($bets)),
@@ -44,7 +51,8 @@ class Index extends Component
             'hasBets' => $hasBets,
             'setupStep' => $hasBets ? null : SetupProgress::of($user)->nextStep(),
             'hasMatchingBets' => $bets !== [],
-            'monthly' => MonthlyChart::fromMonths($calculator->monthly($bets), $user->base_currency, $this->monthLink(...)),
+            'monthly' => MonthlyChart::fromMonths($months, $user->base_currency, $this->monthLink(...)),
+            'heatmap' => SportHeatmap::of($calculator->sportsByMonth($bets), $months, $this->measure === 'roi', $this->heatmapLink(...)),
         ]);
     }
 
@@ -55,6 +63,32 @@ class Index extends Component
 
     protected function pageUrl(): string
     {
-        return route('charts', $this->filterQuery(), absolute: false);
+        return route('charts', $this->pageQuery(), absolute: false);
+    }
+
+    /**
+     * The URL parameters of the page's range, filters and switches that aren't the
+     * defaults: what the page remembers (see RememberedFilters).
+     *
+     * @return array<string, string>
+     */
+    private function pageQuery(): array
+    {
+        return [...$this->filterQuery(), ...($this->measure === 'roi' ? ['show' => 'roi'] : [])];
+    }
+
+    /**
+     * The bets of a heatmap cell: a month's, of one sport or (null) of all. No link where
+     * the page filters by another sport, which the bets list can't add a second one to.
+     */
+    private function heatmapLink(string $month, ?int $sportId): ?string
+    {
+        if ($sportId === null) {
+            return $this->monthLink($month);
+        }
+
+        $filtered = $this->filter()->sportId;
+
+        return $filtered === null || $filtered === $sportId ? $this->monthLink($month, ['sport' => (string) $sportId]) : null;
     }
 }

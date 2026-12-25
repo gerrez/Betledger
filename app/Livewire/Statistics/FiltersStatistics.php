@@ -221,8 +221,10 @@ trait FiltersStatistics
     /**
      * The bets list's Settled tab with the page's filters and, as its date range, the days
      * of the month ("2026-11") that are in the page's range.
+     *
+     * @param  array<string, string>  $extra  list parameters to add, such as a sport
      */
-    private function monthLink(string $month): string
+    private function monthLink(string $month, array $extra = []): string
     {
         [$from, $to] = $this->days();
         $first = CarbonImmutable::parse("{$month}-01");
@@ -231,7 +233,7 @@ trait FiltersStatistics
         return route('bets.index', [...BetsIndex::queryFor($this->filter(BetStatus::Settled, [
             $from === null || $first->greaterThan($from) ? $first : $from,
             $to === null || $last->lessThan($to) ? $last : $to,
-        ])), ReturnTo::PARAM => $this->pageUrl()]);
+        ])), ...$extra, ReturnTo::PARAM => $this->pageUrl()]);
     }
 
     /**

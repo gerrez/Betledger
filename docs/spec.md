@@ -480,6 +480,29 @@ column shows its figures, and a visually hidden table has them for screen reader
      has a **← Back to charts** chip.
    - More months than fit scroll sideways, starting at the newest.
 
+**Where do I win or lose?**
+
+2. **Month × sport heatmap** (9.4), full width: a table that needs no JavaScript, with a row
+   per sport (most settled bets first, then by name), the same months as columns and an
+   "All bets" row below. A **Profit | ROI** switch, kept in the URL (`show=roi`) and
+   remembered with the page's filters, picks what the cells show.
+   - Each cell shows its signed figure: profit in whole units of the base currency (rounded
+     half up, away from zero), or ROI in whole percent. A sport's cell is shaded green or
+     red in five steps, deeper the bigger the amount: profit against the biggest amount in
+     the table, ROI up to ±50 %, beyond which it is as deep as it gets. A figure that shows
+     as 0 has no colour, and neither has a month of only free bets in ROI view ("—", as it
+     has no turnover). "All bets" isn't shaded; its figures are green or red text.
+   - A month without bets in a sport is an empty cell.
+   - A cell links to its bets: the bets list's Settled tab with the page's date range,
+     filters and free bets choice, the sport and the month's days inside the range (6.7).
+     An "All bets" cell links to the month's bets. While the page is filtered by a sport,
+     the other sports of its accumulators have rows without links.
+   - An accumulator counts under every sport it includes, so the sports can add up to more
+     than "All bets"; the card says so.
+   - The last 12 months fill the card's width where the figures fit; older ones, and on
+     narrow screens more, are reached by scrolling sideways. It starts at the newest, and
+     the sport names stay in place.
+
 ## Bankroll
 
 The Bankroll page (`/bankroll`) shows, per bookmaker and in total: **number of bets**,
@@ -2222,6 +2245,12 @@ the user still confirms both on the card.
   name under it opens its bets, since on a phone one tap can't do both; the figures show on
   a line above the chart, not in a label at the column, which a finger or the scrolling
   edge would hide.
+- **Month × sport heatmap (assumed in 9.4).** See "Charts". Assumed: whole units in the
+  cells, without the symbol (the card names the currency), as twelve columns don't hold
+  cents; profit shades are relative to the biggest sport cell in the whole table, so they
+  don't change while scrolling; "All bets" is a totals row without shades, as in the
+  research sketch; the switch is remembered like the page's filters; a sport filter leaves
+  the other sports of its accumulators unlinked, as the bets list takes one sport.
 - **Possible duplicates in the Sportmarket import (assumed in 6.10).** See "Bets already
   entered by hand (6.10)" under Import from Sportmarket. Assumed: open and settled bets
   count, a bet in Settings → Deleted bets doesn't (importing the order adds nothing the

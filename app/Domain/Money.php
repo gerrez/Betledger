@@ -115,6 +115,17 @@ final class Money
     }
 
     /**
+     * Format like formatWithoutSymbol(), but in whole units rounded half up (away from
+     * zero), for places too small for decimals: 149250 → "1,493", -49 → "0".
+     */
+    public static function formatWholeUnits(int $minorUnits, bool $signed = false): string
+    {
+        $rounded = intdiv(abs($minorUnits) + 50, 100) * 100 * ($minorUnits <=> 0);
+
+        return substr(self::formatWithoutSymbol($rounded, $signed), 0, -3);
+    }
+
+    /**
      * Format minor units as a plain decimal string: 10050 → "100.50", -5000 → "-50.00".
      */
     public static function fromMinorUnits(int $minorUnits): string

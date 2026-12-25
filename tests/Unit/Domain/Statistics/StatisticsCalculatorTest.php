@@ -15,6 +15,7 @@ use App\Domain\Statistics\OddsBandRow;
 use App\Domain\Statistics\Period;
 use App\Domain\Statistics\ProfitPoint;
 use App\Domain\Statistics\RiskFigures;
+use App\Domain\Statistics\SportMonths;
 use App\Domain\Statistics\StatisticsCalculator;
 use App\Domain\Statistics\Streak;
 use App\Domain\Statistics\Totals;
@@ -570,6 +571,29 @@ class StatisticsCalculatorTest extends TestCase
         $this->assertSame([[1, 0, -1000], [0, 0, 0], [2, 0, 2000]], array_map(fn (MonthTotals $month): array => [$month->totals->settledBets, $month->totals->openBets, $month->totals->profit], $months));
         $this->assertSame(['-1.0000000000', null, '0.5000000000'], array_map(fn (MonthTotals $month): ?string => $month->totals->roi, $months));
         $this->assertSame([], $this->calculator->monthly([$this->open(1000, '2026-05-02')]));
+    }
+
+    public function test_sports_by_month_counts_an_accumulator_under_each_of_its_sports(): void
+    {
+        $football = $this->leg('Football', 'Premier League');
+        $tennis = $this->leg('Tennis', 'Wimbledon');
+
+        $sports = $this->calculator->sportsByMonth([
+            // Football twice in one accumulator counts once.
+            $this->bet('Unibet', 1000, 3000, '4', '4.0000', '2026-01-10', [$football, $football, $tennis]),
+            $this->bet('Unibet', 2000, -2000, '0', '2.0000', '2026-01-20', [$football]),
+            $this->bet('Unibet', 500, 500, '2', '2.0000', '2026-03-05', [$football]),
+            $this->bet('Unibet', 500, null, null, '2.0000', '2026-02-05', [$tennis]),
+        ]);
+
+        // Most settled bets first.
+        $this->assertSame(['Football', 'Tennis'], array_map(fn (SportMonths $row): ?string => $row->sport->label, $sports));
+        // February has no settled bet, so neither sport has it.
+        $this->assertSame(['2026-01', '2026-03'], array_keys($sports[0]->months));
+        $this->assertSame(['2026-01'], array_keys($sports[1]->months));
+        $this->assertSame([2, 1000], [$sports[0]->months['2026-01']->settledBets, $sports[0]->months['2026-01']->profit]);
+        $this->assertSame([1, 3000], [$sports[1]->months['2026-01']->settledBets, $sports[1]->months['2026-01']->profit]);
+        $this->assertSame([], $this->calculator->sportsByMonth([$this->bet('Unibet', 500, null, null, '2.0000', '2026-02-05', [$tennis])]));
     }
 
     /**

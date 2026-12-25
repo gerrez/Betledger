@@ -34,31 +34,19 @@
             {{-- A reversed row starts scrolled to its right end. --}}
             <div class="flex min-w-0 grow flex-row-reverse overflow-x-auto">
                 <x-chart.plot :count="count($monthly->months)" columns class="w-full shrink-0" style="min-width: {{ count($monthly->months) * 2.75 }}rem">
-                    <div aria-hidden="true" class="absolute inset-0 flex">
-                        @foreach ($monthly->months as $month)
-                            <span wire:key="column-{{ $month['key'] }}" x-bind:class="active === {{ $loop->iteration }} && 'bg-ink/5'" class="flex-1 rounded-lg"></span>
-                        @endforeach
-                    </div>
-
                     @foreach ([
                         ['name' => 'Profit', 'bar' => 'profitBar', 'ticks' => $monthly->profitTicks, 'height' => $monthly::PROFIT_HEIGHT, 'class' => 'mt-7'],
                         ['name' => 'ROI', 'bar' => 'roiBar', 'ticks' => $monthly->roiTicks, 'height' => $monthly::ROI_HEIGHT, 'class' => 'mt-12'],
                     ] as $plot)
-                        <div wire:key="plot-{{ $plot['bar'] }}" style="height: {{ $plot['height'] }}px" class="relative {{ $plot['class'] }}">
-                            <svg width="100%" height="{{ $plot['height'] }}" viewBox="0 0 1000 {{ $plot['height'] }}" preserveAspectRatio="none" role="img" aria-label="{{ $plot['name'] }} {{ $monthly->description }}" class="absolute inset-0 overflow-visible">
-                                <x-chart.gridlines :ticks="$plot['ticks']" />
-                            </svg>
-
-                            <div aria-hidden="true" class="absolute inset-0 flex">
-                                @foreach ($monthly->months as $month)
-                                    <span wire:key="bar-{{ $month['key'] }}" class="relative flex-1">
-                                        @if ($month[$plot['bar']] !== null)
-                                            <x-chart.bar :bar="$month[$plot['bar']]" :label="$month[$plot['bar']]['isClipped'] ? $month['clippedRoi'] : null" :faded="$month['isFaded']" />
-                                        @endif
-                                    </span>
-                                @endforeach
-                            </div>
-                        </div>
+                        <x-chart.bars wire:key="plot-{{ $plot['bar'] }}" :ticks="$plot['ticks']" :height="$plot['height']" :label="$plot['name'].' '.$monthly->description" class="{{ $plot['class'] }}">
+                            @foreach ($monthly->months as $month)
+                                <span wire:key="bar-{{ $month['key'] }}" class="relative flex-1">
+                                    @if ($month[$plot['bar']] !== null)
+                                        <x-chart.bar :bar="$month[$plot['bar']]" :label="$month[$plot['bar']]['isClipped'] ? $month['clippedRoi'] : null" :faded="$month['isFaded']" />
+                                    @endif
+                                </span>
+                            @endforeach
+                        </x-chart.bars>
                     @endforeach
 
                     <ol class="relative mt-6 flex">

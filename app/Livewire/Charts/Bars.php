@@ -10,7 +10,7 @@ namespace App\Livewire\Charts;
 final readonly class Bars
 {
     /**
-     * @param  list<array{top: string, height: string, tone: 'profit'|'loss'|'even', isClipped: bool}|null>  $bars  one per value, positions as CSS percentages of the chart's height; null without a value
+     * @param  list<array{top: string, height: string, tone: 'profit'|'loss'|'even'|'count'|'marked', isClipped: bool}|null>  $bars  one per value, positions as CSS percentages of the chart's height; null without a value
      */
     private function __construct(
         public ValueAxis $axis,
@@ -36,5 +36,23 @@ final readonly class Bars
             },
             'isClipped' => $drawnValue !== $value,
         ], $values, $drawn));
+    }
+
+    /**
+     * Bars for how often something happened, none for a count of 0. They are neither profit
+     * nor loss; the last one can be marked. The axis's moneyTicks() labels the counts.
+     *
+     * @param  list<int>  $counts
+     */
+    public static function counts(array $counts, bool $marksLast = false): self
+    {
+        $bars = self::of(array_map(fn (int $count): ?int => $count === 0 ? null : $count * ValueAxis::UNIT, $counts));
+        $last = count($counts) - 1;
+
+        return new self($bars->axis, array_map(
+            fn (?array $bar, int $index): ?array => $bar === null ? null : [...$bar, 'tone' => $marksLast && $index === $last ? 'marked' : 'count'],
+            $bars->bars,
+            array_keys($bars->bars),
+        ));
     }
 }

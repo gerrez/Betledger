@@ -22,27 +22,15 @@
                 {{-- The padding holds the overhang of the last column's "Longest". --}}
                 <div class="min-w-0 grow overflow-x-auto px-2">
                     <x-chart.plot :count="count($losingRuns->runs)" columns class="pt-2" style="min-width: {{ count($losingRuns->runs) * 2 }}rem">
-                        <div aria-hidden="true" class="absolute inset-0 flex">
+                        <x-chart.bars :ticks="$losingRuns->ticks" :height="$losingRuns::HEIGHT" :label="'How often you lost 1 or more bets in a row; longest: '.$losingRuns->longest">
                             @foreach ($losingRuns->runs as $run)
-                                <span wire:key="column-{{ $run['length'] }}" x-bind:class="active === {{ $loop->iteration }} && 'bg-ink/5'" class="flex-1 rounded-lg"></span>
+                                <span wire:key="bar-{{ $run['length'] }}" class="relative flex-1">
+                                    @if ($run['bar'] !== null)
+                                        <x-chart.bar :bar="$run['bar']" />
+                                    @endif
+                                </span>
                             @endforeach
-                        </div>
-
-                        <div style="height: {{ $losingRuns::HEIGHT }}px" class="relative">
-                            <svg width="100%" height="{{ $losingRuns::HEIGHT }}" viewBox="0 0 1000 {{ $losingRuns::HEIGHT }}" preserveAspectRatio="none" role="img" aria-label="How often you lost 1 or more bets in a row; longest: {{ $losingRuns->longest }}" class="absolute inset-0 overflow-visible">
-                                <x-chart.gridlines :ticks="$losingRuns->ticks" />
-                            </svg>
-
-                            <div aria-hidden="true" class="absolute inset-0 flex">
-                                @foreach ($losingRuns->runs as $run)
-                                    <span wire:key="bar-{{ $run['length'] }}" class="relative flex-1">
-                                        @if ($run['bar'] !== null)
-                                            <x-chart.bar :bar="$run['bar']" />
-                                        @endif
-                                    </span>
-                                @endforeach
-                            </div>
-                        </div>
+                        </x-chart.bars>
 
                         <ol aria-hidden="true" class="relative mt-2 flex h-9 text-xs leading-4">
                             @foreach ($losingRuns->runs as $run)

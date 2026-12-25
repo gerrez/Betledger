@@ -15,7 +15,7 @@ final readonly class LosingRunsChart
     /**
      * @param  string  $longest  the longest run in words: "7 losses in a row, once"
      * @param  list<array{value: string, y: string, isZero: bool}>  $ticks
-     * @param  list<array{length: int, name: string, times: string, isLongest: bool, bar: array{top: string, height: string, tone: 'count'|'marked', isClipped: bool}|null}>  $runs  one per length, left to right; a length that never happened has no bar
+     * @param  list<array{length: int, name: string, times: string, isLongest: bool, bar: array{top: string, height: string, tone: 'profit'|'loss'|'even'|'count'|'marked', isClipped: bool}|null}>  $runs  one per length, left to right; a length that never happened has no bar
      */
     private function __construct(
         public string $longest,
@@ -26,7 +26,7 @@ final readonly class LosingRunsChart
     /**
      * The chart for the counts by length, or null without losses.
      *
-     * @param  array<int, int>  $counts  see StatisticsCalculator::losingRuns()
+     * @param  array<int, int>  $counts  every length from 1 to the longest, see StatisticsCalculator::losingRuns()
      */
     public static function fromCounts(array $counts): ?self
     {
@@ -34,14 +34,10 @@ final readonly class LosingRunsChart
             return null;
         }
 
-        $longest = max(array_keys($counts));
-        $bars = Bars::of(array_map(fn (int $count): int => $count * ValueAxis::UNIT, array_values($counts)));
+        $bars = Bars::counts(array_values($counts), marksLast: true);
         $runs = [];
 
-        foreach (array_keys($counts) as $index => $length) {
-            $count = $counts[$length];
-            $bar = $bars->bars[$index];
-
+        foreach ($counts as $length => $count) {
             $runs[] = [
                 'length' => $length,
                 'name' => $length.' '.Str::plural('loss', $length).($length === 1 ? '' : ' in a row'),
@@ -50,8 +46,8 @@ final readonly class LosingRunsChart
                     1 => 'once',
                     default => number_format($count).' times',
                 },
-                'isLongest' => $length === $longest,
-                'bar' => $bar === null || $count === 0 ? null : [...$bar, 'tone' => $length === $longest ? 'marked' : 'count'],
+                'isLongest' => $length === count($counts),
+                'bar' => $bars->bars[$length - 1],
             ];
         }
 

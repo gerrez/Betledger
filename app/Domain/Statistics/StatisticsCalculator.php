@@ -278,9 +278,12 @@ final class StatisticsCalculator
 
         /** @var array<string, non-empty-list<int>> $amounts the amount after each bet, by the start of its period */
         $amounts = [];
+        $startOf = [];
 
         foreach ($falls as $fall) {
-            $amounts[$period->start(CarbonImmutable::parse($fall->lowAt->toDateString()))->toDateString()][] = $fall->amount;
+            $day = $fall->lowAt->toDateString();
+            $startOf[$day] ??= $period->start(CarbonImmutable::parse($day))->toDateString();
+            $amounts[$startOf[$day]][] = $fall->amount;
         }
 
         $points = [];

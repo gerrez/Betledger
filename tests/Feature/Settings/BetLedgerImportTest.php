@@ -99,12 +99,14 @@ class BetLedgerImportTest extends TestCase
     {
         $owner = User::factory()->create(['base_currency' => Currency::Eur]);
         $bookmaker = Bookmaker::factory()->for($owner)->create(['name' => 'Bet365']);
-        $bet = Bet::factory()->forBookmaker($bookmaker)->single()->cashedOut(4000)->create([
+        $bet = Bet::factory()->forBookmaker($bookmaker)->single()->create([
             'placed_at' => Carbon::parse('2026-11-21 09:00:00', 'UTC'),
             'stake' => 10000,
         ]);
         $bet->selections()->update(['event_starts_at' => '2026-12-24 15:00:00']);
-        $bet->forceFill(['settled_at' => Carbon::parse('2026-11-22 10:00:00', 'UTC')])->syncEventAt()->save();
+        $this->travelTo('2026-11-22 10:00:00');
+        app(SettleBet::class)->cashOut($bet, 4000);
+        $this->travelTo('2026-11-23 10:00:00');
         $export = $this->export($owner);
         $other = User::factory()->create(['base_currency' => Currency::Eur]);
         Bookmaker::factory()->for($other)->create(['name' => 'Bet365']);

@@ -193,7 +193,7 @@ final class SettleBet
      */
     public function recalculate(Bet $bet): Bet
     {
-        // A cash out settles the bet whatever its results, so they aren't loaded for it.
+        // A cash out settles the bet whatever its results.
         $legs = $bet->isCashedOut() ? [] : $bet->load('selections')->selections
             ->map(fn (Selection $selection): Leg => new Leg($selection->odds, $selection->result))
             ->all();

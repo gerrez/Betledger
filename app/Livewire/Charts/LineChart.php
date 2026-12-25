@@ -117,7 +117,7 @@ final readonly class LineChart
 
     /**
      * Up to DATE_LABELS dates spread evenly from the first to the last, each placed under
-     * its point.
+     * its point, leaving out one that repeats the date before it.
      *
      * @param  list<string>  $dates
      * @return list<array{label: string, left: string, isLast: bool, isMinor: bool}>
@@ -131,7 +131,7 @@ final readonly class LineChart
         for ($label = 0; $label <= $gaps; $label++) {
             $number = 1 + intdiv(2 * $label * ($count - 1) + $gaps, 2 * $gaps);
 
-            if (isset($labels[$number])) {
+            if (isset($labels[$number]) || ($labels !== [] && end($labels)['label'] === $dates[$number - 1])) {
                 continue;
             }
 

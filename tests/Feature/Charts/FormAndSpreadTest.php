@@ -116,6 +116,9 @@ class FormAndSpreadTest extends TestCase
         $points = array_map(fn (int $number): array => ['label' => "Bet {$number}", 'date' => "{$number}", 'value' => $number, 'text' => "{$number}"], range(1, 600));
         $chart = LineChart::through($points, 'Caption', 'Description', ['Bet', 'Value']);
 
+        $this->assertSame(['1', '151', '301', '450', '600'], array_column($chart->dates, 'label'));
+        $sameDay = LineChart::through(array_fill(0, 5, ['label' => 'Bet', 'date' => '5 Oct', 'value' => 1, 'text' => '1']), 'Caption', 'Description', ['Bet', 'Value']);
+        $this->assertSame(['5 Oct'], array_column($sameDay->dates, 'label'));
         $this->assertSame(600, substr_count($chart->line, ' L'));
         $this->assertCount(LineChart::MAX_LABELLED, $chart->points);
         $this->assertSame(['Bet 2', 'Bet 4', 'Bet 7'], array_slice(array_column($chart->points, 'label'), 0, 3));

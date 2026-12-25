@@ -3,10 +3,10 @@
 namespace App\Livewire\Concerns;
 
 use App\Domain\Bets\SettlementDate;
-use App\Domain\TimeOfDay;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 use Closure;
+use Illuminate\Validation\ValidationException;
 
 /**
  * The "Settled" date and time fields (6.18), typed in the user's time zone: optional when
@@ -15,6 +15,9 @@ use Closure;
 trait TypesSettledAt
 {
     use TypesDateAndTime;
+
+    /** The two fields, which are judged together. */
+    protected const SETTLED_AT_FIELDS = ['settled_date', 'settled_time'];
 
     public string $settled_date = '';
 
@@ -33,11 +36,9 @@ trait TypesSettledAt
      */
     protected function settledAtRules(bool $required = false): array
     {
-        $presence = $required ? 'required' : 'nullable';
-
         return [
-            'settled_date' => [$presence, 'required_with:settled_time', $this->dateRule(), $this->settlementDateRule()],
-            'settled_time' => [$presence, 'required_with:settled_date', 'string', $this->timeRule()],
+            'settled_date' => [...($required ? ['required'] : ['nullable', 'required_with:settled_time']), $this->dateRule(), $this->settlementDateRule()],
+            'settled_time' => [...($required ? ['required'] : ['nullable', 'required_with:settled_date']), 'string', $this->timeRule()],
         ];
     }
 
@@ -64,10 +65,23 @@ trait TypesSettledAt
      */
     protected function typedSettledAt(): ?CarbonImmutable
     {
-        $date = $this->dateFormat()->parse($this->settled_date);
-        $time = TimeOfDay::fromInput($this->settled_time);
+        return $this->typedInstant($this->settled_date, $this->settled_time);
+    }
 
-        return $date === null || $time === null ? null : $this->user()->localTime()->toUtc($date, $time);
+    /**
+     * Tidy and validate the fields when settling, together with the action's own rules so
+     * their errors show at once, and return the instant typed, or null for now.
+     *
+     * @param  array<string, mixed>  $rules
+     *
+     * @throws ValidationException
+     */
+    protected function validatedSettledAt(array $rules = []): ?CarbonImmutable
+    {
+        $this->normalizeSettledAt();
+        $this->validate([...$rules, ...$this->settledAtRules()]);
+
+        return $this->typedSettledAt();
     }
 
     protected function settledAtProblem(CarbonImmutable $settledAt): ?string
@@ -79,8 +93,8 @@ trait TypesSettledAt
 
     protected function resetSettledAt(): void
     {
-        $this->reset('settled_date', 'settled_time');
-        $this->resetValidation(['settled_date', 'settled_time']);
+        $this->reset(self::SETTLED_AT_FIELDS);
+        $this->resetValidation(self::SETTLED_AT_FIELDS);
     }
 
     private function settlementDateRule(): Closure

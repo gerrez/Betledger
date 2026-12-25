@@ -223,7 +223,12 @@ final class SettleBet
         $settlement = $this->calculator->settle($bet->stake, $bet->is_free_bet, array_values($legs), $bet->cash_out_amount, $cashedOut);
 
         $bet->status = $settlement === null ? BetStatus::Open : BetStatus::Settled;
-        $bet->settled_at = $settlement === null ? null : ($bet->settled_at ?? ($settledAt === null ? now() : $this->allowedSettledAt($bet, $settledAt)));
+        $bet->settled_at = match (true) {
+            $settlement === null => null,
+            $bet->settled_at !== null => $bet->settled_at,
+            $settledAt !== null => $this->allowedSettledAt($bet, $settledAt),
+            default => now(),
+        };
         $bet->payout = $settlement?->payout;
         $bet->profit = $settlement?->profit;
         $bet->payout_is_manual = false;

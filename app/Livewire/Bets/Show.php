@@ -122,13 +122,7 @@ class Show extends Component
 
         $selection = $this->selection($selectionId);
         // The date applies when the bet becomes settled, so a settled bet doesn't read it.
-        $settledAt = null;
-
-        if (! $this->bet->isSettled()) {
-            $this->normalizeSettledAt();
-            $this->validate(Arr::only($this->rules(), ['settled_date', 'settled_time']));
-            $settledAt = $this->typedSettledAt();
-        }
+        $settledAt = $this->bet->isSettled() ? null : $this->validatedSettledAt();
 
         $settleBet->setResult($selection, $outcome, $settledAt);
 
@@ -264,16 +258,14 @@ class Show extends Component
 
         $this->normalizeField('cashOutAmount');
 
-        // A cashed-out bet keeps its date: only cashing out an open one takes it.
-        $settledAt = null;
+        $amountRules = Arr::only($this->rules(), 'cashOutAmount');
 
+        // A cashed-out bet keeps its date: only cashing out an open one takes it.
         if ($this->bet->isSettled()) {
-            $this->resetSettledAt();
-            $this->validate(Arr::only($this->rules(), 'cashOutAmount'));
+            $this->validate($amountRules);
+            $settledAt = null;
         } else {
-            $this->normalizeSettledAt();
-            $this->validate(Arr::only($this->rules(), ['cashOutAmount', 'settled_date', 'settled_time']));
-            $settledAt = $this->typedSettledAt();
+            $settledAt = $this->validatedSettledAt($amountRules);
         }
 
         $this->editingCashOut = false;
@@ -283,7 +275,6 @@ class Show extends Component
         }
 
         $settleBet->cashOut($this->bet, Money::toMinorUnits($this->cashOutAmount), $settledAt);
-        $this->resetSettledAt();
     }
 
     /**
@@ -471,7 +462,7 @@ class Show extends Component
      */
     protected function fieldsToRecheck(string $name): array
     {
-        return in_array($name, ['settled_date', 'settled_time'], true) ? ['settled_date', 'settled_time'] : [$name];
+        return in_array($name, self::SETTLED_AT_FIELDS, true) ? self::SETTLED_AT_FIELDS : [$name];
     }
 
     protected function placedAtForSettlement(): CarbonInterface

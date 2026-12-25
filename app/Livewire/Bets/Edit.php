@@ -4,7 +4,6 @@ namespace App\Livewire\Bets;
 
 use App\Domain\Bets\RecordBet;
 use App\Domain\Bets\SettlementDate;
-use App\Domain\TimeOfDay;
 use App\Livewire\Concerns\TypesSettledAt;
 use App\Models\Bet;
 use Carbon\CarbonImmutable;
@@ -38,14 +37,8 @@ class Edit extends BetForm
         $this->bet = $bet;
         $this->fillFromBet($bet);
 
-        $placedAt = $this->user()->localTime()->toLocal($bet->placed_at);
-
-        $this->placed_date = $this->dateFormat()->format($placedAt);
-        $this->placed_time = $placedAt->format(self::TIME);
-
-        if ($bet->isSettled()) {
-            [$this->settled_date, $this->settled_time] = $this->savedSettledAt();
-        }
+        [$this->placed_date, $this->placed_time] = $this->typedParts($bet->placed_at);
+        [$this->settled_date, $this->settled_time] = $this->savedSettledAt();
     }
 
     /**
@@ -145,9 +138,7 @@ class Edit extends BetForm
 
     protected function placedAtForSettlement(): ?CarbonInterface
     {
-        $isTyped = $this->dateFormat()->parse($this->placed_date) !== null && TimeOfDay::fromInput($this->placed_time) !== null;
-
-        return $isTyped ? $this->placedAt() : null;
+        return $this->typedInstant($this->placed_date, $this->placed_time) === null ? null : $this->placedAt();
     }
 
     /**
@@ -181,12 +172,6 @@ class Edit extends BetForm
      */
     private function savedSettledAt(): array
     {
-        if ($this->bet->settled_at === null) {
-            return ['', ''];
-        }
-
-        $settledAt = $this->user()->localTime()->toLocal($this->bet->settled_at);
-
-        return [$this->dateFormat()->format($settledAt), $settledAt->format(self::TIME)];
+        return $this->bet->settled_at === null ? ['', ''] : $this->typedParts($this->bet->settled_at);
     }
 }

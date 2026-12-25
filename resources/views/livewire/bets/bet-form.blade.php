@@ -87,19 +87,7 @@
                     />
 
                     @if ($bet->isSettled())
-                        <x-date-input wire:model.blur="settled_date" label="Settled" :format="$dateFormat" required />
-
-                        <flux:input
-                            wire:model.blur="settled_time"
-                            label="Time"
-                            aria-label="Time settled (24-hour)"
-                            inputmode="numeric"
-                            autocomplete="off"
-                            maxlength="5"
-                            placeholder="HH:MM"
-                            data-time-input
-                            required
-                        />
+                        <x-settled-at-fields :format="$dateFormat" :required="true" class="col-span-2" />
                     @endif
                 @endif
             </section>

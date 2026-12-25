@@ -5,6 +5,8 @@ namespace App\Livewire\Concerns;
 use App\Domain\DateFormat;
 use App\Domain\TimeOfDay;
 use App\Models\User;
+use Carbon\CarbonImmutable;
+use Carbon\CarbonInterface;
 use Closure;
 
 /**
@@ -24,6 +26,30 @@ trait TypesDateAndTime
     protected function dateFormat(): DateFormat
     {
         return $this->user()->date_format;
+    }
+
+    /**
+     * The UTC instant of a typed date and time in the user's zone, or null until both are
+     * valid.
+     */
+    protected function typedInstant(string $date, string $time): ?CarbonImmutable
+    {
+        $date = $this->dateFormat()->parse($date);
+        $time = TimeOfDay::fromInput($time);
+
+        return $date === null || $time === null ? null : $this->user()->localTime()->toUtc($date, $time);
+    }
+
+    /**
+     * A saved instant as the date and time fields show it, in the user's zone.
+     *
+     * @return array{string, string}
+     */
+    protected function typedParts(CarbonInterface $instant): array
+    {
+        $local = $this->user()->localTime()->toLocal($instant);
+
+        return [$this->dateFormat()->format($local), $local->format(self::TIME)];
     }
 
     /**

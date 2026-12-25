@@ -293,13 +293,7 @@ class Index extends Component
             return;
         }
 
-        $settledAt = null;
-
-        if ($selection->bet_id === $this->datingBet) {
-            $this->normalizeSettledAt();
-            $this->validate($this->rules(), $this->messages());
-            $settledAt = $this->typedSettledAt();
-        }
+        $settledAt = $selection->bet_id === $this->datingBet ? $this->validatedSettledAt() : null;
 
         if ($this->pinned === []) {
             $this->pinned = array_values($this->bets()->getCollection()->map(fn (Bet $bet): int => $bet->id)->all());
@@ -507,7 +501,7 @@ class Index extends Component
      */
     protected function fieldsToRecheck(string $name): array
     {
-        return in_array($name, ['settled_date', 'settled_time'], true) ? ['settled_date', 'settled_time'] : [];
+        return in_array($name, self::SETTLED_AT_FIELDS, true) ? self::SETTLED_AT_FIELDS : [];
     }
 
     protected function placedAtForSettlement(): ?CarbonInterface

@@ -10,7 +10,7 @@ namespace App\Livewire\Charts;
 final readonly class Bars
 {
     /**
-     * @param  list<array{top: string, height: string, tone: 'profit'|'loss'|'even'|'count'|'marked', isClipped: bool}|null>  $bars  one per value, positions as CSS percentages of the chart's height; null without a value
+     * @param  list<array{top: string, height: string, tone: 'profit'|'loss'|'even'|'count'|'marked', isDown: bool, isClipped: bool}|null>  $bars  one per value, positions as CSS percentages of the chart's height; null without a value
      */
     private function __construct(
         public ValueAxis $axis,
@@ -34,25 +34,27 @@ final readonly class Bars
                 -1 => 'loss',
                 0 => 'even',
             },
+            'isDown' => $drawnValue < 0,
             'isClipped' => $drawnValue !== $value,
         ], $values, $drawn));
     }
 
     /**
-     * Bars for how often something happened, none for a count of 0. They are neither profit
-     * nor loss; the last one can be marked. The axis's moneyTicks() labels the counts.
+     * Bars for how often something happened, none for a count of 0. The tone is what each
+     * count is of: wins, losses or neither ("count"), or the one to point out ("marked").
+     * The axis's moneyTicks() labels the counts.
      *
      * @param  list<int>  $counts
+     * @param  list<'profit'|'loss'|'count'|'marked'>  $tones  one per count
      */
-    public static function counts(array $counts, bool $marksLast = false): self
+    public static function counts(array $counts, array $tones): self
     {
         $bars = self::of(array_map(fn (int $count): ?int => $count === 0 ? null : $count * ValueAxis::UNIT, $counts));
-        $last = count($counts) - 1;
 
         return new self($bars->axis, array_map(
-            fn (?array $bar, int $index): ?array => $bar === null ? null : [...$bar, 'tone' => $marksLast && $index === $last ? 'marked' : 'count'],
+            fn (?array $bar, string $tone): ?array => $bar === null ? null : [...$bar, 'tone' => $tone],
             $bars->bars,
-            array_keys($bars->bars),
+            $tones,
         ));
     }
 }

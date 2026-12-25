@@ -4,7 +4,6 @@ namespace App\Livewire\Charts;
 
 use App\Domain\Amount;
 use App\Domain\Currency;
-use App\Domain\Decimal;
 use App\Domain\Percent;
 use App\Domain\Statistics\MonthTotals;
 use App\Domain\Statistics\Totals;
@@ -31,7 +30,7 @@ final readonly class MonthlyChart
     /**
      * @param  list<array{value: string, y: string, isZero: bool}>  $profitTicks
      * @param  list<array{value: string, y: string, isZero: bool}>  $roiTicks
-     * @param  list<array{key: string, label: string, year: string|null, name: string, bets: int, betCount: string, isFaded: bool, href: string|null, profit: Amount, roi: string, roiTone: 'profit'|'loss'|'even', profitBar: array{top: string, height: string, tone: 'profit'|'loss'|'even', isClipped: bool}|null, roiBar: array{top: string, height: string, tone: 'profit'|'loss'|'even', isClipped: bool}|null, clippedRoi: string|null}>  $months  left to right; a month without bets has no bars and no link, and `year` is set where the axis names it
+     * @param  list<array{key: string, label: string, year: string|null, name: string, bets: int, betCount: string, isFaded: bool, href: string|null, profit: Amount, roi: string, roiTone: 'profit'|'loss'|'even', profitBar: array{top: string, height: string, tone: 'profit'|'loss'|'even', isDown: bool, isClipped: bool}|null, roiBar: array{top: string, height: string, tone: 'profit'|'loss'|'even', isDown: bool, isClipped: bool}|null, clippedRoi: string|null}>  $months  left to right; a month without bets has no bars and no link, and `year` is set where the axis names it
      */
     private function __construct(
         public string $description,
@@ -127,6 +126,6 @@ final readonly class MonthlyChart
      */
     public static function roi(Totals $totals): ?int
     {
-        return $totals->roi === null ? null : Decimal::toInteger(Decimal::multiply($totals->roi, '10000'));
+        return $totals->roi === null ? null : ValueAxis::percentage($totals->roi);
     }
 }

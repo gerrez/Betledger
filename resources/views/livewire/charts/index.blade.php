@@ -27,6 +27,7 @@
         @else
             <x-chart.section title="Am I improving?">
                 @include('livewire.charts.monthly')
+                @include('livewire.charts.rolling')
             </x-chart.section>
 
             <x-chart.section title="Where do I win or lose?">
@@ -36,6 +37,7 @@
             <x-chart.section title="How bad do losing runs get?">
                 @include('livewire.charts.drawdown')
                 @include('livewire.charts.losing-runs')
+                @include('livewire.charts.profit-distribution')
             </x-chart.section>
         @endif
 

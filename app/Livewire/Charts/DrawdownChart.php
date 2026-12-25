@@ -42,11 +42,9 @@ final readonly class DrawdownChart
         return new self(
             line: $series->deepest === null ? null : LineChart::through(
                 [
-                    ...array_map(fn (DrawdownPoint $point): array => LineChart::periodPoint($series->period, $point->start, -$point->amount), $series->points),
-                    ['label' => 'After the last bet, '.$series->last->lowAt->format('j M Y'), 'date' => 'Last bet', 'value' => -$series->last->amount],
+                    ...array_map(fn (DrawdownPoint $point): array => LineChart::periodPoint($series->period, $point->start, -$point->amount, $currency), $series->points),
+                    ['label' => 'After the last bet, '.$series->last->lowAt->format('j M Y'), 'date' => 'Last bet', 'value' => -$series->last->amount, 'text' => $last->text],
                 ],
-                $currency,
-                signed: true,
                 caption: "Lowest point of each {$period}",
                 description: "Profit below its best so far, by {$period} of the event: at most {$deepest->text}, after the last bet {$last->text}",
                 headings: [Str::ucfirst($period), 'Below the best so far'],

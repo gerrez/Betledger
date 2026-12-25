@@ -10,11 +10,13 @@ use App\Domain\Statistics\Period;
 use Carbon\CarbonImmutable;
 
 /**
- * A line of amounts as <x-chart.line> draws it: an SVG line from 0 at the left edge through
- * a value per point, the last at the right edge, on a value axis with round steps that
- * always includes 0, and dates under a few of the points. Each point also has its label,
- * value and position, for the label shown on hover or tap and the table for screen readers.
- * Coordinates are in a WIDTH × HEIGHT view box the SVG stretches to fit.
+ * A line of amounts or percentages as <x-chart.line> draws it: an SVG line from a starting
+ * value on the left edge through a value per point, the last at the right edge, on a value
+ * axis with round steps that always includes 0, and dates under a few of the points. A point
+ * also has its label, value and position, for the label shown on hover or tap and the table
+ * for screen readers. The line goes through every point, but of more than MAX_LABELLED only
+ * that many, evenly spread, have those. Coordinates are in a WIDTH × HEIGHT view box the SVG
+ * stretches to fit.
  */
 final readonly class LineChart
 {
@@ -25,13 +27,16 @@ final readonly class LineChart
     /** The most points labelled under the chart (the 2nd and 4th are hidden where it is narrow). */
     public const DATE_LABELS = 5;
 
+    /** The most points with a label and a table row: more would be too close to point at. */
+    public const MAX_LABELLED = 250;
+
     /**
      * @param  string  $line  the SVG path of the line
      * @param  string  $area  the SVG path of the area between the line and 0
      * @param  list<array{value: string, y: string, isZero: bool}>  $ticks  the value axis, top to bottom
      * @param  list<array{label: string, left: string, isLast: bool, isMinor: bool}>  $dates  the date axis, left to right
      * @param  array{string, string}  $headings  of the table: what a point is and what its value is
-     * @param  list<array{label: string, value: string, left: string, top: string, isRightHalf: bool, isNearTop: bool}>  $points  left to right, positions as a share of the chart's width and height
+     * @param  list<array{label: string, value: string, left: string, top: string, isRightHalf: bool, isNearTop: bool}>  $points  those with a label, left to right, positions as a share of the chart's width and height
      */
     private function __construct(
         public string $caption,
@@ -45,19 +50,23 @@ final readonly class LineChart
     ) {}
 
     /**
-     * @param  non-empty-list<array{label: string, date: string, value: int}>  $points  label in full, date as under the chart, value in minor units
+     * @param  non-empty-list<array{label: string, date: string, value: int, text: string}>  $points  label in full, date as under the chart, value in the axis's units (see ValueAxis) and as text
      * @param  array{string, string}  $headings
+     * @param  int|null  $start  the value before the first point; null when there was none, so the line starts at the first point
+     * @param  bool  $isPercentage  whether the values are percentages instead of money
      */
-    public static function through(array $points, Currency $currency, bool $signed, string $caption, string $description, array $headings): self
+    public static function through(array $points, string $caption, string $description, array $headings, ?int $start = 0, bool $isPercentage = false): self
     {
-        $values = [0, ...array_column($points, 'value')];
-        $axis = ValueAxis::covering($values);
+        $values = array_column($points, 'value');
+        $axis = ValueAxis::covering([$start ?? 0, ...$values]);
         $count = count($points);
 
-        $coordinates = [];
+        // A line needs two ends: a single point without a start is one to itself, a dot.
+        $first = $start === null ? ValueAxis::coordinate(1, $count, self::WIDTH) : '0';
+        $coordinates = [$first.' '.$axis->y($start ?? $values[0], self::HEIGHT)];
 
         foreach ($values as $index => $value) {
-            $coordinates[] = ValueAxis::coordinate($index, $count, self::WIDTH).' '.$axis->y($value, self::HEIGHT);
+            $coordinates[] = ValueAxis::coordinate($index + 1, $count, self::WIDTH).' '.$axis->y($value, self::HEIGHT);
         }
 
         $line = 'M'.implode(' L', $coordinates);
@@ -67,21 +76,22 @@ final readonly class LineChart
             caption: $caption,
             description: $description,
             line: $line,
-            area: $line.' L'.self::WIDTH." {$zero} L0 {$zero} Z",
-            ticks: $axis->moneyTicks(self::HEIGHT),
+            area: $line.' L'.self::WIDTH." {$zero} L{$first} {$zero} Z",
+            ticks: $isPercentage ? $axis->percentTicks(self::HEIGHT) : $axis->moneyTicks(self::HEIGHT),
             dates: self::dates(array_column($points, 'date')),
             headings: $headings,
-            points: self::placed($points, $currency, $signed, $axis),
+            points: self::placed($points, $axis),
         );
     }
 
     /**
      * A period's point for through(): its date in full ("19 Oct 2026", "Week of 19 Oct
-     * 2026", "October 2026") and as under the chart ("19 Oct", "Oct 2026").
+     * 2026", "October 2026") and as under the chart ("19 Oct", "Oct 2026"), and its signed
+     * amount.
      *
-     * @return array{label: string, date: string, value: int}
+     * @return array{label: string, date: string, value: int, text: string}
      */
-    public static function periodPoint(Period $period, CarbonImmutable $start, int $value): array
+    public static function periodPoint(Period $period, CarbonImmutable $start, int $value, Currency $currency): array
     {
         return [
             'label' => match ($period) {
@@ -91,6 +101,7 @@ final readonly class LineChart
             },
             'date' => $start->format($period === Period::Month ? 'M Y' : 'j M'),
             'value' => $value,
+            'text' => Money::format($value, $currency, signed: true),
         ];
     }
 
@@ -106,7 +117,7 @@ final readonly class LineChart
 
     /**
      * Up to DATE_LABELS dates spread evenly from the first to the last, each placed under
-     * its point.
+     * its point, leaving out one that repeats the date before it.
      *
      * @param  list<string>  $dates
      * @return list<array{label: string, left: string, isLast: bool, isMinor: bool}>
@@ -120,7 +131,7 @@ final readonly class LineChart
         for ($label = 0; $label <= $gaps; $label++) {
             $number = 1 + intdiv(2 * $label * ($count - 1) + $gaps, 2 * $gaps);
 
-            if (isset($labels[$number])) {
+            if (isset($labels[$number]) || ($labels !== [] && end($labels)['label'] === $dates[$number - 1])) {
                 continue;
             }
 
@@ -136,24 +147,33 @@ final readonly class LineChart
     }
 
     /**
-     * The points where they sit. A label in the right half opens to the left of its point
-     * and one near the top opens below it, so labels stay inside the chart.
+     * The points that get a label, where they sit. A label in the right half opens to the
+     * left of its point and one near the top opens below it, so labels stay inside the chart.
      *
-     * @param  list<array{label: string, date: string, value: int}>  $points
+     * @param  non-empty-list<array{label: string, date: string, value: int, text: string}>  $points
      * @return list<array{label: string, value: string, left: string, top: string, isRightHalf: bool, isNearTop: bool}>
      */
-    private static function placed(array $points, Currency $currency, bool $signed, ValueAxis $axis): array
+    private static function placed(array $points, ValueAxis $axis): array
     {
         $count = count($points);
+        $labelled = min($count, self::MAX_LABELLED);
+        $placed = [];
 
-        return array_map(fn (array $point, int $index): array => [
-            'label' => $point['label'],
-            'value' => Money::format($point['value'], $currency, $signed),
-            'left' => self::left($index + 1, $count),
-            'top' => $axis->top($point['value']),
-            'isRightHalf' => 2 * ($index + 1) > $count,
-            'isNearTop' => $axis->isNearTop($point['value']),
-        ], $points, array_keys($points));
+        for ($label = 1; $label <= $labelled; $label++) {
+            $number = intdiv($label * $count, $labelled);
+            $point = $points[$number - 1];
+
+            $placed[] = [
+                'label' => $point['label'],
+                'value' => $point['text'],
+                'left' => self::left($number, $count),
+                'top' => $axis->top($point['value']),
+                'isRightHalf' => 2 * $number > $count,
+                'isNearTop' => $axis->isNearTop($point['value']),
+            ];
+        }
+
+        return $placed;
     }
 
     private static function left(int $number, int $count): string

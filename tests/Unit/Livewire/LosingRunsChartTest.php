@@ -15,7 +15,7 @@ class LosingRunsChartTest extends TestCase
         $this->assertSame('4 losses in a row, once', $chart->longest);
         $this->assertSame(['8', '6', '4', '2', '0'], array_column($chart->ticks, 'value'));
         $this->assertSame([false, false, false, true], array_column($chart->runs, 'isLongest'));
-        $this->assertSame(['top' => '0.0%', 'height' => '100.0%', 'tone' => 'count', 'isClipped' => false], $chart->runs[0]['bar']);
+        $this->assertSame(['top' => '0.0%', 'height' => '100.0%', 'tone' => 'count', 'isDown' => false, 'isClipped' => false], $chart->runs[0]['bar']);
         $this->assertNull($chart->runs[2]['bar']);
         $this->assertSame('marked', $chart->runs[3]['bar']['tone'] ?? null);
         $this->assertSame([

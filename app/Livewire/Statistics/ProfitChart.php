@@ -29,9 +29,7 @@ final class ProfitChart
         $periods = count($points);
 
         return LineChart::through(
-            array_map(fn (ProfitPoint $point): array => LineChart::periodPoint($series->period, $point->start, $point->cumulativeProfit), $points),
-            $currency,
-            signed: true,
+            array_map(fn (ProfitPoint $point): array => LineChart::periodPoint($series->period, $point->start, $point->cumulativeProfit, $currency), $points),
             caption: "Cumulative, by {$series->period->value} of the event",
             description: "Cumulative profit over {$periods} ".Str::plural($series->period->value, $periods)
                 .', ending at '.Money::format($points[$periods - 1]->cumulativeProfit, $currency, signed: true),

@@ -47,34 +47,40 @@
                 </section>
             @endif
 
+            @if ($preview['duplicates'] !== [])
+                <section>
+                    <flux:heading>Possible duplicates · {{ count($preview['duplicates']) }}</flux:heading>
+                    <flux:text class="mt-1">You already have a bet with the same event and stake at this bookmaker. These are only imported if you tick them, and your own bet isn’t changed. If it’s still open, you can settle it yourself.</flux:text>
+
+                    <ul class="mt-3 divide-y divide-line overflow-hidden rounded-[20px] border border-line bg-surface">
+                        @foreach ($preview['duplicates'] as $item)
+                            <li wire:key="duplicate-{{ $item['key'] }}" class="px-5 py-3">
+                                @include('livewire.settings.import-row', ['bet' => $item['order']])
+
+                                <p class="mt-2 text-xs text-muted tabular-nums">
+                                    {{ $item['existing'] }} ·
+                                    {{-- A new tab keeps this preview. --}}
+                                    <flux:link :href="$item['url']" target="_blank">View it</flux:link>
+                                </p>
+
+                                <label class="mt-1 flex min-h-11 w-fit items-center gap-2 text-sm">
+                                    <input type="checkbox" wire:model.live="includedDuplicates" value="{{ $item['key'] }}" class="size-5 accent-accent" />
+                                    Import anyway<span class="sr-only">: {{ $item['order']['event'] }}, order {{ $item['key'] }}</span>
+                                </label>
+                            </li>
+                        @endforeach
+                    </ul>
+                </section>
+            @endif
+
             @if ($preview['bets'] !== [])
                 <section>
                     <flux:heading>To import · {{ count($preview['bets']) }}</flux:heading>
 
                     <ul class="mt-3 divide-y divide-line overflow-hidden rounded-[20px] border border-line bg-surface">
                         @foreach ($preview['bets'] as $index => $bet)
-                            <li wire:key="bet-{{ $index }}" class="flex items-start justify-between gap-4 px-5 py-3">
-                                <div class="min-w-0">
-                                    <p class="text-sm font-medium">{{ $bet['event'] }}</p>
-                                    <p class="mt-0.5 text-sm text-muted tabular-nums">{{ $bet['pick'] }}</p>
-                                    <p class="mt-0.5 text-xs text-muted tabular-nums">{{ $bet['placed'] }} · stake {{ $bet['stake']->text }}@if ($bet['isFreeBet']) (free bet)@endif</p>
-
-                                    @if ($bet['warning'] !== null)
-                                        <p class="mt-1 text-xs text-loss tabular-nums">{{ $bet['warning'] }}</p>
-                                    @endif
-                                </div>
-
-                                <div class="shrink-0 text-end tabular-nums">
-                                    <p class="text-sm font-medium">{{ $bet['result'] }}</p>
-
-                                    @if ($bet['profit'] !== null)
-                                        <p class="text-sm"><x-money :amount="$bet['profit']" /></p>
-                                    @endif
-
-                                    @if ($bet['payoutNote'] !== null)
-                                        <p class="text-xs text-muted">{{ $bet['payoutNote'] }}</p>
-                                    @endif
-                                </div>
+                            <li wire:key="bet-{{ $index }}" class="px-5 py-3">
+                                @include('livewire.settings.import-row')
                             </li>
                         @endforeach
                     </ul>
@@ -99,15 +105,17 @@
             <flux:error name="file" />
 
             <div class="flex flex-wrap items-center gap-2">
-                @if ($preview['bets'] !== [])
+                @if ($preview['importCount'] > 0)
                     <flux:button variant="primary" wire:click="import">
-                        Import {{ count($preview['bets']) }} {{ count($preview['bets']) === 1 ? 'bet' : 'bets' }}
+                        Import {{ $preview['importCount'] }} {{ $preview['importCount'] === 1 ? 'bet' : 'bets' }}
                     </flux:button>
+                @elseif ($preview['duplicates'] !== [])
+                    <flux:text>Tick a possible duplicate to import it.</flux:text>
                 @else
                     <flux:text>There is nothing to import in this file.</flux:text>
                 @endif
 
-                <flux:button variant="ghost" wire:click="cancel">{{ $preview['bets'] === [] ? 'Choose another file' : 'Cancel' }}</flux:button>
+                <flux:button variant="ghost" wire:click="cancel">{{ $preview['bets'] === [] && $preview['duplicates'] === [] ? 'Choose another file' : 'Cancel' }}</flux:button>
             </div>
         </div>
     @endif

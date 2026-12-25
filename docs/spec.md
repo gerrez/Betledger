@@ -657,15 +657,17 @@ can't have) is imported as **lost** with payout 0, and its notes and the preview
   deleting an imported bet must not make the next import bring it back. Deleting it for
   good frees its order.
 
-**Bets already entered by hand (6.10).** *Planned, not built yet.* Open orders are
-skipped, so a bet typed in while its order was open would be added again once the order is
-settled. An order is a **possible duplicate** when the user has a bet without
-`external_ref` at the chosen bookmaker with exactly the same stake, the same event name
-(ignoring case) and a `placed_at` at most 24 hours before or after the order's. The preview
-lists these orders in their own group, each with a link to the existing bet. They are not
-imported unless the user ticks them. The existing bet is never merged or changed. A bet
-whose event name is spelled differently from Sportmarket's is not detected. The
-BetLedger-format import has no such warning.
+**Bets already entered by hand (6.10).** Open orders are skipped, so a bet typed in while
+its order was open would be added again once the order is settled. An order is a
+**possible duplicate** when the user has a single without `external_ref` at the chosen
+bookmaker with exactly the same stake, the same event name (ignoring case) and a
+`placed_at` at most 24 hours before or after the order's. Open and settled bets count;
+deleted ones don't. The preview lists these orders in their own group, "Possible
+duplicates", each with the existing bet's pick, odds, time and whether it is open, and a
+link to it (opened in a new tab, so the preview stays). They are not imported unless the
+user ticks "Import anyway". The existing bet is never merged or changed. A bet whose
+event name is spelled differently from Sportmarket's is not detected. The BetLedger-format
+import has no such warning.
 
 **Undoing an import (6.15).** Every bet of one confirmed import gets the same
 `import_batch`. After importing, the page goes to the bets list (Settled tab) filtered to
@@ -2130,3 +2132,9 @@ the user still confirms both on the card.
     page says so.
   - *A separate "Charts" item* in the desktop sidebar; phones reach the page from
     Statistics.
+- **Possible duplicates in the Sportmarket import (assumed in 6.10).** See "Bets already
+  entered by hand (6.10)" under Import from Sportmarket. Assumed: open and settled bets
+  count, a bet in Settings → Deleted bets doesn't (importing the order adds nothing the
+  user can see twice); only singles, as an accumulator has no one event name. Two orders
+  that look like the same bet are both listed. A match is worked out again when the import
+  is confirmed, so an order that became a possible duplicate since the preview is left out.

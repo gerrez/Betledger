@@ -91,9 +91,10 @@ class DemoDataSeeder extends Seeder
         $bet365 = $user->bookmakers()->create(['name' => 'Bet365', 'currency' => Currency::Gbp, 'exchange_rate' => '1.17']);
         $danskeSpil = $user->bookmakers()->create(['name' => 'Danske Spil', 'currency' => Currency::Dkk, 'exchange_rate' => '0.1341']);
         $oldBookie = $user->bookmakers()->create(['name' => 'Old Bookie', 'currency' => Currency::Eur, 'exchange_rate' => '1', 'is_active' => false]);
-        // No bets: Settings → Import fills it from tests/Fixtures/sportmarket/orders.csv,
-        // and the bets list's Import filter, Select all and Delete undo that (6.15).
-        $user->bookmakers()->create(['name' => 'Sportmarket', 'currency' => Currency::Eur, 'exchange_rate' => '1']);
+        // One open bet entered by hand (below). Settings → Import fills it from
+        // tests/Fixtures/sportmarket/orders.csv, and the bets list's Import filter, Select
+        // all and Delete undo that (6.15).
+        $sportmarket = $user->bookmakers()->create(['name' => 'Sportmarket', 'currency' => Currency::Eur, 'exchange_rate' => '1']);
 
         $football = $user->sports()->create(['name' => 'Football']);
         $tennis = $user->sports()->create(['name' => 'Tennis']);
@@ -225,7 +226,21 @@ class DemoDataSeeder extends Seeder
         ]);
         $deleted->forceFill(['deleted_at' => now()->subDays(2)])->save();
 
-        // Bankroll: Sportmarket has no transactions, so its card shows the empty state.
+        // Typed in by hand while its Sportmarket order was open: importing the fixture lists
+        // that order as a possible duplicate (6.10), so its date is the fixture's.
+        $orderDaysAgo = (int) Carbon::parse('2026-10-21')->diffInDays(now()->startOfDay());
+        $this->placeBet($sportmarket, 15000, daysAgo: $orderDaysAgo, selections: [[
+            'sport_id' => $football->id,
+            'event_name' => 'Internazionale v FC Shakhtar Donetsk',
+            'event_starts_at' => Carbon::parse('2026-10-21 19:00'),
+            'pick' => 'Over 2.0',
+            'odds' => '1.40',
+            'closing_odds' => null,
+            'result' => null,
+            'teams' => [],
+        ]]);
+
+        // Bankroll: Sportmarket has no transactions, only the open bet above.
         // Old Bookie withdrew more than it held (€50 + €50 profit − €150), so its balance
         // is negative; Bet365 and Danske Spil have balances in their own currency.
         $this->addTransaction($unibet, TransactionType::Deposit, 30000, daysAgo: 150, note: 'Bank transfer');

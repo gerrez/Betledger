@@ -1300,6 +1300,16 @@ the user still confirms both on the card.
   on their event date. Odds-range bars are full width at ±25 % ROI, as in the
   mockup. A user without bets sees "No statistics yet" with a New bet button; a range or
   filters that match no bets say so (with Clear filters).
+  **Changed in 8.9:** the range is one dropdown button ("90 days ▾") listing Today, 30
+  days, 90 days, This month, Last month, This year, Last year, All time and Custom….
+  "Today" is the user's today in their time zone (`range=today`). The chosen range's dates
+  show under the button ("31 Aug – 28 Nov 2026 · settled bets count on the date of their
+  event"), with From and To below it for Custom. The filters and "Include free bets" are
+  in the bets list's Filters sheet; the ones in use show as the same removable chips
+  ("No free bets" when free bets are off), with Clear filters. The URL keeps the same
+  parameters as before. The chart comes straight after the KPI tiles (3 × 2, 2 columns
+  on phones), then the breakdown, odds ranges and CLV, and Risk last. Sortable breakdown
+  headers show a muted ↕ until sorted.
 - **Profit-over-time chart (assumed in 2.14).** Plain SVG, no chart library. The line
   starts at 0 before the first period and has one point per period at its cumulative
   profit, with the area between the line and 0 shaded. The value axis always includes 0
@@ -1615,6 +1625,20 @@ the user still confirms both on the card.
     and "2,5" vs "2.5" are not.
   - *Another user's bet (8.12).* **Answered by the owner:** 404, so the page doesn't
     confirm that the record exists.
+  - *Statistics range picker (assumed in 8.9).* The button names the range ("90 days",
+    "Custom" without the ellipsis). The dates under it are short, with the year once as in
+    the Risk panel ("31 Aug – 28 Nov 2026", one date for Today); a range without limits
+    (All time, or Custom with both dates empty) shows "All dates", and Custom with one
+    date "From …" or "Until …".
+    The demo data gets no bet for today, so Today on the demo account is usually empty.
+  - *Statistics filters sheet (assumed in 8.9).* "Include free bets" is a checkbox at the
+    bottom of the sheet and shows as a "No free bets" chip when off. "Clear filters" (in
+    the sheet, beside the chips and in the empty state) now also turns free bets back on;
+    the date range is not a filter and stays. The sheet's button says "Show N bets",
+    counting every bet that matches, open ones included, as on the bets list.
+  - *Statistics order (assumed in 8.9).* KPI tiles, chart, breakdown, odds ranges and
+    CLV, then Risk last (the review's first fix for F3). KPI tiles: 2 columns on phones,
+    3 × 2 from tablet width up.
 - **API (assumed when the API was added).** The owner asked for an authenticated API that
   creates a bet with every field of the New bet form. Assumed:
   - *Tokens.* Personal access tokens from Settings, without expiry or per-token

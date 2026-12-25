@@ -108,7 +108,7 @@ class StatisticsPageTest extends TestCase
         $this->actingAs($this->user);
 
         Livewire::test(Index::class)
-            ->assertSeeInOrder(['30 days', '90 days', 'This month', 'Last month', 'This year', 'Last year', 'All time', 'Custom…'])
+            ->assertSeeInOrder(['Today', '30 days', '90 days', 'This month', 'Last month', 'This year', 'Last year', 'All time', 'Custom…'])
             ->call('useRange', 'month')
             ->assertSet('range', 'month')
             ->assertSee(['2 settled bets', '+€51.50'])

@@ -47,7 +47,7 @@ class StatisticsByEventDateTest extends TestCase
         $this->actingAs($this->user);
 
         Livewire::test(Statistics::class)
-            ->assertSee('Settled bets count on the date of their event.')
+            ->assertSee('settled bets count on the date of their event')
             ->call('useRange', 'custom')
             ->set('from', '2026-10-01')
             ->set('to', '2026-10-31')

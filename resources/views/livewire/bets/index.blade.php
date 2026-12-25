@@ -39,15 +39,7 @@
                     />
                 </div>
 
-                <flux:modal.trigger name="bet-filters">
-                    <button
-                        type="button"
-                        class="flex h-11 shrink-0 items-center gap-2 rounded-full border border-line bg-surface px-4 text-sm font-medium text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent lg:h-10"
-                    >
-                        <flux:icon.adjustments-horizontal variant="mini" />
-                        Filters{{ $chips === [] ? '' : ' · '.count($chips) }}
-                    </button>
-                </flux:modal.trigger>
+                <x-filters-button sheet="bet-filters" :count="count($chips)" />
             </div>
 
             <div role="tablist" aria-label="Bet status" class="grid grid-cols-3 gap-1 rounded-[14px] bg-line p-1">
@@ -90,21 +82,7 @@
                 </button>
 
                 @if ($chips !== [])
-                    <ul aria-label="Active filters" class="flex shrink-0 gap-2 lg:flex-wrap">
-                        @foreach ($chips as $chip)
-                            <li wire:key="chip-{{ $chip['filter'] }}" class="flex h-11 shrink-0 items-center gap-1 rounded-full bg-accent-soft pr-1.5 pl-4 text-sm font-medium whitespace-nowrap text-accent-soft-content lg:h-10">
-                                {{ $chip['label'] }}
-                                <button
-                                    type="button"
-                                    wire:click="removeFilter('{{ $chip['filter'] }}')"
-                                    aria-label="Remove filter {{ $chip['label'] }}"
-                                    class="relative flex size-7 items-center justify-center rounded-full after:absolute after:-inset-2 hover:bg-accent/15 focus-visible:outline-2 focus-visible:outline-accent"
-                                >
-                                    <flux:icon.x-mark variant="micro" />
-                                </button>
-                            </li>
-                        @endforeach
-                    </ul>
+                    <x-filter-chips :chips="$chips" />
                 @endif
 
                 @if ($isNarrowed)

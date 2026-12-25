@@ -14,6 +14,7 @@ use App\Domain\Statistics\OddsBandRow;
 use App\Domain\Statistics\StatisticsCalculator;
 use App\Domain\Statistics\StatisticsFilter;
 use App\Domain\Statistics\StatisticsQuery;
+use App\Livewire\Bets\Feedback;
 use App\Livewire\Bets\Index as BetsIndex;
 use App\Livewire\Concerns\OffersUndo;
 use App\Livewire\Concerns\TypesDateRange;
@@ -23,6 +24,7 @@ use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Str;
 use Livewire\Attributes\Title;
@@ -30,10 +32,11 @@ use Livewire\Attributes\Url;
 use Livewire\Component;
 
 /**
- * The statistics page: date range, filters and the free bets toggle, KPI tiles, risk
- * figures, the profit-over-time chart, the breakdown table by dimension (sortable by its
- * columns), odds ranges and closing line value. Each breakdown row (weekdays excepted)
- * and odds range with settled bets links to those bets on the bets list.
+ * The statistics page: a date range picker and a filters sheet (with the free bets toggle)
+ * whose filters in use show as removable chips, as on the bets list; then KPI tiles, the
+ * profit-over-time chart, the breakdown table by dimension (sortable by its columns), odds
+ * ranges, closing line value and risk figures. Each breakdown row (weekdays excepted) and
+ * odds range with settled bets links to those bets on the bets list.
  */
 #[Title('Statistics')]
 class Index extends Component
@@ -45,6 +48,11 @@ class Index extends Component
      * The breakdown table's dimensions that have their own tab; the others are under "More".
      */
     public const MAIN_DIMENSIONS = [Dimension::Sport, Dimension::Bookmaker, Dimension::Tipster, Dimension::BetType];
+
+    /**
+     * The properties the filters sheet sets; each chip removes one of them.
+     */
+    private const FILTERS = ['bookmaker', 'sport', 'competition', 'team', 'market', 'tipster', 'tag', 'type', 'freeBets'];
 
     /**
      * A DateRange value; an unknown one means the default, 90 days.
@@ -176,9 +184,16 @@ class Index extends Component
         $this->freeBets = $this->includesFreeBets() ? 'exclude' : 'include';
     }
 
+    public function removeFilter(string $filter): void
+    {
+        if (in_array($filter, self::FILTERS, true)) {
+            $this->reset($filter);
+        }
+    }
+
     public function clearFilters(): void
     {
-        $this->reset('bookmaker', 'sport', 'competition', 'team', 'market', 'tipster', 'tag', 'type');
+        $this->reset(...self::FILTERS);
     }
 
     public function render(StatisticsQuery $query, StatisticsCalculator $calculator, RememberedFilters $remembered): View
@@ -188,8 +203,9 @@ class Index extends Component
         $remembered->remember($user, RememberedFilters::STATISTICS, $this->pageQuery());
         $currency = $user->base_currency;
         $dimension = $this->breakdownDimension();
-        $bets = $query->bets($user, $this->filter());
-        $settledBetsQuery = [...BetsIndex::queryFor($this->filter(BetStatus::Settled)), ReturnTo::PARAM => $this->pageUrl()];
+        $days = $this->days();
+        $bets = $query->bets($user, $this->filter(days: $days));
+        $settledBetsQuery = [...BetsIndex::queryFor($this->filter(BetStatus::Settled, $days)), ReturnTo::PARAM => $this->pageUrl()];
         $display = function (BreakdownRow|OddsBandRow $row) use ($dimension, $currency, $settledBetsQuery): array {
             $totals = TotalsDisplay::fromTotals($row->totals, $currency, withSymbol: false);
 
@@ -206,6 +222,17 @@ class Index extends Component
         $sort = $this->breakdownSort();
         $totals = TotalsDisplay::fromTotals($calculator->totals($bets), $currency);
         $moreDimensions = array_values(array_filter(Dimension::cases(), fn (Dimension $option): bool => ! in_array($option, self::MAIN_DIMENSIONS, true)));
+        $lists = [
+            'bookmaker' => $user->bookmakers()->holdingBets()->orderBy('name')->get(['id', 'name']),
+            'sport' => $user->sports()->orderBy('name')->get(['id', 'name']),
+            'competition' => $user->competitions()->with('sport')->get(),
+            'team' => $user->teams()->with('sport')->get(),
+            'market' => $user->markets()->orderBy('name')->get(['id', 'name']),
+            'tipster' => $user->tipsters()->orderBy('name')->get(['id', 'name']),
+            'tag' => $user->tags()->orderBy('name')->get(['id', 'name']),
+        ];
+        $chips = $this->chips($lists);
+        $selectedRange = $this->dateRange();
 
         $hasBets = $bets !== [] || $user->bets()->exists();
 
@@ -216,15 +243,18 @@ class Index extends Component
             'hasBets' => $hasBets,
             'setupStep' => $hasBets ? null : SetupProgress::of($user)->nextStep(),
             'hasMatchingBets' => $bets !== [],
-            'isFiltered' => $this->isFiltered(),
+            'chips' => $chips,
+            'matchCount' => Feedback::betCount(count($bets)),
             'ranges' => DateRange::cases(),
-            'selectedRange' => $this->dateRange(),
-            'isCustomRange' => $this->dateRange() === DateRange::Custom,
+            'selectedRange' => $selectedRange,
+            'rangeLabel' => $selectedRange === DateRange::Custom ? 'Custom' : $selectedRange->label(),
+            'rangeDates' => DateRange::describe(...$days),
+            'isCustomRange' => $selectedRange === DateRange::Custom,
             'includesFreeBets' => $this->includesFreeBets(),
             'totals' => $totals,
             'kpis' => $this->kpis($totals),
             'riskTiles' => RiskDisplay::tiles($calculator->risk($bets), $currency),
-            'profitChart' => ProfitChart::fromSeries($calculator->profitOverTime($bets, ...$this->days()), $currency),
+            'profitChart' => ProfitChart::fromSeries($calculator->profitOverTime($bets, ...$days), $currency),
             'clvSummary' => $this->clvSummary($totals),
             'breakdownBy' => $dimension,
             'mainDimensions' => self::MAIN_DIMENSIONS,
@@ -240,15 +270,49 @@ class Index extends Component
                 default => null,
             },
             'oddsBands' => array_map($display, $calculator->oddsBands($bets)),
-            'bookmakers' => $user->bookmakers()->holdingBets()->orderBy('name')->get(['id', 'name']),
-            'sports' => $user->sports()->orderBy('name')->get(['id', 'name']),
-            'competitions' => $this->bySport($user->competitions()->with('sport')->get()),
-            'teams' => $this->bySport($user->teams()->with('sport')->get()),
-            'markets' => $user->markets()->orderBy('name')->get(['id', 'name']),
-            'tipsters' => $user->tipsters()->orderBy('name')->get(['id', 'name']),
-            'tags' => $user->tags()->orderBy('name')->get(['id', 'name']),
-            'types' => [BetType::Single->value => 'Singles', BetType::Accumulator->value => 'Accumulators'],
+            'bookmakers' => $lists['bookmaker'],
+            'sports' => $lists['sport'],
+            'competitions' => $this->bySport($lists['competition']),
+            'teams' => $this->bySport($lists['team']),
+            'markets' => $lists['market'],
+            'tipsters' => $lists['tipster'],
+            'tags' => $lists['tag'],
+            'types' => BetsIndex::typeLabels(),
         ]);
+    }
+
+    /**
+     * A removable chip for each filter in use, naming the entry, as on the bets list. An id
+     * that isn't one of the user's entries still filters (so no bets match) and shows as
+     * "unknown".
+     *
+     * @param  array<string, Collection<int, covariant Model>>  $lists  the entries each filter offers
+     * @return list<array{filter: string, label: string}>
+     */
+    private function chips(array $lists): array
+    {
+        $chips = [];
+
+        foreach ($lists as $filter => $entries) {
+            $id = $this->entryId($this->{$filter});
+
+            if ($id !== null) {
+                $name = $entries->find($id)?->getAttribute('name');
+                $chips[] = ['filter' => $filter, 'label' => Dimension::from($filter)->label().': '.(is_string($name) ? $name : 'unknown')];
+            }
+        }
+
+        $type = BetType::tryFrom($this->type);
+
+        if ($type !== null) {
+            $chips[] = ['filter' => 'type', 'label' => BetsIndex::typeLabels()[$type->value]];
+        }
+
+        if (! $this->includesFreeBets()) {
+            $chips[] = ['filter' => 'freeBets', 'label' => 'No free bets'];
+        }
+
+        return $chips;
     }
 
     /**
@@ -527,11 +591,6 @@ class Index extends Component
     private function includesFreeBets(): bool
     {
         return $this->freeBets !== 'exclude';
-    }
-
-    private function isFiltered(): bool
-    {
-        return array_filter([$this->bookmaker, $this->sport, $this->competition, $this->team, $this->market, $this->tipster, $this->tag, $this->type], fn (string $value): bool => $value !== '') !== [];
     }
 
     private function date(string $value): ?CarbonImmutable

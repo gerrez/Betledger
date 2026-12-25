@@ -842,7 +842,7 @@ class Index extends Component
     /**
      * @return array<string, string>
      */
-    private static function typeLabels(): array
+    public static function typeLabels(): array
     {
         return [BetType::Single->value => 'Singles', BetType::Accumulator->value => 'Accumulators'];
     }

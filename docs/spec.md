@@ -465,7 +465,7 @@ links back, and the Stats tab stays highlighted.
 
 Cards sit side by side where they fit, and a lone card under a heading is full width.
 Charts are SVG and HTML drawn by the server, with no chart library. Pointing at or tapping a
-column shows its figures, and a visually hidden table has them for screen readers.
+column or point shows its figures, and a visually hidden table has them for screen readers.
 
 **Am I improving?**
 
@@ -502,6 +502,27 @@ column shows its figures, and a visually hidden table has them for screen reader
    - The last 12 months fill the card's width where the figures fit; older ones, and on
      narrow screens more, are reached by scrolling sideways. It starts at the newest, and
      the sport names stay in place.
+
+**How bad do losing runs get?**
+
+3. **Drawdown over time** (9.5): how far cumulative betting profit is below its best so far,
+   0 at a new high and negative otherwise. It comes from the bets, never the bankroll
+   balance, so a withdrawal doesn't look like a loss.
+   - It is worked out bet by bet, by the rules of the risk figures (see Statistics), and
+     the line goes through the lowest point after any bet of each day, week or month. The
+     period follows from the range, as for profit over time. A period without bets stays
+     where the last bet before it left the drawdown.
+   - The periods run from the first settled bet's to the last's, and the line ends on one
+     more point: the value after the last bet.
+   - Its deepest and last points are Statistics' **Max drawdown** and **Current drawdown**
+     for the same range and filters, and also show as text above the chart. A date range
+     starts again from 0, as those tiles do.
+   - When profit never fell, a line of text replaces the chart.
+4. **Losing-run lengths** (9.5): a bar for how many times 1, 2, 3 … bets in a row were lost,
+   up to the longest run, which is marked "Longest" and equals the **Longest losing
+   streak** tile. Wins, losses and pushes are as for the streaks: a lost free bet is a loss,
+   and a push neither extends nor breaks a run. A run still going counts with its length so
+   far. Many lengths scroll sideways.
 
 ## Bankroll
 
@@ -2251,6 +2272,13 @@ the user still confirms both on the card.
   don't change while scrolling; "All bets" is a totals row without shades, as in the
   research sketch; the switch is remembered like the page's filters; a sport filter leaves
   the other sports of its accumulators unlinked, as the bets list takes one sport.
+- **Losing runs (assumed in 9.5).** See "Charts". Assumed: a period shows its lowest point
+  after its own bets, so a month that starts in a fall and only recovers shows the level it
+  recovered to, not the one it came in with; the value after the last bet is a point of its
+  own at the right edge ("Last bet"), since the last period's lowest point can be deeper;
+  the drawdown starts at the first bet, not at the start of the range as profit over time
+  does, because before it there is nothing to fall from; the losing run you are in counts
+  as a run of its length so far.
 - **Possible duplicates in the Sportmarket import (assumed in 6.10).** See "Bets already
   entered by hand (6.10)" under Import from Sportmarket. Assumed: open and settled bets
   count, a bet in Settings → Deleted bets doesn't (importing the order adds nothing the

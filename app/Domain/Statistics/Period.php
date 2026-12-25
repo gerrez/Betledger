@@ -6,7 +6,7 @@ use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 
 /**
- * What the profit-over-time series groups settled bets by. Weeks start on Monday.
+ * What the profit-over-time and drawdown series group settled bets by. Weeks start on Monday.
  */
 enum Period: string
 {

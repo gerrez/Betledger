@@ -53,6 +53,8 @@ class Index extends Component
             'hasMatchingBets' => $bets !== [],
             'monthly' => MonthlyChart::fromMonths($months, $user->base_currency, $this->monthLink(...)),
             'heatmap' => SportHeatmap::of($calculator->sportsByMonth($bets), $months, $this->measure === 'roi', $this->heatmapLink(...)),
+            'drawdown' => DrawdownChart::fromSeries($calculator->drawdownOverTime($bets, ...$this->days()), $user->base_currency),
+            'losingRuns' => LosingRunsChart::fromCounts($calculator->losingRuns($bets)),
         ]);
     }
 

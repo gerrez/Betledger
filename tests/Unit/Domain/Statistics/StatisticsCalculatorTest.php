@@ -8,6 +8,8 @@ use App\Domain\Statistics\BreakdownRow;
 use App\Domain\Statistics\BreakdownSort;
 use App\Domain\Statistics\Dimension;
 use App\Domain\Statistics\Drawdown;
+use App\Domain\Statistics\DrawdownPoint;
+use App\Domain\Statistics\DrawdownSeries;
 use App\Domain\Statistics\Group;
 use App\Domain\Statistics\MonthTotals;
 use App\Domain\Statistics\OddsBand;
@@ -557,6 +559,120 @@ class StatisticsCalculatorTest extends TestCase
         $this->calculator->risk([$this->bet('Unibet', 1000, 1000, '2', '2.0000', null, [$this->leg('Football', 'Premier League')])]);
     }
 
+    /**
+     * By week the fixture's largest fall shows in the week of 5 October, although that week
+     * made a profit. The week without bets stays there, and the last week ends at a new high
+     * after a first bet that didn't make up for it.
+     */
+    public function test_drawdown_over_time_shows_the_lowest_point_of_each_period_and_the_risk_figures(): void
+    {
+        $series = $this->calculator->drawdownOverTime($this->bets(), $this->date('2026-07-24'), $this->date('2026-10-21'));
+
+        $this->assertSame(Period::Week, $series?->period);
+        $this->assertSame([['2026-09-28', 878], ['2026-10-05', 1341], ['2026-10-12', 1341], ['2026-10-19', 838]], $this->drawdowns($series));
+        $this->assertDrawdownMatchesRisk($this->bets());
+    }
+
+    /**
+     * One day: +100, −300, +250. Added up per day it would only be +50, no fall at all.
+     */
+    public function test_drawdown_over_time_is_worked_out_bet_by_bet_within_a_day(): void
+    {
+        $bets = [
+            $this->settled(300, -300, '2026-10-01 18:00', betId: 3),
+            $this->settled(250, 250, '2026-10-01 20:00', betId: 1),
+            $this->settled(100, 100, '2026-10-01 18:00', betId: 2),
+        ];
+        $series = $this->calculator->drawdownOverTime($bets);
+
+        $this->assertSame([['2026-10-01', 300]], $this->drawdowns($series));
+        $this->assertEquals(new Drawdown(50, $this->date('2026-10-01 18:00'), $this->date('2026-10-01 20:00')), $series?->last);
+        $this->assertDrawdownMatchesRisk($bets);
+    }
+
+    /**
+     * Falls to −500, back to −200, nothing for two days (which stay at −200, not at the
+     * low), then a new high.
+     */
+    public function test_a_period_without_bets_stays_at_the_drawdown_after_the_last_bet(): void
+    {
+        $bets = [
+            $this->settled(500, -500, '2026-10-01 12:00'),
+            $this->settled(300, 300, '2026-10-01 13:00'),
+            $this->settled(200, 0, '2026-10-02 12:00', factor: '1'),
+            $this->settled(300, 300, '2026-10-05 12:00'),
+        ];
+        $series = $this->calculator->drawdownOverTime($bets);
+
+        $this->assertSame([['2026-10-01', 500], ['2026-10-02', 200], ['2026-10-03', 200], ['2026-10-04', 200], ['2026-10-05', 0]], $this->drawdowns($series));
+        $this->assertSame(0, $series?->last->amount);
+        $this->assertDrawdownMatchesRisk($bets);
+    }
+
+    public function test_a_range_with_a_mistyped_year_adds_no_drawdown_points(): void
+    {
+        $bets = [$this->settled(500, -500, '2026-09-20'), $this->settled(100, -100, '2026-10-02')];
+        $series = $this->calculator->drawdownOverTime($bets, $this->date('0202-10-01'), $this->date('9999-12-31'));
+
+        $this->assertSame(Period::Month, $series?->period);
+        $this->assertSame([['2026-09-01', 500], ['2026-10-01', 600]], $this->drawdowns($series));
+    }
+
+    public function test_drawdown_over_time_without_a_fall_or_without_settled_bets(): void
+    {
+        $series = $this->calculator->drawdownOverTime([$this->settled(1000, 500, '2026-10-01'), $this->settled(1000, 100, '2026-10-02')]);
+
+        $this->assertSame([['2026-10-01', 0], ['2026-10-02', 0]], $this->drawdowns($series));
+        $this->assertNull($series?->deepest);
+        $this->assertNull($this->calculator->drawdownOverTime([$this->open(1000, '2026-10-01')]));
+    }
+
+    public function test_drawdown_over_time_groups_by_the_same_period_as_profit_over_time(): void
+    {
+        $bets = $this->bets();
+
+        foreach (['2026-10-01', '2026-09-22', '2026-09-21', '2026-04-24', '2026-04-22'] as $from) {
+            $range = [$this->date($from), $this->date('2026-10-21')];
+
+            $this->assertSame($this->calculator->profitOverTime($bets, ...$range)->period, $this->calculator->drawdownOverTime($bets, ...$range)?->period, "From {$from}");
+        }
+    }
+
+    /**
+     * L L W L (push) L L W W L: runs of 2, 3 and the one still going, 1.
+     */
+    public function test_losing_runs_count_each_length_up_to_the_longest(): void
+    {
+        $bets = [];
+
+        foreach ([-100, -100, 100, -100, 0, -100, -100, 100, 100, -100] as $index => $profit) {
+            $bets[] = $this->settled(100, $profit, '2026-10-01 12:00', betId: $index + 1);
+        }
+
+        $this->assertSame([1 => 1, 2 => 1, 3 => 1], $this->calculator->losingRuns(array_reverse($bets)));
+        $this->assertSame(3, $this->calculator->risk($bets)->longestLosingStreak);
+    }
+
+    public function test_a_length_that_never_happened_counts_zero_times_and_a_lost_free_bet_is_a_loss(): void
+    {
+        $bets = [
+            $this->settled(100, -100, '2026-10-01'),
+            $this->settled(100, 0, '2026-10-02', factor: '0', isFreeBet: true),
+            $this->settled(100, -100, '2026-10-03'),
+            $this->settled(100, 100, '2026-10-04'),
+            $this->settled(100, -100, '2026-10-05'),
+            $this->open(100, '2026-10-06'),
+        ];
+
+        $this->assertSame([1 => 1, 2 => 0, 3 => 1], $this->calculator->losingRuns($bets));
+    }
+
+    public function test_there_are_no_losing_runs_without_losses(): void
+    {
+        $this->assertSame([], $this->calculator->losingRuns([$this->settled(100, 100, '2026-10-01'), $this->settled(100, 0, '2026-10-02')]));
+        $this->assertSame([], $this->calculator->losingRuns([]));
+    }
+
     public function test_monthly_totals_run_from_the_first_to_the_last_month_with_settled_bets(): void
     {
         $months = $this->calculator->monthly([
@@ -594,6 +710,30 @@ class StatisticsCalculatorTest extends TestCase
         $this->assertSame([2, 1000], [$sports[0]->months['2026-01']->settledBets, $sports[0]->months['2026-01']->profit]);
         $this->assertSame([1, 3000], [$sports[1]->months['2026-01']->settledBets, $sports[1]->months['2026-01']->profit]);
         $this->assertSame([], $this->calculator->sportsByMonth([$this->bet('Unibet', 500, null, null, '2.0000', '2026-02-05', [$tennis])]));
+    }
+
+    /**
+     * @return list<array{string, int}>
+     */
+    private function drawdowns(?DrawdownSeries $series): array
+    {
+        return array_map(fn (DrawdownPoint $point): array => [$point->start->toDateString(), $point->amount], $series->points ?? []);
+    }
+
+    /**
+     * The series' deepest and last points are the max and current drawdown.
+     *
+     * @param  list<BetFigures>  $bets
+     */
+    private function assertDrawdownMatchesRisk(array $bets): void
+    {
+        $series = $this->calculator->drawdownOverTime($bets);
+        $risk = $this->calculator->risk($bets);
+
+        $this->assertNotNull($series);
+        $this->assertEquals($risk->maxDrawdown, $series->deepest);
+        $this->assertSame($risk->maxDrawdown->amount ?? 0, max(array_column($this->drawdowns($series), 1)));
+        $this->assertSame($risk->currentDrawdown->amount ?? 0, $series->last->amount);
     }
 
     /**

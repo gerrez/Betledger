@@ -10,7 +10,7 @@ use Carbon\CarbonImmutable;
 final readonly class Drawdown
 {
     /**
-     * @param  int  $amount  how far cumulative profit fell below the peak, always above 0
+     * @param  int  $amount  how far cumulative profit is below the peak; 0 at the peak, which RiskFigures leaves out
      * @param  CarbonImmutable|null  $peakAt  event date of the bet that last reached the peak; null when the peak is the start (0, before the first bet)
      * @param  CarbonImmutable  $lowAt  event date of the bet at the low; for the current drawdown, the last settled bet
      */

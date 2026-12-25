@@ -839,7 +839,7 @@ Asked for by the owner in December 2026.
         models. Unit tests for the grouping (exact text, outer spaces, accumulators).
         Feature tests for the tab and the row count matching
         the list.
-- [ ] **9.2 Research: more charts and visualisations.** Today there is one cumulative
+- [x] **9.2 Research: more charts and visualisations.** Today there is one cumulative
       profit chart (plain SVG, 2.14) plus tables and bars. A research task: no app code
       changes. Scope agreed with the owner (December 2026).
       - The charts answer three questions: "Am I improving?", "Where do I win or lose?"

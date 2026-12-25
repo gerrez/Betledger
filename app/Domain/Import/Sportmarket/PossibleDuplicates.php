@@ -55,18 +55,17 @@ final class PossibleDuplicates
             ])
             ->with('selections')
             ->orderBy('id')
-            ->get();
+            ->get()
+            ->groupBy(fn (Bet $bet): string => $this->key($bet->stake, $bet->selections->sole()->event_name));
 
         $duplicates = [];
 
         foreach ($imports as $orderId => $import) {
-            $eventName = mb_strtolower($import->eventName);
             $apart = fn (Bet $bet): int => (int) abs($bet->placed_at->getTimestamp() - $import->placedAt->getTimestamp());
 
             $match = $candidates
-                ->filter(fn (Bet $bet): bool => $bet->stake === $import->stake
-                    && $apart($bet) <= self::SECONDS_APART
-                    && mb_strtolower($bet->selections->sole()->event_name) === $eventName)
+                ->get($this->key($import->stake, $import->eventName))
+                ?->filter(fn (Bet $bet): bool => $apart($bet) <= self::SECONDS_APART)
                 ->sortBy($apart)
                 ->first();
 
@@ -76,5 +75,13 @@ final class PossibleDuplicates
         }
 
         return $duplicates;
+    }
+
+    /**
+     * What a bet and an order must have in common, besides the time.
+     */
+    private function key(int $stake, string $eventName): string
+    {
+        return $stake.' '.mb_strtolower($eventName);
     }
 }

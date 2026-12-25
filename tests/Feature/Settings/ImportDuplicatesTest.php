@@ -200,7 +200,9 @@ class ImportDuplicatesTest extends TestCase
         $factory = Bet::factory()->forBookmaker($bookmaker ?? $this->bookmaker)
             ->has(Selection::factory()->state(['event_name' => $eventName, 'pick' => 'Over 2.5', 'odds' => '1.90']), 'selections');
 
-        $bet = ($settled ? $factory->settled() : $factory)->create([
+        $factory = $settled ? $factory->settled() : $factory;
+
+        $bet = $factory->create([
             'stake' => $stake,
             'placed_at' => CarbonImmutable::parse(self::PLACED)->addSeconds($secondsAfter),
             'external_ref' => $externalRef,

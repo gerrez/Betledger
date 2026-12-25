@@ -135,7 +135,8 @@ class Import extends Component
             $batch = $entries === null ? null : $recordBets->handle($this->user(), $entries);
         } else {
             $orders = $this->readOrders();
-            $batch = $orders === null ? null : $recordOrders->handle($this->user(), $this->selectedBookmaker(), $this->withoutUntickedDuplicates($orders));
+            $bookmaker = $this->selectedBookmaker();
+            $batch = $orders === null ? null : $recordOrders->handle($this->user(), $bookmaker, $this->withoutUntickedDuplicates($bookmaker, $orders));
         }
 
         if ($batch === null) {
@@ -300,14 +301,19 @@ class Import extends Component
      * @param  list<ImportedOrder>  $orders
      * @return list<ImportedOrder>
      */
-    private function withoutUntickedDuplicates(array $orders): array
+    private function withoutUntickedDuplicates(Bookmaker $bookmaker, array $orders): array
     {
-        $duplicates = app(PossibleDuplicates::class)->find($this->user(), $this->selectedBookmaker(), $orders);
+        $duplicates = app(PossibleDuplicates::class)->find($this->user(), $bookmaker, $orders);
 
         return array_values(array_filter(
             $orders,
-            fn (ImportedOrder $order): bool => ! isset($duplicates[$order->orderId]) || in_array($order->orderId, $this->includedDuplicates, true),
+            fn (ImportedOrder $order): bool => ! isset($duplicates[$order->orderId]) || $this->isTicked($order->orderId),
         ));
+    }
+
+    private function isTicked(string $orderId): bool
+    {
+        return in_array($orderId, $this->includedDuplicates, true);
     }
 
     /**
@@ -337,7 +343,7 @@ class Import extends Component
                 continue;
             }
 
-            $ticked += in_array($order->orderId, $this->includedDuplicates, true) ? 1 : 0;
+            $ticked += $this->isTicked($order->orderId) ? 1 : 0;
             $duplicates[] = [
                 'key' => $order->orderId,
                 'order' => $row,

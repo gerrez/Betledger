@@ -45,6 +45,8 @@ class Index extends Component
             'setupStep' => $hasBets ? null : SetupProgress::of($user)->nextStep(),
             'hasMatchingBets' => $bets !== [],
             'monthly' => MonthlyChart::fromMonths($calculator->monthly($bets), $user->base_currency, $this->monthLink(...)),
+            'drawdown' => DrawdownChart::fromSeries($calculator->drawdownOverTime($bets, ...$this->days()), $user->base_currency),
+            'losingRuns' => LosingRunsChart::fromCounts($calculator->losingRuns($bets)),
         ]);
     }
 

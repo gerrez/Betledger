@@ -28,6 +28,11 @@
             <x-chart.section title="Am I improving?">
                 @include('livewire.charts.monthly')
             </x-chart.section>
+
+            <x-chart.section title="How bad do losing runs get?">
+                @include('livewire.charts.drawdown')
+                @include('livewire.charts.losing-runs')
+            </x-chart.section>
         @endif
 
         @include('livewire.statistics.filter-sheet')

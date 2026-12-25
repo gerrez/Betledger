@@ -8,8 +8,8 @@ use InvalidArgumentException;
 
 /**
  * Statistics rules from docs/spec.md over bets already reduced to BetFigures (in the
- * base currency, filtered): totals, breakdowns, odds bands, profit over time and risk
- * figures.
+ * base currency, filtered): totals, breakdowns, odds bands, profit over time, risk
+ * figures, and the drawdowns and losing runs behind them.
  */
 final class StatisticsCalculator
 {
@@ -220,38 +220,15 @@ final class StatisticsCalculator
      */
     public function risk(array $bets): RiskFigures
     {
-        $settled = $this->inEventOrder(array_values(array_filter($bets, fn (BetFigures $bet): bool => $bet->isSettled())));
-
-        $cumulative = 0;
-        $peak = 0;
-        $peakAt = null;
-        $maxDrawdown = null;
-        $run = 0;
-        $longestWinningStreak = 0;
-        $longestLosingStreak = 0;
+        $settled = $this->settledInEventOrder($bets);
+        $falls = $this->falls($settled);
+        $last = $falls === [] ? null : $falls[count($falls) - 1];
+        $streaks = $this->streaks($settled);
         $biggestWin = null;
         $biggestLoss = null;
-        $lastAt = null;
 
         foreach ($settled as $bet) {
             $profit = $bet->profit ?? 0;
-            $lastAt = $bet->eventAt ?? throw new InvalidArgumentException('Risk figures need the event date of every settled bet.');
-            $cumulative += $profit;
-
-            if ($cumulative >= $peak) {
-                $peak = $cumulative;
-                $peakAt = $lastAt;
-            } elseif ($maxDrawdown === null || $peak - $cumulative > $maxDrawdown->amount) {
-                $maxDrawdown = new Drawdown($peak - $cumulative, $peakAt, $lastAt);
-            }
-
-            if ($bet->isWin()) {
-                $run = $run > 0 ? $run + 1 : 1;
-                $longestWinningStreak = max($longestWinningStreak, $run);
-            } elseif ($bet->isLoss()) {
-                $run = $run < 0 ? $run - 1 : -1;
-                $longestLosingStreak = max($longestLosingStreak, -$run);
-            }
 
             if ($profit > 0 && ($biggestWin === null || $profit > $biggestWin->profit)) {
                 $biggestWin = $bet;
@@ -266,11 +243,11 @@ final class StatisticsCalculator
         $cashBetCount = count($cashBets);
 
         return new RiskFigures(
-            maxDrawdown: $maxDrawdown,
-            currentDrawdown: $lastAt !== null && $cumulative < $peak ? new Drawdown($peak - $cumulative, $peakAt, $lastAt) : null,
-            longestWinningStreak: $longestWinningStreak,
-            longestLosingStreak: $longestLosingStreak,
-            currentStreak: $run === 0 ? null : new Streak($run > 0, abs($run)),
+            maxDrawdown: $this->deepest($falls),
+            currentDrawdown: $last !== null && $last->amount > 0 ? $last : null,
+            longestWinningStreak: $this->longest($streaks, isWinning: true),
+            longestLosingStreak: $this->longest($streaks, isWinning: false),
+            currentStreak: $streaks === [] ? null : $streaks[count($streaks) - 1],
             biggestWin: $biggestWin,
             biggestLoss: $biggestLoss,
             averageStake: $cashBetCount === 0 ? null : intdiv(2 * $this->sumOfStakes($cashBets) + $cashBetCount, 2 * $cashBetCount),
@@ -278,16 +255,165 @@ final class StatisticsCalculator
     }
 
     /**
-     * The bets by event time, then by bet id; bets with neither keep their order.
+     * The drawdown over time: how far cumulative profit is below its best so far, worked
+     * out bet by bet as for the risk figures, with the deepest fall of each period from the
+     * first settled bet's to the last's. The period follows from the range, as for profit
+     * over time, but the points never start before the first bet: until then there is
+     * nothing to fall from. Null without settled bets.
+     *
+     * @param  list<BetFigures>  $bets
+     */
+    public function drawdownOverTime(array $bets, ?CarbonImmutable $from = null, ?CarbonImmutable $to = null): ?DrawdownSeries
+    {
+        $falls = $this->falls($this->settledInEventOrder($bets));
+
+        if ($falls === []) {
+            return null;
+        }
+
+        $last = $falls[count($falls) - 1];
+        $firstDay = CarbonImmutable::parse($falls[0]->lowAt->toDateString());
+        $lastDay = CarbonImmutable::parse($last->lowAt->toDateString());
+        $period = Period::forRange($firstDay->min($from ?? $firstDay), $lastDay->max($to ?? $lastDay));
+
+        /** @var array<string, non-empty-list<int>> $amounts the amount after each bet, by the start of its period */
+        $amounts = [];
+
+        foreach ($falls as $fall) {
+            $amounts[$period->start(CarbonImmutable::parse($fall->lowAt->toDateString()))->toDateString()][] = $fall->amount;
+        }
+
+        $points = [];
+        $current = 0;
+
+        for ($start = $period->start($firstDay); $start->lessThanOrEqualTo($lastDay); $start = $period->next($start)) {
+            $inPeriod = $amounts[$start->toDateString()] ?? [$current];
+            $points[] = new DrawdownPoint($start, max($inPeriod));
+            $current = $inPeriod[count($inPeriod) - 1];
+        }
+
+        return new DrawdownSeries($period, $points, $this->deepest($falls), $last);
+    }
+
+    /**
+     * How many times the settled bets had 1, 2, 3 … losses in a row, by that length, up to
+     * the longest losing streak of the risk figures; 0 for a length that never happened. A
+     * run still going counts with its length so far. Empty without losses.
+     *
+     * @param  list<BetFigures>  $bets
+     * @return array<int, int>
+     */
+    public function losingRuns(array $bets): array
+    {
+        $streaks = $this->streaks($this->settledInEventOrder($bets));
+        $longest = $this->longest($streaks, isWinning: false);
+        $runs = $longest === 0 ? [] : array_fill(1, $longest, 0);
+
+        foreach ($streaks as $streak) {
+            if (! $streak->isWinning) {
+                $runs[$streak->length]++;
+            }
+        }
+
+        return $runs;
+    }
+
+    /**
+     * How far cumulative profit is below its best so far (at least 0, the start) after each
+     * bet; the best is the last bet that reached it.
+     *
+     * @param  list<BetFigures>  $settled  in event order
+     * @return list<Drawdown>
+     */
+    private function falls(array $settled): array
+    {
+        $cumulative = 0;
+        $peak = 0;
+        $peakAt = null;
+        $falls = [];
+
+        foreach ($settled as $bet) {
+            $at = $bet->eventAt ?? throw new InvalidArgumentException('Drawdowns need the event date of every settled bet.');
+            $cumulative += $bet->profit ?? 0;
+
+            if ($cumulative >= $peak) {
+                $peak = $cumulative;
+                $peakAt = $at;
+            }
+
+            $falls[] = new Drawdown($peak - $cumulative, $peakAt, $at);
+        }
+
+        return $falls;
+    }
+
+    /**
+     * The largest fall, the first on a tie; null when there was none.
+     *
+     * @param  list<Drawdown>  $falls
+     */
+    private function deepest(array $falls): ?Drawdown
+    {
+        $deepest = null;
+
+        foreach ($falls as $fall) {
+            if ($fall->amount > ($deepest->amount ?? 0)) {
+                $deepest = $fall;
+            }
+        }
+
+        return $deepest;
+    }
+
+    /**
+     * Every run of wins or losses in a row, the last one still going. Pushes neither extend
+     * nor break a run.
+     *
+     * @param  list<BetFigures>  $settled  in event order
+     * @return list<Streak>
+     */
+    private function streaks(array $settled): array
+    {
+        $streaks = [];
+        $current = null;
+
+        foreach ($settled as $bet) {
+            if (! $bet->isWin() && ! $bet->isLoss()) {
+                continue;
+            }
+
+            if ($current !== null && $current->isWinning !== $bet->isWin()) {
+                $streaks[] = $current;
+                $current = null;
+            }
+
+            $current = new Streak($bet->isWin(), ($current->length ?? 0) + 1);
+        }
+
+        return $current === null ? $streaks : [...$streaks, $current];
+    }
+
+    /**
+     * @param  list<Streak>  $streaks
+     */
+    private function longest(array $streaks, bool $isWinning): int
+    {
+        return max([0, ...array_map(fn (Streak $streak): int => $streak->isWinning === $isWinning ? $streak->length : 0, $streaks)]);
+    }
+
+    /**
+     * The settled bets by event time, then by bet id; bets with neither keep their order.
      *
      * @param  list<BetFigures>  $bets
      * @return list<BetFigures>
      */
-    private function inEventOrder(array $bets): array
+    private function settledInEventOrder(array $bets): array
     {
-        usort($bets, fn (BetFigures $a, BetFigures $b): int => [$a->eventAt?->getTimestamp(), $a->betId] <=> [$b->eventAt?->getTimestamp(), $b->betId]);
+        $settled = array_values(array_filter($bets, fn (BetFigures $bet): bool => $bet->isSettled()));
 
-        return $bets;
+        usort($settled, fn (BetFigures $a, BetFigures $b): int => [$a->eventAt?->getTimestamp(), $a->betId] <=> [$b->eventAt?->getTimestamp(), $b->betId]);
+
+        return $settled;
     }
 
     /**

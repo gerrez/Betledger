@@ -10,9 +10,10 @@ use Closure;
 
 /**
  * The value axis of a chart: about STEPS round steps that cover the values and include 0,
- * unless the chart asks for one that fits the values. Values are integers in which UNIT is one whole unit of the axis: money in minor
- * units (100 = 1 euro) or percentages in hundredths (100 = 1 %). Positions come as a
- * share of the chart's height, or as a coordinate in an SVG view box of a given height.
+ * unless the chart asks for one that fits the values. Values are integers in which UNIT is
+ * one whole unit of the axis: money in minor units (100 = 1 euro) or percentages in
+ * hundredths (100 = 1 %). Positions come as a share of the chart's height, or as a
+ * coordinate in an SVG view box of a given height.
  */
 final readonly class ValueAxis
 {

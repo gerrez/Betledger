@@ -124,6 +124,21 @@ class BankrollChartTest extends TestCase
         $this->assertDoesNotMatchRegularExpression('/(?:fill|stroke)="#|style="[^"]*color/', $html);
     }
 
+    /**
+     * The label beside a point shows a mark's amount only, as words would run out of the card
+     * on a phone; the table has the words.
+     */
+    public function test_a_marks_label_is_its_amount_and_the_table_says_what_it_was(): void
+    {
+        $this->deposit(1234500, '2026-10-08');
+        $this->bet('2026-10-08 12:00');
+
+        $line = $this->bankroll(Livewire::test(Index::class))->line;
+
+        $this->assertSame([['isUp' => true, 'amount' => '€12,345.00', 'text' => 'Deposited €12,345.00']], $line->points[0]['marks']);
+        $this->assertSame(1, substr_count(Livewire::test(Index::class)->html(), 'Deposited €12,345.00'));
+    }
+
     private function bankroll(Testable $page): BankrollChart
     {
         $chart = $page->viewData('bankroll');

@@ -65,13 +65,16 @@ final readonly class BankrollChart
     }
 
     /**
-     * @return list<array{isUp: bool, text: string}>
+     * @return list<array{isUp: bool, amount: string, text: string}>
      */
     private static function marks(BalancePoint $point, Currency $currency): array
     {
+        $deposits = Money::format($point->deposits, $currency);
+        $withdrawals = Money::format($point->withdrawals, $currency);
+
         return [
-            ...($point->deposits === 0 ? [] : [['isUp' => true, 'text' => 'Deposited '.Money::format($point->deposits, $currency)]]),
-            ...($point->withdrawals === 0 ? [] : [['isUp' => false, 'text' => 'Withdrawn '.Money::format($point->withdrawals, $currency)]]),
+            ...($point->deposits === 0 ? [] : [['isUp' => true, 'amount' => $deposits, 'text' => "Deposited {$deposits}"]]),
+            ...($point->withdrawals === 0 ? [] : [['isUp' => false, 'amount' => $withdrawals, 'text' => "Withdrawn {$withdrawals}"]]),
         ];
     }
 }

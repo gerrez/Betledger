@@ -12,9 +12,11 @@ use App\Domain\Settlement\SelectionResult;
 use App\Domain\Settlement\SettlementCalculator;
 use App\Livewire\Concerns\OffersUndo;
 use App\Livewire\Concerns\RechecksInvalidFields;
+use App\Livewire\Concerns\TypesSettledAt;
 use App\Models\Bet;
 use App\Models\Selection;
 use App\Models\User;
+use Carbon\CarbonInterface;
 use Closure;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Arr;
@@ -26,7 +28,8 @@ use Livewire\Component;
 
 /**
  * One bet in full: its result and profit, the selections with result buttons, closing
- * odds and CLV, a manual payout override, the bet's facts, and deleting it.
+ * odds and CLV, a manual payout override, the bet's facts, and deleting it. An open bet
+ * can be settled, or cashed out, with an earlier date and time than now.
  */
 #[Title('Bet')]
 class Show extends Component
@@ -34,6 +37,12 @@ class Show extends Component
     use OffersUndo;
     use RechecksInvalidFields;
     use ReturnsToList;
+    use TypesSettledAt;
+
+    /**
+     * Whether the settled date and time fields for the result buttons are open.
+     */
+    public bool $editingSettledAt = false;
 
     #[Locked]
     public Bet $bet;
@@ -111,7 +120,18 @@ class Show extends Component
 
         abort_if($outcome === null, 422);
 
-        $settleBet->setResult($this->selection($selectionId), $outcome);
+        $selection = $this->selection($selectionId);
+        // The date applies when the bet becomes settled, and only while its fields are
+        // open: the cash-out form's date is not for the result buttons.
+        $settledAt = $this->editingSettledAt && ! $this->bet->isSettled() ? $this->validatedSettledAt() : null;
+
+        $settleBet->setResult($selection, $outcome, $settledAt);
+
+        // An accumulator leg that leaves the bet open keeps the date for the next one.
+        if ($this->bet->isSettled()) {
+            $this->closeSettlementDate();
+        }
+
         $this->editingPayout = false;
         $this->editingCashOut = false;
         $this->editingPartialCashOut = false;
@@ -126,6 +146,28 @@ class Show extends Component
         $this->editingPayout = false;
         $this->editingCashOut = false;
         $this->editingPartialCashOut = false;
+    }
+
+    /**
+     * Open the settled date and time fields, which the result buttons then use.
+     */
+    public function editSettlementDate(): void
+    {
+        Gate::authorize('update', $this->bet);
+
+        if ($this->bet->isSettled()) {
+            return;
+        }
+
+        $this->resetSettledAt();
+        $this->editingCashOut = false;
+        $this->editingSettledAt = true;
+    }
+
+    public function closeSettlementDate(): void
+    {
+        $this->editingSettledAt = false;
+        $this->resetSettledAt();
     }
 
     /**
@@ -196,6 +238,7 @@ class Show extends Component
 
         $this->cashOutAmount = $this->bet->cash_out_amount === null ? '' : Money::fromMinorUnits($this->bet->cash_out_amount);
         $this->resetValidation();
+        $this->closeSettlementDate();
         $this->editingPartialCashOut = false;
         $this->editingCashOut = true;
     }
@@ -203,6 +246,7 @@ class Show extends Component
     public function cancelCashOut(): void
     {
         $this->editingCashOut = false;
+        $this->resetSettledAt();
         $this->resetValidation();
     }
 
@@ -215,7 +259,15 @@ class Show extends Component
 
         $this->normalizeField('cashOutAmount');
 
-        $this->validate(Arr::only($this->rules(), 'cashOutAmount'));
+        $amountRules = Arr::only($this->rules(), 'cashOutAmount');
+
+        // A cashed-out bet keeps its date: only cashing out an open one takes it.
+        if ($this->bet->isSettled()) {
+            $this->validate($amountRules);
+            $settledAt = null;
+        } else {
+            $settledAt = $this->validatedSettledAt($amountRules);
+        }
 
         $this->editingCashOut = false;
 
@@ -223,7 +275,7 @@ class Show extends Component
             return;
         }
 
-        $settleBet->cashOut($this->bet, Money::toMinorUnits($this->cashOutAmount));
+        $settleBet->cashOut($this->bet, Money::toMinorUnits($this->cashOutAmount), $settledAt);
     }
 
     /**
@@ -252,6 +304,7 @@ class Show extends Component
         $this->remainingStake = '';
         $this->resetValidation();
         $this->editingCashOut = false;
+        $this->closeSettlementDate();
         $this->editingPartialCashOut = true;
     }
 
@@ -385,6 +438,7 @@ class Show extends Component
                 }
             }],
             'closingOdds' => ['nullable', BetForm::oddsRule()],
+            ...$this->settledAtRules(),
         ];
     }
 
@@ -398,7 +452,23 @@ class Show extends Component
             'cashOutAmount.required' => 'Enter the amount the bookmaker paid for the cash out.',
             'partialAmount.required' => 'Enter the amount the bookmaker paid for the part you cashed out.',
             'remainingStake.required' => 'Enter the stake still on, as the bookmaker shows it.',
+            ...$this->settledAtMessages(),
         ];
+    }
+
+    /**
+     * The settled date and time are judged together.
+     *
+     * @return list<string>
+     */
+    protected function fieldsToRecheck(string $name): array
+    {
+        return in_array($name, self::SETTLED_AT_FIELDS, true) ? self::SETTLED_AT_FIELDS : [$name];
+    }
+
+    protected function placedAtForSettlement(): CarbonInterface
+    {
+        return $this->bet->placed_at;
     }
 
     protected function normalizeField(string $name): void
@@ -414,6 +484,7 @@ class Show extends Component
 
         return view('livewire.bets.show', [
             'detail' => BetDetail::fromBet($this->bet, $this->user()->base_currency, $calculator, $this->user()->localTime()),
+            'dateFormat' => $this->user()->date_format,
             'backUrl' => $this->listUrl(),
             'backLabel' => ReturnTo::isStatistics($this->back) ? 'Back to statistics' : 'Back to bets',
             'editUrl' => route('bets.edit', ['bet' => $this->bet, ...$this->backQuery()]),

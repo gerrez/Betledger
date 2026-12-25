@@ -160,6 +160,7 @@ class BetsCsvTest extends TestCase
             'result' => 'won',
             'cash_out_amount' => '',
             'partial_cash_outs' => '',
+            'imported_event_at' => '',
         ], array_combine(BetsCsv::header(), $rows[0]));
     }
 

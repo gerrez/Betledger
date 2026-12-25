@@ -166,6 +166,7 @@ final class BetLedgerImport
             currency: $currency,
             externalRef: $externalRef,
             settledAt: $settlement === null ? null : $this->dateTime($first, 'settled_at'),
+            importedEventAt: $first->optional('imported_event_at') === null ? null : $this->dateTime($first, 'imported_event_at'),
             manualPayout: $manualPayout,
             cashOutAmount: $cashOutAmount,
             partialCashOuts: $partialCashOuts,

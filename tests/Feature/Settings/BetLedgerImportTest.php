@@ -117,6 +117,41 @@ class BetLedgerImportTest extends TestCase
         $this->assertSame('2026-11-22 10:00:00', $other->bets()->sole()->event_at->toDateTimeString());
     }
 
+    public function test_a_corrected_settlement_date_does_not_move_an_imported_bets_game_date(): void
+    {
+        [$owner, $bet] = $this->importedBetSettledAt('2026-11-22 08:00:00');
+        $export = $this->export($owner);
+        $other = User::factory()->create(['base_currency' => Currency::Eur]);
+        Bookmaker::factory()->for($other)->create(['name' => 'Sportmarket']);
+
+        $this->preview($other, $export)->call('import')->assertHasNoErrors();
+
+        $restored = $other->bets()->sole();
+        $this->assertSame('2026-11-22 08:00:00', $restored->settled_at?->toDateTimeString());
+        $this->assertSame('2026-11-21 23:59:00', $restored->imported_event_at?->toDateTimeString());
+        $this->assertSame($bet->event_at->toDateTimeString(), $restored->event_at->toDateTimeString());
+        $this->assertSame($this->withoutBetIds($this->rows($export)), $this->withoutBetIds($this->rows($this->export($other))));
+    }
+
+    public function test_an_older_export_without_the_game_date_takes_it_from_the_settlement_date(): void
+    {
+        [$owner] = $this->importedBetSettledAt('2026-11-22 08:00:00');
+        // The export as it was before the `imported_event_at` column, which is the last one.
+        $export = implode("\r\n", array_map(
+            fn (string $line): string => substr($line, 0, (int) strrpos($line, ',')),
+            explode("\r\n", rtrim($this->export($owner), "\r\n")),
+        ))."\r\n";
+        $this->assertStringNotContainsString('imported_event_at', $export);
+        $other = User::factory()->create(['base_currency' => Currency::Eur]);
+        Bookmaker::factory()->for($other)->create(['name' => 'Sportmarket']);
+
+        $this->preview($other, $export)->call('import')->assertHasNoErrors();
+
+        $restored = $other->bets()->sole();
+        $this->assertSame('2026-11-22 08:00:00', $restored->imported_event_at?->toDateTimeString());
+        $this->assertSame('2026-11-22 08:00:00', $restored->event_at->toDateTimeString());
+    }
+
     public function test_a_partly_cashed_out_bet_comes_back_with_its_partial_cash_outs(): void
     {
         $owner = User::factory()->create(['base_currency' => Currency::Eur]);
@@ -305,6 +340,28 @@ class BetLedgerImportTest extends TestCase
         app(SettleBet::class)->overridePayout($imported, $imported->stake + 4999);
 
         return $user;
+    }
+
+    /**
+     * A bet imported from Sportmarket with the game date 21 November, settled by its
+     * result, whose settlement date was corrected since.
+     *
+     * @return array{User, Bet}
+     */
+    private function importedBetSettledAt(string $settledAt): array
+    {
+        $owner = User::factory()->create(['base_currency' => Currency::Eur]);
+        $bookmaker = Bookmaker::factory()->for($owner)->create(['name' => 'Sportmarket']);
+        $bet = Bet::factory()->forBookmaker($bookmaker)->single('2.000')->settled(SelectionResult::Won)->create([
+            'placed_at' => Carbon::parse('2026-11-21 10:00:00', 'UTC'),
+            'external_ref' => 'sportmarket:456',
+        ]);
+        $bet->selections()->update(['event_starts_at' => null]);
+        $gameDate = Carbon::parse('2026-11-21 23:59:00', 'UTC');
+        $bet->forceFill(['settled_at' => $gameDate, 'imported_event_at' => $gameDate])->syncEventAt()->save();
+        app(SettleBet::class)->changeSettledAt($bet, Carbon::parse($settledAt, 'UTC'));
+
+        return [$owner, $bet];
     }
 
     /**

@@ -30,7 +30,7 @@ use Illuminate\Support\Carbon;
  * @property BetType $type
  * @property Carbon $placed_at
  * @property Carbon $event_at when the bet was decided, which statistics count it on (see App\Domain\Bets\EventDate); internal, not in the API or the CSV
- * @property Carbon|null $imported_event_at for an imported bet: the instant it was imported with (its game date), which its event date falls back on; internal, not in the API or the CSV
+ * @property Carbon|null $imported_event_at for an imported bet: the instant it was imported with (its game date), which its event date falls back on; internal, not in the API
  * @property int $stake minor units
  * @property Currency $currency copied from the bookmaker when saved
  * @property string $exchange_rate 1 unit of the bet's currency = this many units of the user's base currency, copied from the bookmaker when saved

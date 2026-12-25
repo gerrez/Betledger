@@ -85,6 +85,10 @@
                         data-time-input
                         required
                     />
+
+                    @if ($bet->isSettled())
+                        <x-settled-at-fields :format="$dateFormat" :required="true" class="col-span-2" />
+                    @endif
                 @endif
             </section>
 

@@ -18,7 +18,9 @@ use App\Domain\Statistics\StatisticsCalculator;
 use App\Domain\Statistics\StatisticsFilter;
 use App\Domain\Statistics\StatisticsQuery;
 use App\Livewire\Concerns\OffersUndo;
+use App\Livewire\Concerns\RechecksInvalidFields;
 use App\Livewire\Concerns\TypesDateRange;
+use App\Livewire\Concerns\TypesSettledAt;
 use App\Livewire\Statistics\TotalsDisplay;
 use App\Models\Bet;
 use App\Models\Competition;
@@ -26,6 +28,7 @@ use App\Models\Selection;
 use App\Models\Tag;
 use App\Models\User;
 use Carbon\CarbonImmutable;
+use Carbon\CarbonInterface;
 use Flux\Flux;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
@@ -52,7 +55,9 @@ use Livewire\WithPagination;
 class Index extends Component
 {
     use OffersUndo;
+    use RechecksInvalidFields;
     use TypesDateRange;
+    use TypesSettledAt;
     use WithPagination;
 
     public const PER_PAGE = 20;
@@ -221,6 +226,12 @@ class Index extends Component
     public array $pinned = [];
 
     /**
+     * The open bet whose card shows the settled date and time fields, if any.
+     */
+    #[Locked]
+    public ?int $datingBet = null;
+
+    /**
      * Livewire reads URL values as JSON, which would make the pick "2.50" 2.5, so the pick
      * is taken from the URL as it is.
      */
@@ -262,6 +273,7 @@ class Index extends Component
     {
         $this->undoable = [];
         $this->pinned = [];
+        $this->closeSettlementDate();
     }
 
     /**
@@ -281,12 +293,43 @@ class Index extends Component
             return;
         }
 
+        $settledAt = $selection->bet_id === $this->datingBet ? $this->validatedSettledAt() : null;
+
         if ($this->pinned === []) {
             $this->pinned = array_values($this->bets()->getCollection()->map(fn (Bet $bet): int => $bet->id)->all());
         }
 
-        $settleBet->setResult($selection, $outcome);
+        $bet = $settleBet->setResult($selection, $outcome, $settledAt);
         $this->undoable[$selection->bet_id] = ['selection' => $selection->id, 'result' => $outcome->value];
+
+        // An accumulator leg that leaves the bet open keeps the date for the next one.
+        if ($bet->id === $this->datingBet && $bet->isSettled()) {
+            $this->closeSettlementDate();
+        }
+    }
+
+    /**
+     * Open the settled date and time fields on an open bet's card, which its result
+     * buttons then use.
+     */
+    public function editSettlementDate(int $betId): void
+    {
+        $bet = $this->user()->bets()->findOrFail($betId);
+
+        Gate::authorize('update', $bet);
+
+        if ($bet->isSettled()) {
+            return;
+        }
+
+        $this->resetSettledAt();
+        $this->datingBet = $bet->id;
+    }
+
+    public function closeSettlementDate(): void
+    {
+        $this->datingBet = null;
+        $this->resetSettledAt();
     }
 
     /**
@@ -432,6 +475,38 @@ class Index extends Component
 
         Flux::modal('bulk-tag')->close();
         $this->finishBulkAction(Feedback::plain("Tag {$tag->name} removed from ".Feedback::betCount($changed).'.'));
+    }
+
+    /**
+     * @return array<string, list<mixed>>
+     */
+    protected function rules(): array
+    {
+        return $this->settledAtRules();
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    protected function messages(): array
+    {
+        return $this->settledAtMessages();
+    }
+
+    /**
+     * Only the settled date and time are validated this way; the filters' date range
+     * reports its own errors.
+     *
+     * @return list<string>
+     */
+    protected function fieldsToRecheck(string $name): array
+    {
+        return in_array($name, self::SETTLED_AT_FIELDS, true) ? self::SETTLED_AT_FIELDS : [];
+    }
+
+    protected function placedAtForSettlement(): ?CarbonInterface
+    {
+        return $this->datingBet === null ? null : $this->user()->bets()->find($this->datingBet)?->placed_at;
     }
 
     public function render(RememberedFilters $remembered, StatisticsQuery $statistics, StatisticsCalculator $calculator): View

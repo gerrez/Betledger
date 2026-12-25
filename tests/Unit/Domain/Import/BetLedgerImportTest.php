@@ -430,7 +430,7 @@ class BetLedgerImportTest extends TestCase
     public function test_a_row_with_the_wrong_number_of_columns_is_refused(): void
     {
         $this->expectException(InvalidBetsFile::class);
-        $this->expectExceptionMessage('Line 3 has 2 columns, but the header has 34.');
+        $this->expectExceptionMessage('Line 3 has 2 columns, but the header has 35.');
 
         $this->import()->read($this->csv([self::ROW])."a,b\r\n", $this->bookmakers(), Currency::Eur, []);
     }

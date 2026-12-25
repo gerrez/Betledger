@@ -54,7 +54,8 @@ final class RecordBets
     /**
      * Record the bet with its results, then give it the file's settlement date and manual
      * payout. A bet with an `external_ref` (one imported from Sportmarket) is decided on
-     * its settlement date when no selection has a start time, as when it was first imported.
+     * its game date when no selection has a start time, as when it was first imported: the
+     * file's `imported_event_at`, or in an older file without it the settlement date.
      * The event date is worked out last, since a cash out counts on the file's settlement date.
      */
     private function record(User $user, ImportedBet $imported, string $batchId): void
@@ -84,7 +85,8 @@ final class RecordBets
         }
 
         if ($imported->externalRef !== null) {
-            $bet->imported_event_at = $bet->settled_at;
+            $gameDate = $imported->importedEventAt ?? $imported->settledAt;
+            $bet->imported_event_at = $gameDate === null ? null : Carbon::instance($gameDate);
         }
 
         $bet->syncEventAt()->save();

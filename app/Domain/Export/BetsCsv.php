@@ -73,6 +73,7 @@ final class BetsCsv
         'result',
         'cash_out_amount',
         'partial_cash_outs',
+        'imported_event_at',
     ];
 
     /** The columns that belong to the selection; the others are the bet's, repeated on each of its rows. */
@@ -97,6 +98,7 @@ final class BetsCsv
     public const ADDED_COLUMNS = [
         'cash_out_amount',
         'partial_cash_outs',
+        'imported_event_at',
     ];
 
     /**
@@ -209,6 +211,7 @@ final class BetsCsv
             'notes' => $bet->notes ?? '',
             'cash_out_amount' => self::money($bet->cash_out_amount),
             'partial_cash_outs' => implode(self::LIST_SEPARATOR, array_map(self::partialCashOut(...), $bet->partialCashOuts->all())),
+            'imported_event_at' => self::dateTime($bet->imported_event_at),
         ];
     }
 

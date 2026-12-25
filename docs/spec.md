@@ -965,7 +965,7 @@ in its `back` URL parameter (`App\Domain\Navigation\ReturnTo`: only a relative U
 
 - A **settled card** leads with the bet's signed profit, right-aligned as its main number
   (with "≈ base" for a bet in another currency), and "stake @ total odds" beneath. A
-  small result chip (Won, Lost, Void, ½ Won, ½ Lost, Cashed out), coloured by the
+  small result chip (Won, Lost, Void, ½ Won, ½ Lost, Break even, Cashed out), coloured by the
   profit, and "Payout …" replace the large coloured block.
 - The **large block** (result, payout, profit, Undo) shows only right after a result is
   set from the list, while Undo is offered; the card then still leads with the stake.
@@ -984,7 +984,7 @@ in its `back` URL parameter (`App\Domain\Navigation\ReturnTo`: only a relative U
 - **One header** for singles and accumulators: the title is the event name of a single,
   or "3-fold accumulator"; under it the outcome badge and the signed profit (with
   "≈ base" for a bet in another currency). The badge is the chip of the bet's card in the
-  list (8.7): a single's result, "Won", "Void" or "Lost" for an accumulator, or "Cashed
+  list (8.7): a single's result, "Won", "Void", "Break even" or "Lost" for an accumulator, or "Cashed
   out".
 - The link that makes a selection pending again reads "Clear result" everywhere.
 
@@ -2061,7 +2061,8 @@ the user still confirms both on the card.
 - **Settled cards and list totals (assumed in 8.7).** See "Settled cards and list totals
   (8.7)" under Screens and visual design. Assumed:
   - *An accumulator's chip.* "Won" when it made a profit, "Void" when every selection was
-    void, otherwise "Lost" (a loss, or a free bet that came back with nothing). A single's
+    void, "Break even" when it paid back exactly its stake (owner, 25 December 2026; neutral
+    colour), otherwise "Lost" (a loss, or a free bet that came back with nothing). A single's
     chip is its selection's result; a cashed-out bet's is "Cashed out".
   - *Totals on every Settled and All view,* not only while a search or filter is in use:
     with none, they are the all-time totals.
@@ -2127,7 +2128,7 @@ the user still confirms both on the card.
   cash-out dates are not editable. Covering a full cash out is an assumption.
 - **Result states (assumed in 8.11).** The check marks the pressed button whatever its
   result (no icon per result). The outcome badge uses the list card's chip wording (8.7),
-  so an accumulator that didn't profit reads "Lost" or "Void", not the UX review's
+  so an accumulator that didn't profit reads "Lost", "Void" or "Break even" (owner, 25 December 2026), not the UX review's
   "Partly won". A single's event name shows both as the title and on the selection's
   details line. An open bet keeps showing what it pays if it wins in place of a profit.
 - **Charts (9.3–9.7, answered by the owner, December 2026).** The owner confirmed the five

@@ -121,18 +121,18 @@ class BetDetailTest extends TestCase
      * @param  list<SelectionResult>  $results
      */
     #[DataProvider('accumulatorOutcomes')]
-    public function test_a_settled_accumulator_is_headed_by_its_outcome_like_a_single(array $results, string $outcome, string $colours): void
+    public function test_a_settled_accumulator_is_headed_by_its_outcome_like_a_single(array $results, string $outcome, string $colours, bool $isFreeBet = false): void
     {
         $bet = Bet::factory()->forBookmaker($this->bookmaker)->accumulator(['2.00', '1.50'])
             ->withResults(...$results)
-            ->create(['stake' => 10000]);
+            ->create(['stake' => 10000, 'is_free_bet' => $isFreeBet]);
 
         $this->page($bet->refresh())
             ->assertSeeHtml('<span class="rounded-full px-2.5 py-1 text-xs font-semibold '.$colours.'">'.$outcome.'</span>');
     }
 
     /**
-     * @return array<string, array{list<SelectionResult>, string, string}>
+     * @return array<string, array{0: list<SelectionResult>, 1: string, 2: string, 3?: bool}>
      */
     public static function accumulatorOutcomes(): array
     {
@@ -140,6 +140,9 @@ class BetDetailTest extends TestCase
             'made a profit' => [[SelectionResult::Won, SelectionResult::Void], 'Won', 'bg-profit-soft text-profit'],
             'lost' => [[SelectionResult::Won, SelectionResult::Lost], 'Lost', 'bg-loss-soft text-loss'],
             'all void' => [[SelectionResult::Void, SelectionResult::Void], 'Void', 'bg-canvas text-ink'],
+            // 2.00 won and 1.50 half lost multiply to exactly 1: the stake comes back.
+            'broke even' => [[SelectionResult::Won, SelectionResult::HalfLost], 'Break even', 'bg-canvas text-ink'],
+            'lost free bet' => [[SelectionResult::Won, SelectionResult::Lost], 'Lost', 'bg-canvas text-ink', true],
         ];
     }
 

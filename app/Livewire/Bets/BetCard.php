@@ -185,8 +185,8 @@ final readonly class BetCard
     /**
      * The result chip of a settled bet, on its card and its detail page: "Cashed out",
      * else a single's result ("½ Won"). An accumulator is "Won" when it made a profit,
-     * "Void" when every selection was void, else "Lost" (a loss, or a free bet that came
-     * back with nothing).
+     * "Void" when every selection was void, "Break even" when it paid back exactly its
+     * stake, else "Lost" (a loss, or a free bet that came back with nothing).
      */
     public static function resultChip(Bet $bet): string
     {
@@ -203,6 +203,8 @@ final readonly class BetCard
         return match (true) {
             $bet->profit > 0 => SelectionResult::Won->label(),
             $selections->every(fn (Selection $selection): bool => $selection->result === SelectionResult::Void) => SelectionResult::Void->label(),
+            // A lost free bet has no profit either, but came back with nothing.
+            $bet->profit === 0 && $bet->payout > 0 => 'Break even',
             default => SelectionResult::Lost->label(),
         };
     }
